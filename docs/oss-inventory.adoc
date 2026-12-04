@@ -1815,4 +1815,5 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 * link:{repo-file-root}src/markup_diff_review/licenses/manifest.json[src/markup_diff_review/licenses/manifest.json]
 * link:{repo-file-root}.github/workflows/macos-builds.yml[.github/workflows/macos-builds.yml]
 * link:{repo-file-root}.github/workflows/pr-document-previews.yml[.github/workflows/pr-document-previews.yml]
+* link:{repo-file-root}.github/workflows/request-pr-document-preview.yml[.github/workflows/request-pr-document-preview.yml]
 * link:{repo-file-root}.github/workflows/windows-tests.yml[.github/workflows/windows-tests.yml]

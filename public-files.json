@@ -10,7 +10,11 @@
     },
     ".github/workflows/pr-document-previews.yml": {
       "mode": 420,
-      "sha256": "7b37d88815dd95fc3ab336200ee58cbf13adedc23b37ad88d30bc13f5d32ee72"
+      "sha256": "765dfb3d0c2726434039ce230c5117ab3c6846bdd7fc447942c10ca3e8b7afe5"
+    },
+    ".github/workflows/request-pr-document-preview.yml": {
+      "mode": 420,
+      "sha256": "c39bbcf8881a3cad6a79f9f9426a43cde2372a7e898abde5011b63b9fac450d4"
     },
     ".github/workflows/windows-tests.yml": {
       "mode": 420,
@@ -26,7 +30,7 @@
     },
     "README.adoc": {
       "mode": 420,
-      "sha256": "2dffa6bd3d4d23e2e854d9a18926a5571090f67bddeb0c396f24b310ed5bf290"
+      "sha256": "38d7fda21183a2d94cfdd44b1ca0f1c2831903c85e73d5fae285b43b25a2b9c1"
     },
     "antora/antora-playbook.yml": {
       "mode": 420,
@@ -86,7 +90,7 @@
     },
     "bin/pr_document_previews.py": {
       "mode": 420,
-      "sha256": "4b64a1f38d8ce17348c577ee521455c76b1f562a8b14c821028f8c94d39d77c9"
+      "sha256": "7d38a52205ce10f790da5340e20656cdcdb67d5c11aabfc953cc777c54a16e16"
     },
     "bin/prepare-asciidoctor-runtime.ps1": {
       "mode": 420,
@@ -166,11 +170,11 @@
     },
     "docs/history.adoc": {
       "mode": 420,
-      "sha256": "57300166e65c0be95b1623b0f475a608c9ec80fece87aeb747ff0a100328c758"
+      "sha256": "9a821fd1ce2cc9a1bbe55fa8a1a02a42bf2b13694968218a416ea630f6b4933a"
     },
     "docs/oss-inventory.adoc": {
       "mode": 420,
-      "sha256": "74b17c249663bbb9596627e27f48dcb9216af939066db69d1a16de511f8b6ced"
+      "sha256": "511ebe06516aba126665466d12bcccc002e56d243511b999911e702f81534cca"
     },
     "docs/oss-metadata.json": {
       "mode": 420,
@@ -178,7 +182,7 @@
     },
     "docs/specs.adoc": {
       "mode": 420,
-      "sha256": "30625016987eb9d99e113384bfe92bb400372c12dad3858312c2d230c82d9224"
+      "sha256": "00981dae7cc584e06d155b3add14c7085618ab286e0df73ca8b27e91ffe915be"
     },
     "msix/AppxManifest.template.xml": {
       "mode": 420,
@@ -1634,7 +1638,7 @@
     },
     "tests/unit/test_pr_document_previews.py": {
       "mode": 420,
-      "sha256": "98ef705b3b4528511176d23f03837f64485cd555c354770abaf75c5ab5f1e039"
+      "sha256": "bdb2e0d9c8f4dad2e64f43c30fa1a31598a277320a635a0d2153b9126ab6cb1c"
     },
     "tests/unit/test_repository.py": {
       "mode": 420,

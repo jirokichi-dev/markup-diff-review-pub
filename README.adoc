@@ -54,7 +54,7 @@ AsciiDoc単体変換はAntoraのUI・resource ID参照を再現しない。2リ�
 
 公開用ソースに含まれる ``PR document previews`` workflowを公開リポジトリの既定ブランチへ反映し、Settings → Pages → Build and deploymentでSourceを ``GitHub Actions`` に設定し、HTTPSを有効にする。``github-pages`` environmentのデプロイ元には既定ブランチを許可する。既存サイトがある場合は、従来の信頼済みビルド出力をworkflowの組み立て処理へ渡し、このworkflowがまとめて配信する。静的サイトの既定入力は既定ブランチの ``pages-site/`` であり、``pr/`` はプレビュー用に予約する。
 
-PR作成・更新後、Actionsの実行サマリーに比較したbase/head SHAとプレビューのHTTPS URLが表示される。``pr/<PR番号>/`` で差分一覧・差分詳細・元画面比較を開ける。PRを閉じると次の正常なデプロイでそのURLが撤去される。``PR document previews`` の手動実行でも、開いているPRとサイトを再照合できる。
+PR作成・更新後、Actionsの実行サマリーに比較したbase/head SHAとプレビューのHTTPS URLが表示される。GitHubがforkからの実行に承認を求めた場合は、権限のある利用者が ``Request PR document previews`` を承認した後に反映される。``pr/<PR番号>/`` で差分一覧・差分詳細・元画面比較を開ける。PRを閉じると次の正常なデプロイでそのURLが撤去される。``PR document previews`` の手動実行でも、開いているPRとサイトを再照合できる。
 
 実環境では、既存サイトを用意してから、base側にも独自変更があるPRとforkのPRを開く。ログインしていないブラウザで既存サイトと両プレビューを開き、SHA、画面切替、画像を確認する。一方のPRを更新・クローズした後に同じURLを再取得し、もう一方のプレビューと既存サイトが残ることを確認する。非公開環境では、Actionsの実行結果で生成とデプロイがスキップされたことを確認する。
 

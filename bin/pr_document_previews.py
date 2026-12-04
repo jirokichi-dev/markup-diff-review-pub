@@ -149,17 +149,6 @@ def open_pulls(site: Site) -> dict[int, Pull]:
     }
 
 
-def current_event_pull(
-    event: dict[str, Any], site: Site, live: dict[int, Pull]
-) -> Pull | None:
-    """eventの比較SHAを、siteのlive状態と一致するときだけ採用する。"""
-    row = event.get("pull_request")
-    if row is None:
-        return None
-    pull = public_pull(row, site)
-    return pull if pull and live.get(pull.number) == pull else None
-
-
 def snapshot(site: Site, pulls: dict[int, Pull]) -> str:
     """siteとpullsの組を比較可能なSHA-256へ変換する。"""
     rows = [(pr.number, pr.base, pr.head) for _, pr in sorted(pulls.items())]
@@ -438,10 +427,6 @@ def main(command: str) -> None:
             )
         return
 
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
-    pull = current_event_pull(event, site, pulls)
-    if pull is not None:
-        pulls[pull.number] = pull
     workspace = Path(os.environ["GITHUB_WORKSPACE"])
     site_dir = Path(os.environ["RUNNER_TEMP"]) / "document-preview-site"
     lines = assemble(

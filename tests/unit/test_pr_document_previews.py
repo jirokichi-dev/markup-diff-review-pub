@@ -92,22 +92,14 @@ def test_adr_sc_053_reconciles_all_live_previews(
     (source / "index.html").write_text("Existing site", encoding="utf-8")
     before = preview.open_pulls(SITE)
     assert set(before) == {1, 2}
-    assert (
-        preview.current_event_pull({"pull_request": pages[0][0]}, SITE, before)
-        == before[1]
-    )
     first = tmp_path / "first"
     preview.assemble(SITE, before, source, first, Path("cli"))
     assert {path.name for path in (first / "pr").iterdir()} == {"1", "2"}
 
-    old_event = _pull_row(1)
     pages[0][0]["base"]["sha"] = "4" * 40
     changed = preview.open_pulls(SITE)
     assert changed[1].base == "4" * 40
     assert preview.snapshot(SITE, before) != preview.snapshot(SITE, changed)
-    assert (
-        preview.current_event_pull({"pull_request": old_event}, SITE, changed) is None
-    )
     second = tmp_path / "second"
     lines = preview.assemble(SITE, changed, source, second, Path("cli"))
     assert (

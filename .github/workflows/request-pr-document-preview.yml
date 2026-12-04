@@ -1,0 +1,16 @@
+name: Request PR document previews
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      # The default-branch workflow reads the current PRs from GitHub.
+      - run: echo 'Refresh the Pages document previews.'
