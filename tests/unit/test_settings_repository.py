@@ -16,6 +16,50 @@ from markup_diff_review.settings_repository import (
 )
 
 
+@pytest.mark.scenario("ADR-SC-054")
+def test_adr_sc_054_persists_original_compare_mode_without_changing_settings(
+    tmp_path: Path,
+) -> None:
+    """ADR-SC-054: 同じDBの別インスタンスで表示モードを復元できる。"""
+    path = tmp_path / "settings.sqlite3"
+    first = ApplicationSettingsRepository(path)
+    assert first.get_original_compare_mode() == "standard"
+    assert first.save_original_compare_mode("focus")
+    restarted = ApplicationSettingsRepository(path)
+    assert restarted.get_original_compare_mode() == "focus"
+    legacy = CommentRepository(tmp_path / "legacy.sqlite3")
+    previous = ReviewSettings(True, True, True)
+    legacy.save_review_settings(previous)
+    assert restarted.for_comparison(legacy.db_path).review_settings == previous
+    assert restarted.save_original_compare_mode("standard")
+    assert first.get_original_compare_mode() == "standard"
+    assert first.get().review_settings == previous
+
+
+@pytest.mark.scenario("ADR-SC-054")
+def test_adr_sc_054_defaults_to_standard_for_invalid_or_unavailable_storage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-SC-054: 不正な値と読み書き不可の状態から標準へ復帰する。"""
+    repository = ApplicationSettingsRepository(tmp_path / "settings.sqlite3")
+    with sqlite3.connect(repository.db_path) as connection:
+        connection.execute(
+            "CREATE TABLE original_compare_preferences (id INTEGER, mode TEXT)"
+        )
+        connection.execute(
+            "INSERT INTO original_compare_preferences VALUES (1, 'title-hidden')"
+        )
+    assert repository.get_original_compare_mode() == "standard"
+
+    def unavailable() -> None:
+        """表示設定DBの接続エラーを再現する。"""
+        raise sqlite3.OperationalError("database unavailable")
+
+    monkeypatch.setattr(repository, "_connect", unavailable)
+    assert repository.get_original_compare_mode() == "standard"
+    assert not repository.save_original_compare_mode("focus")
+
+
 @pytest.mark.scenario("ADR-SC-051")
 def test_adr_sc_051_settings_persistence_and_one_time_migration(tmp_path: Path) -> None:
     """ADR-SC-051: 初期表示では未保存を保ち、最初の旧DBだけを引き継ぐ。"""

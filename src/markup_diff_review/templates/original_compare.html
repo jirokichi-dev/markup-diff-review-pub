@@ -31,14 +31,16 @@
   {% endif %}
 {%- endmacro %}
 {% block title %}元画面比較 - {{ detail.summary.relative_path }}{% endblock %}
+{% block viewport %}width=device-width, initial-scale=1, viewport-fit=cover{% endblock %}
 {% block body_class %}original-compare-page{% endblock %}
-{% block heading %}元画面比較: {{ detail.summary.relative_path }}{% endblock %}
-{% block header_actions %}
-<div class="header-actions">
+{% block app_header %}{% endblock %}
+{% macro page_links() -%}
   <a class="back-link" href="{{ page_detail_url }}" data-original-review-info-link data-original-detail-link>差分詳細</a>
   <a class="back-link" href="{{ index_url if export_mode else '/?' ~ query }}" data-original-review-info-link>ページ一覧</a>
-</div>
-{% endblock %}
+{%- endmacro %}
+{% macro more_button() -%}
+  <button type="button" class="original-more" aria-label="その他" aria-haspopup="dialog" aria-controls="original-menu-dialog" data-original-menu-open>⋯</button>
+{%- endmacro %}
 {% block content %}
 {% set initial_target = original_diff_targets[0] if original_diff_targets else none %}
 <section
@@ -47,18 +49,29 @@
   data-page-detail-url="{{ page_detail_url }}"
   data-original-target-count="{{ original_diff_targets | length }}"
   data-review-info="{{ review_info }}"
+  data-original-mode="standard"
+  data-original-saved-mode="{{ original_mode }}"
+  {% if export_mode %}data-original-offline{% endif %}
 >
-  <div class="detail-meta">
-    <span class="status status-{{ detail.summary.status }}">{{ detail.summary.status }}</span>
-    <span>{{ detail.summary.diff_count }} diffs</span>
-    <span>{{ detail.summary.comment_count }} comments</span>
-  </div>
-  <div class="original-highlight-toolbar" aria-label="元画面のレビュー操作">
+  {# 標準の上段だけを隠し、下段のレビュー操作を集中時の操作バーとして共用する。 #}
+  <header class="original-topbar" data-original-topbar>
+    <h1 class="original-page-path" title="{{ detail.summary.relative_path }}"><span class="visually-hidden">元画面比較: </span>{{ detail.summary.relative_path }}</h1>
+    <span class="status status-{{ detail.summary.status }} original-page-status">{{ detail.summary.status }}</span>
+    <span class="original-page-counts">{{ detail.summary.diff_count }} diffs · {{ detail.summary.comment_count }} comments</span>
+    <div class="original-top-actions">
+      <nav class="original-direct-links" aria-label="比較結果の画面遷移">{{ page_links() }}</nav>
+      <button type="button" class="original-mode-button" aria-label="集中モード" aria-keyshortcuts="F" data-original-focus-enter hidden>
+        <span class="original-mode-label">集中モード</span><span class="original-mode-short" aria-hidden="true">集中</span>
+      </button>
+      {{ more_button() }}
+    </div>
+  </header>
+  <div class="original-highlight-toolbar" role="group" aria-label="元画面のレビュー操作" data-original-toolbar>
     <div class="original-toolbar-primary">
       {# 幅による可視ラベルの短縮と、全文の操作名を分離する。 #}
       <button type="button" class="secondary" data-original-highlight-toggle aria-label="差分ハイライトを表示する" aria-pressed="true">
-        <span class="original-toggle-full" aria-hidden="true">差分ハイライトを表示する</span>
-        <span class="original-toggle-short" aria-hidden="true">ハイライト</span>
+        <span class="original-toggle-full" aria-hidden="true">ハイライト</span>
+        <span class="original-toggle-short" aria-hidden="true">強調</span>
         <span data-original-highlight-state>ON</span>
       </button>
       <button
@@ -68,14 +81,14 @@
         aria-label="変更理由・コメントを表示する"
         aria-pressed="{{ 'true' if review_info == 'visible' else 'false' }}"
       >
-        <span class="original-toggle-full" aria-hidden="true">変更理由・コメントを表示する</span>
-        <span class="original-toggle-short" aria-hidden="true">変更理由・コメント</span>
+        <span class="original-toggle-full" aria-hidden="true">変更理由・コメント</span>
+        <span class="original-toggle-short" aria-hidden="true">コメント</span>
         <span data-original-review-info-state>{{ 'ON' if review_info == 'visible' else 'OFF' }}</span>
       </button>
       <nav class="original-diff-navigation" aria-label="元画面の差分ナビゲーション" data-original-diff-navigation>
         {# 差分1件でも初期選択済みの先頭へ再移動できるようにする。 #}
-        <button type="button" class="secondary" data-original-navigation-action="first"{% if not initial_target %} disabled{% endif %}>先頭</button>
-        <button type="button" class="secondary" data-original-navigation-action="previous" disabled>前へ</button>
+        <button type="button" class="secondary" aria-label="先頭" title="先頭" data-original-navigation-action="first"{% if not initial_target %} disabled{% endif %}><span class="original-nav-label">先頭</span><span class="original-nav-short" aria-hidden="true">⇤</span></button>
+        <button type="button" class="secondary" aria-label="前へ" title="前へ" aria-keyshortcuts="ArrowLeft" data-original-navigation-action="previous" disabled><span class="original-nav-label">前へ</span><span class="original-nav-short" aria-hidden="true">‹</span></button>
         <span class="original-navigation-count">
           {# 9→10など表示番号の桁数が変わっても、次ボタンの位置を保つ。 #}
           <span class="original-navigation-measure" aria-hidden="true">{{ original_diff_targets | length }} / {{ original_diff_targets | length }}</span>
@@ -83,29 +96,51 @@
             {{ '1 / ' ~ (original_diff_targets | length) if initial_target else '0 / 0' }}
           </output>
         </span>
-        <button type="button" class="secondary" data-original-navigation-action="next"{% if not initial_target or original_diff_targets | length == 1 %} disabled{% endif %}>次へ</button>
+        <button type="button" class="secondary" aria-label="次へ" title="次へ" aria-keyshortcuts="ArrowRight" data-original-navigation-action="next"{% if not initial_target or original_diff_targets | length == 1 %} disabled{% endif %}><span class="original-nav-label">次へ</span><span class="original-nav-short" aria-hidden="true">›</span></button>
         <p class="visually-hidden" data-original-navigation-live aria-live="polite"></p>
       </nav>
       <div class="original-navigation-location">
         <span>選択中:</span>
-        <span data-original-navigation-location>{{ initial_target.location.navigation_label if initial_target else 'なし' }}</span>
+        <span data-original-navigation-location title="{{ initial_target.location.heading_label if initial_target else 'なし' }}">{{ initial_target.location.heading_label if initial_target else 'なし' }}</span>
         <button
           type="button"
           class="original-location-open"
           data-original-location-open
-          aria-label="選択位置の詳細{{ ': ' ~ initial_target.location.navigation_label if initial_target else '' }}"
+          aria-label="選択位置の詳細{{ ': ' ~ initial_target.location.heading_label if initial_target else '' }}"
           aria-haspopup="dialog"
           aria-controls="original-location-dialog"
           {% if not initial_target %}disabled{% endif %}
         >詳細</button>
       </div>
+      <div class="original-focus-actions" data-original-focus-actions hidden>
+        {{ more_button() }}
+        <button type="button" class="original-mode-button" aria-label="集中モードを終了" aria-keyshortcuts="Escape F" data-original-focus-exit>終了</button>
+      </div>
     </div>
+  </div>
+  <dialog id="original-menu-dialog" class="original-location-dialog" aria-labelledby="original-menu-heading" data-original-menu>
+    <div class="original-location-dialog-header">
+      <h2 id="original-menu-heading">その他</h2>
+      <button type="button" data-original-menu-close autofocus>閉じる</button>
+    </div>
+    <dl class="original-menu-info">
+      <dt>ファイル</dt><dd>{{ detail.summary.relative_path }}</dd>
+      <dt>ページ状態</dt><dd>{{ detail.summary.status }}</dd>
+      <dt>件数</dt><dd>{{ detail.summary.diff_count }} diffs · {{ detail.summary.comment_count }} comments</dd>
+      <dt>製品</dt><dd>Markup Diff Review <span class="app-version">v{{ app_version }}</span></dd>
+    </dl>
+    <nav class="original-menu-links" aria-label="比較結果の画面遷移">
+      {{ page_links() }}
+      {% if not export_mode %}<a class="back-link" href="{{ url_for('oss_licenses') }}{% if oss_return_url %}?return_to={{ oss_return_url | urlencode }}{% endif %}" aria-label="OSSライセンス">OSSライセンス</a>{% endif %}
+      <button type="button" aria-haspopup="dialog" aria-controls="original-location-dialog" data-original-location-open{% if not initial_target %} disabled{% endif %}>選択位置の詳細</button>
+    </nav>
     <ul class="original-highlight-legend" aria-label="差分状態の凡例">
       <li class="original-highlight-legend-added"><span aria-hidden="true"></span>追加</li>
       <li class="original-highlight-legend-deleted"><span aria-hidden="true"></span>削除</li>
       <li class="original-highlight-legend-changed"><span aria-hidden="true"></span>変更</li>
     </ul>
-  </div>
+  </dialog>
+  <output class="visually-hidden" data-original-mode-status></output>
   {# 通常フローを動かさず、レビュー領域OFFでも全文を確認できる。 #}
   <dialog id="original-location-dialog" class="original-location-dialog" aria-labelledby="original-location-heading" data-original-location-dialog>
     <div class="original-location-dialog-header">
@@ -118,9 +153,9 @@
       <code data-original-navigation-id>{{ initial_target.block_id if initial_target else 'なし' }}</code>
     </details>
   </dialog>
-  <div class="original-comparison-viewport">
+  {# コメントと変更理由を、左右の元画面の横スクロールから分離する。 #}
   <div class="original-review-grid" data-original-review-info{% if review_info == 'hidden' %} hidden{% endif %}>
-    <aside class="original-reason-panel" aria-labelledby="original-reason-heading" data-original-reason-panel>
+    <aside class="original-reason-panel" aria-labelledby="original-reason-heading" tabindex="0" data-original-reason-panel>
       <div class="original-reason-header">
         <h2 id="original-reason-heading">変更理由</h2>
         <span class="status" data-original-reason-status hidden></span>
@@ -152,11 +187,11 @@
         <template
           data-original-location-template
           data-original-target-index="{{ target.target_index }}"
-          data-original-location-label="{{ target.location.navigation_label }}"
+          data-original-location-label="{{ target.location.heading_label }}"
         >{{ diff_location.render(target.location, target.status, [target]) }}</template>
       {% endfor %}
     </div>
-    <section class="original-comments-panel" aria-labelledby="original-comments-heading">
+    <section class="original-comments-panel" aria-labelledby="original-comments-heading" tabindex="0">
       <div class="original-comments-header">
         <h2 id="original-comments-heading">コメント (<span data-original-comment-count>{{ initial_target.comments | length if initial_target else 0 }}</span>)</h2>
       </div>
@@ -190,7 +225,7 @@
         <input type="hidden" name="return_view" value="original_compare">
         <input type="hidden" name="return_fragment" value="{{ 'diff-target-1' if initial_target else '' }}" data-original-comment-return-fragment>
         <label for="original-comment-body">コメントを追加</label>
-        <textarea id="original-comment-body" name="body" rows="3" placeholder="コメント" required{% if not initial_target %} disabled{% endif %}></textarea>
+        <textarea id="original-comment-body" name="body" rows="2" placeholder="コメント" required{% if not initial_target %} disabled{% endif %}></textarea>
         <button type="submit"{% if not initial_target %} disabled{% endif %}>コメントを保存</button>
       </form>
       {% endif %}
@@ -209,6 +244,7 @@
       </div>
     </section>
   </div>
+  <div class="original-comparison-viewport">
   <div class="original-compare-layout">
     <section class="original-frame-panel">
       <div class="original-frame-header">

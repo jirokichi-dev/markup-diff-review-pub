@@ -2170,8 +2170,9 @@ table.content-table.grid-all td {
   width: 120px;
 }
 
-/* 操作バーを比較のスクロール領域から分離し、残り高さを使う。 */
+/* 元画面比較では、標準の操作行と集中時のフローティングバーを共用する。 */
 .original-compare-page {
+  --original-control-size: 32px;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -2187,66 +2188,118 @@ table.content-table.grid-all td {
   margin-bottom: 0;
 }
 
-.original-compare-page .app-header {
-  flex: 0 0 auto;
-  align-items: center;
-  padding: 16px 24px 12px;
-}
-
 .original-compare-page .app-main {
   display: flex;
   flex: 1;
   width: 100%;
   max-width: none;
   min-height: 0;
-  padding: 12px 16px 16px;
+  padding:
+    env(safe-area-inset-top, 0px)
+    max(8px, env(safe-area-inset-right, 0px))
+    max(8px, env(safe-area-inset-bottom, 0px))
+    max(8px, env(safe-area-inset-left, 0px));
 }
 
-.original-compare-page .detail-meta {
-  flex: 0 0 auto;
-  margin-bottom: 8px;
-}
-
+.original-topbar,
 .original-highlight-toolbar {
   display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
+  min-block-size: calc(var(--original-control-size) + 8px);
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
 
-.original-highlight-toolbar button {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  width: auto;
+.original-topbar[hidden],
+.original-focus-actions[hidden],
+.original-mode-button[hidden],
+.original-compare:not([data-original-enhanced]) [data-original-menu-open] {
+  display: none;
+}
+
+.original-page-path {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.original-page-status,
+.original-page-counts {
   flex-shrink: 0;
   white-space: nowrap;
 }
 
+.original-page-counts {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.original-top-actions,
+.original-direct-links,
 .original-toolbar-primary,
-.original-diff-navigation {
+.original-diff-navigation,
+.original-focus-actions {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 6px;
+}
+
+.original-top-actions {
+  margin-left: auto;
+}
+
+.original-top-actions a,
+.original-compare button[data-original-menu-open],
+.original-compare .original-mode-button,
+.original-highlight-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-inline-size: var(--original-control-size);
+  min-block-size: var(--original-control-size);
+  padding: 3px 8px;
+  flex-shrink: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.original-top-actions a {
+  font-weight: 600;
+}
+
+.original-compare button[data-original-menu-open] {
+  color: var(--text);
+  background: var(--surface);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.original-highlight-toolbar {
+  margin-bottom: 6px;
+  background: var(--bg);
 }
 
 .original-toolbar-primary {
+  flex: 1;
   min-width: 0;
 }
 
 .original-diff-navigation {
   flex: 0 0 auto;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
 }
 
 .original-navigation-count {
   display: grid;
-  min-width: 54px;
+  min-width: 42px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -2254,7 +2307,6 @@ table.content-table.grid-all td {
 .original-navigation-position,
 .original-navigation-measure {
   grid-area: 1 / 1;
-  color: var(--text);
   font-weight: 700;
   text-align: center;
 }
@@ -2264,10 +2316,10 @@ table.content-table.grid-all td {
 }
 
 .original-navigation-location {
-  display: inline-flex;
+  display: flex;
   flex: 1;
-  gap: 5px;
   align-items: center;
+  gap: 5px;
   min-width: 0;
   color: var(--muted);
   font-size: 12px;
@@ -2275,7 +2327,6 @@ table.content-table.grid-all td {
 
 .original-navigation-location > span:first-child {
   flex-shrink: 0;
-  color: var(--text);
 }
 
 .original-navigation-location > [data-original-navigation-location] {
@@ -2287,19 +2338,184 @@ table.content-table.grid-all td {
   white-space: nowrap;
 }
 
-.original-toggle-short {
+.original-highlight-toolbar .original-location-open {
+  color: var(--accent);
+  background: var(--surface);
+}
+
+.original-toggle-short,
+.original-nav-short,
+.original-mode-short {
   display: none;
 }
 
 .original-highlight-toolbar [data-original-highlight-state],
 .original-highlight-toolbar [data-original-review-info-state] {
   width: 3ch;
+  font-weight: 700;
 }
 
-.original-highlight-toolbar .original-location-open {
-  padding: 4px 6px;
-  background: var(--surface);
-  color: var(--accent);
+.original-highlight-toolbar button[aria-pressed="true"] [data-original-highlight-state],
+.original-highlight-toolbar button[aria-pressed="true"] [data-original-review-info-state] {
+  color: #9de5a9;
+}
+
+.original-compare[data-original-mode="focus"] .original-highlight-toolbar {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * max(8px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  margin: 0;
+  border: 1px solid #57606a;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--surface);
+  box-shadow: 0 3px 10px rgb(36 41 47 / 28%);
+}
+
+.original-compare[data-original-mode="focus"] .original-highlight-toolbar button {
+  background: #3c4654;
+  color: var(--surface);
+  border-color: #77818e;
+}
+
+.original-compare[data-original-mode="focus"] .original-diff-navigation {
+  order: -1;
+}
+
+.original-compare[data-original-mode="focus"] .original-navigation-location,
+.original-compare[data-original-mode="focus"] .original-toggle-full,
+.original-compare[data-original-mode="focus"] .original-nav-label {
+  display: none;
+}
+
+.original-compare[data-original-mode="focus"] .original-toggle-short,
+.original-compare[data-original-mode="focus"] .original-nav-short {
+  display: inline;
+}
+
+.original-compare[data-original-mode="focus"] .original-review-grid {
+  order: 1;
+  margin-block: 6px var(--original-toolbar-inset, 62px);
+}
+
+.original-menu-info {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0 0 16px;
+}
+
+.original-menu-info dt {
+  color: var(--muted);
+}
+
+.original-menu-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.original-menu-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.original-menu-links button {
+  width: auto;
+}
+
+.original-menu-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--original-control-size);
+}
+
+@media (max-width: 680px) {
+  .original-page-counts,
+  .original-navigation-location > span {
+    display: none;
+  }
+
+  .original-navigation-location {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .original-toggle-full,
+  .original-nav-label,
+  .original-mode-label {
+    display: none;
+  }
+
+  .original-toggle-short,
+  .original-nav-short,
+  .original-mode-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 540px) {
+  .original-page-status,
+  .original-compare[data-original-enhanced] .original-direct-links {
+    display: none;
+  }
+
+  .original-compare[data-original-mode="focus"] .original-toolbar-primary {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .original-highlight-toolbar .original-location-open {
+    display: none;
+  }
+
+  .original-highlight-toolbar {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+
+  .original-toolbar-primary,
+  .original-diff-navigation {
+    gap: 3px;
+  }
+
+  .original-highlight-toolbar button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .original-compare-page {
+    --original-control-size: 44px;
+  }
+
+  .original-topbar,
+  .original-highlight-toolbar {
+    min-block-size: 48px;
+    padding-block: 1px;
+  }
+
+  .original-compare-page .original-frame-header {
+    padding-block: 0;
+  }
+
+  .original-frame-header .original-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+
+  .original-location-dialog button {
+    min-block-size: 44px;
+  }
 }
 
 .original-location-dialog {
@@ -2337,58 +2553,6 @@ table.content-table.grid-all td {
 .original-location-dialog code {
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-
-@media (max-width: 1100px) {
-  .original-toggle-full {
-    display: none;
-  }
-
-  .original-toggle-short {
-    display: inline;
-  }
-
-  .original-highlight-toolbar button {
-    gap: 5px;
-    padding-right: 9px;
-    padding-left: 9px;
-  }
-}
-
-/* 狭い幅だけで配置を切り替え、選択位置の長さを折り返し条件にしない。 */
-@media (max-width: 700px) {
-  .original-toolbar-primary {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .original-diff-navigation,
-  .original-navigation-location {
-    grid-column: 1 / -1;
-  }
-
-  .original-diff-navigation {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-
-@media (max-width: 480px) {
-  .original-toolbar-primary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.original-highlight-toolbar button[aria-pressed="true"] [data-original-highlight-state],
-.original-highlight-toolbar button[aria-pressed="true"] [data-original-review-info-state] {
-  color: #1a7f37;
-  font-weight: 700;
-}
-
-.original-highlight-toolbar button[aria-pressed="false"] [data-original-highlight-state],
-.original-highlight-toolbar button[aria-pressed="false"] [data-original-review-info-state] {
-  color: var(--muted);
-  font-weight: 700;
 }
 
 .original-highlight-legend {
@@ -2435,17 +2599,19 @@ table.content-table.grid-all td {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
+  /* 上部の操作群が収まらない画面でも、比較をページ下方で開ける。 */
+  min-height: 120px;
   overflow: auto;
 }
 
 .original-review-grid {
   display: grid;
-  flex: 0 0 270px;
-  grid-template-columns: minmax(560px, 2fr) minmax(360px, 1fr);
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 8px;
-  min-width: 1128px;
-  height: 270px;
+  /* レビュー内容の量にかかわらず、元画面の比較へ縦領域を残す。 */
+  height: clamp(120px, 22vh, 168px);
+  height: clamp(120px, 22dvh, 168px);
   margin-bottom: 8px;
 }
 
@@ -2456,9 +2622,10 @@ table.content-table.grid-all td {
 .original-reason-panel,
 .original-comments-panel {
   display: grid;
+  align-content: start;
+  min-width: 0;
   min-height: 0;
-  max-height: 270px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   overflow: auto;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -2541,8 +2708,7 @@ table.content-table.grid-all td {
 }
 
 .original-comments-panel {
-  align-content: start;
-  gap: 8px;
+  gap: 6px;
 }
 
 .original-comments-header,
@@ -2610,13 +2776,21 @@ table.content-table.grid-all td {
 }
 
 .original-comment-form textarea {
-  min-height: 62px;
+  min-height: 44px;
+  padding: 5px 8px;
   resize: vertical;
 }
 
 .original-comment-form button {
   width: auto;
   white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .original-comment-form {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
 }
 
 .original-compare-layout {
@@ -2626,6 +2800,14 @@ table.content-table.grid-all td {
   gap: 8px;
   min-width: 1128px;
   min-height: 360px;
+}
+
+/* タブレット相当の幅では両方のペインを画面内に表示する。 */
+@media (min-width: 800px) {
+  .original-compare-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+  }
 }
 
 .original-frame-panel {
@@ -2688,9 +2870,8 @@ table.content-table.grid-all td {
     grid-template-columns: 1fr;
   }
 
-  .original-compare-page .app-main {
-    padding-left: 8px;
-    padding-right: 8px;
+  .original-review-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .change-bubble::before {

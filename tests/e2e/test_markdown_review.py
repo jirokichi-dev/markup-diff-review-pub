@@ -69,6 +69,7 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     expect(old_frame.get_by_role("checkbox")).not_to_be_checked()
     expect(new_frame.get_by_role("checkbox")).to_be_checked()
     expect(new_frame.get_by_text("New paragraph.", exact=True)).to_be_visible()
+    page.get_by_role("button", name="変更理由・コメントを表示する").click()
     page.get_by_label("コメントを追加").fill("Markdown review comment")
     page.get_by_role("button", name="コメントを保存").click()
     expect(

@@ -6,7 +6,7 @@ from typing import Protocol
 import zipfile
 
 import pytest
-from playwright.sync_api import FrameLocator, Locator, Page, expect
+from playwright.sync_api import Browser, FrameLocator, Locator, Page, expect
 
 
 class _LiveServer(Protocol):
@@ -68,6 +68,7 @@ def _open_compare(
     document: Callable[[str], str] = _document,
     *,
     include_unchanged: bool = False,
+    page_path: str = "review.html",
 ) -> None:
     """固定文書を比較し元画面を開く。
 
@@ -77,18 +78,20 @@ def _open_compare(
         tmp_path: 文書とコメントDBの保存先。
         document: 比較する元HTMLを生成する関数。
         include_unchanged: 差分0件のページを状態フィルターに含めるか。
+        page_path: サイトからの対象ページの相対パス。
     """
     for side in ("old", "new"):
         site = tmp_path / side
-        site.mkdir()
+        page_file = site / page_path
+        page_file.parent.mkdir(parents=True)
         html = document(side)
         # 実サイトと同じローカルCSS参照を使い、ZIPのsrcdocでも配布資産を検証する。
         if "<style>" in html:
             before, rest = html.split("<style>", 1)
             css, after = rest.split("</style>", 1)
-            (site / "site.css").write_text(css, encoding="utf-8")
+            (page_file.parent / "site.css").write_text(css, encoding="utf-8")
             html = before + '<link rel="stylesheet" href="site.css">' + after
-        (site / "review.html").write_text(html, encoding="utf-8")
+        page_file.write_text(html, encoding="utf-8")
     page.emulate_media(reduced_motion="reduce")
     page.goto(live_server.url)
     page.get_by_label("変更前サイト").fill(str(tmp_path / "old"))
@@ -100,7 +103,7 @@ def _open_compare(
     if include_unchanged:
         page.get_by_role("checkbox", name="unchanged", exact=True).check()
         page.get_by_role("button", name="適用", exact=True).click()
-    page.get_by_role("link", name="review.html", exact=True).click()
+    page.get_by_role("link", name=page_path, exact=True).click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
 
 
@@ -249,6 +252,310 @@ def _toolbar_metrics(page: Page) -> dict[str, float]:
 
 
 @pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-054")
+@pytest.mark.screen("ADR-UI-004")
+def test_adr_sc_054_original_compare_modes_preserve_state(
+    page: Page,
+    live_server: _LiveServer,
+    tmp_path: Path,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+) -> None:
+    """ADR-SC-054: 標準2行と集中を往復し、比較・操作・保存状態を保つ。"""
+    page.set_viewport_size({"width": 1440, "height": 900})
+    _open_compare(page, live_server, tmp_path, _toolbar_document)
+    comparison = page.locator("[data-original-compare]")
+    topbar = comparison.locator("[data-original-topbar]")
+    toolbar = comparison.locator("[data-original-toolbar]")
+    frames = comparison.locator("iframe")
+    position = toolbar.locator("[data-original-navigation-position]")
+    enter = page.get_by_role("button", name="集中モード", exact=True)
+    exit_mode = page.get_by_role("button", name="集中モードを終了")
+    more = page.get_by_role("button", name="その他", exact=True)
+    menu = page.get_by_role("dialog", name="その他")
+    review_toggle = toolbar.get_by_role("button", name="変更理由・コメントを表示する")
+    highlight = toolbar.get_by_role("button", name="差分ハイライトを表示する")
+    bodies = [_frame(page, side).locator("body") for side in ("old", "new")]
+    screenshots = e2e_artifact_dir / "screenshots"
+    screenshots.mkdir(parents=True, exist_ok=True)
+
+    expect(comparison).to_have_attribute("data-original-mode", "standard")
+    expect(topbar.get_by_role("heading")).to_have_text("元画面比較: review.html")
+    expect(topbar.get_by_text("Markup Diff Review")).to_have_count(0)
+    expect(topbar.get_by_text("modified")).to_be_visible()
+    expect(review_toggle).to_have_attribute("aria-pressed", "false")
+    for side in ("old", "new"):
+        expect(_frame(page, side).locator("html")).to_have_attribute(
+            "data-adr-parent-bound", "true"
+        )
+    standard_top = topbar.bounding_box()
+    standard_bar = toolbar.bounding_box()
+    standard_body = frames.first.bounding_box()
+    assert standard_top and standard_bar and standard_body
+    assert abs(standard_top["height"] + standard_bar["height"] - 80) <= 4
+    assert abs(standard_top["y"] + standard_top["height"] - standard_bar["y"]) < 1
+    page.screenshot(
+        path=str(
+            screenshots / f"adr-sc-054-adr-ui-004-standard-{browser_name}-1440x900.png"
+        )
+    )
+
+    toolbar.get_by_role("button", name="次へ", exact=True).click()
+    expect(position).to_have_text("2 / 12")
+    review_toggle.click()
+    comment = page.get_by_label("コメントを追加")
+    comment.fill("切替時の入力を保持する")
+    comment.press("f")
+    comment.press("ArrowLeft")
+    expect(comparison).to_have_attribute("data-original-mode", "standard")
+    expect(position).to_have_text("2 / 12")
+    comment.fill("切替時の入力を保持する")
+    highlight.click()
+    scroll_positions = []
+    for offset, body in zip((130, 280), bodies, strict=True):
+        scroll_positions.append(
+            body.evaluate(
+                """(node, y) => {
+          const view = node.ownerDocument.defaultView;
+          node.dataset.testFrame = 'same';
+          view.scrollTo({top: y, behavior: 'instant'});
+          return view.scrollY;
+        }""",
+                offset,
+            )
+        )
+    assert scroll_positions == [130, 280]
+    with page.expect_response("**/settings/original-compare-mode?mode=focus") as saved:
+        enter.click()
+    assert saved.value.status == 204
+    expect(comparison).to_have_attribute("data-original-mode", "focus")
+    expect(topbar).to_be_hidden()
+    expect(exit_mode).to_be_focused()
+    expect(comment).to_have_value("切替時の入力を保持する")
+    expect(position).to_have_text("2 / 12")
+    expect(highlight).to_have_attribute("aria-pressed", "false")
+    for body, offset in zip(bodies, scroll_positions, strict=True):
+        expect(body).to_have_attribute("data-test-frame", "same")
+        assert body.evaluate("node => node.ownerDocument.defaultView.scrollY") == offset
+
+    review_toggle.click()
+    focused_body = frames.first.bounding_box()
+    assert focused_body and focused_body["height"] > standard_body["height"]
+    assert (
+        comparison.locator(".original-comparison-viewport").evaluate(
+            "node => node.getBoundingClientRect().top"
+        )
+        == 0
+    )
+    expect(page.get_by_role("heading", name="変更前")).to_be_visible()
+    expect(page.get_by_role("heading", name="変更後")).to_be_visible()
+    page.screenshot(
+        path=str(
+            screenshots / f"adr-sc-054-adr-ui-004-focus-{browser_name}-1440x900.png"
+        )
+    )
+
+    more.click()
+    expect(menu).to_be_visible()
+    for name in ("差分詳細", "ページ一覧", "OSSライセンス"):
+        expect(menu.get_by_role("link", name=name, exact=True)).to_be_visible()
+    expect(menu.get_by_text("review.html", exact=True)).to_be_visible()
+    menu.get_by_role("button", name="選択位置の詳細").click()
+    expect(page.get_by_role("dialog", name="選択位置の詳細")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(more).to_be_focused()
+    # WebKitのmacOS既定ではOption+Tabでボタンを含む全操作を巡回する。
+    page.keyboard.press("Alt+Tab" if browser_name == "webkit" else "Tab")
+    expect(exit_mode).to_be_focused()
+    expect(comparison).to_have_attribute("data-original-mode", "focus")
+
+    with page.expect_popup() as popup:
+        page.get_by_role("link", name="別タブで開く").first.click()
+    expect(
+        popup.value.get_by_role("heading", name="操作位置を維持する比較")
+    ).to_be_visible()
+    popup.value.close()
+
+    page.locator("body").dispatch_event("keydown", {"key": "f", "isComposing": True})
+    page.locator("body").dispatch_event("keydown", {"key": "f", "ctrlKey": True})
+    expect(comparison).to_have_attribute("data-original-mode", "focus")
+    highlight.click()
+    highlight.focus()
+    page.keyboard.press("ArrowRight")
+    expect(position).to_have_text("3 / 12")
+    expect(highlight).to_be_focused()
+    page.keyboard.press("ArrowLeft")
+    expect(position).to_have_text("2 / 12")
+    if browser_name == "chromium":
+        target = _frame(page, "new").locator('[data-adr-diff-target="2"]').first
+        target.press("ArrowRight")
+        expect(position).to_have_text("3 / 12")
+        page.keyboard.press("ArrowLeft")
+        expect(position).to_have_text("2 / 12")
+    review_toggle.click()
+    expect(comment).to_have_value("切替時の入力を保持する")
+    page.get_by_role("button", name="コメントを保存").click()
+    expect(comparison).to_have_attribute("data-original-mode", "focus")
+    saved_comment = page.locator(".original-comment", has_text="切替時の入力を保持する")
+    expect(saved_comment).to_be_visible()
+    saved_comment.get_by_role("button", name="編集").click()
+    edit_body = saved_comment.get_by_role("textbox")
+    edit_body.fill("編集途中の本文")
+    edit_body.press("ArrowLeft")
+    expect(position).to_have_text("2 / 12")
+    exit_mode.click()
+    expect(edit_body).to_have_value("編集途中の本文")
+    expect(enter).to_be_focused()
+    saved_comment.get_by_role("button", name="キャンセル").click()
+
+    with page.expect_response(
+        "**/settings/original-compare-mode?mode=focus"
+    ) as saved_again:
+        page.keyboard.press("f")
+    assert saved_again.value.ok
+    page.reload()
+    expect(comparison).to_have_attribute("data-original-mode", "focus")
+    expect(position).to_have_text("2 / 12")
+    with page.expect_response("**/settings/original-compare-mode?mode=standard"):
+        page.keyboard.press("Escape")
+    expect(comparison).to_have_attribute("data-original-mode", "standard")
+    expect(position).to_have_text("2 / 12")
+
+    # 保存に失敗しても、現在の画面は操作・終了できる。
+    page.route(
+        "**/settings/original-compare-mode?*", lambda route: route.fulfill(status=503)
+    )
+    enter.click()
+    expect(comparison.locator("[data-original-mode-status]")).to_have_text(
+        "元画面比較の表示モードを保存できなかった。"
+    )
+    exit_mode.click()
+    expect(comparison).to_have_attribute("data-original-mode", "standard")
+    enter.click()
+    more.click()
+    menu.get_by_role("link", name="ページ一覧", exact=True).click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
+
+
+@pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-054")
+@pytest.mark.screen("ADR-UI-004")
+def test_adr_sc_054_original_compare_modes_work_offline(
+    page: Page,
+    browser: Browser,
+    live_server: _LiveServer,
+    tmp_path: Path,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+) -> None:
+    """ADR-SC-054: 展開済みZIPの集中状態・タッチ配置と末尾の表示を確認する。"""
+    page_path = "/".join(["長いサンプル階層" * 6] * 3 + ["review.html"])
+    _open_compare(page, live_server, tmp_path, _toolbar_document, page_path=page_path)
+    page.get_by_role("link", name="ページ一覧", exact=True).click()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
+    archive_path = tmp_path / "focus-review.zip"
+    download.value.save_as(archive_path)
+    exported = tmp_path / "exported"
+    with zipfile.ZipFile(archive_path) as archive:
+        archive.extractall(exported)
+
+    context = browser.new_context(
+        has_touch=True, viewport={"width": 1180, "height": 820}
+    )
+    try:
+        offline_page = context.new_page()
+        offline_page.emulate_media(reduced_motion="reduce")
+        requests: list[str] = []
+        offline_page.on(
+            "request",
+            lambda request: (
+                requests.append(request.url) if request.url.startswith("http") else None
+            ),
+        )
+        offline_page.goto((exported / "index.html").as_uri())
+        offline_page.get_by_role("link", name=page_path, exact=True).click()
+        offline_page.get_by_role("link", name="元画面比較", exact=True).click()
+        comparison = offline_page.locator("[data-original-compare]")
+        topbar = comparison.locator("[data-original-topbar]")
+        toolbar = comparison.locator("[data-original-toolbar]")
+        enter = offline_page.get_by_role("button", name="集中モード", exact=True)
+        exit_mode = offline_page.get_by_role("button", name="集中モードを終了")
+        more = offline_page.get_by_role("button", name="その他", exact=True)
+        position = toolbar.locator("[data-original-navigation-position]")
+        frames = comparison.locator("iframe")
+        expect(comparison).to_have_attribute("data-original-mode", "standard")
+        expect(topbar.get_by_role("heading")).to_have_attribute("title", page_path)
+        expect(offline_page.locator("form")).to_have_count(0)
+        for width, height in ((1180, 820), (820, 1180)):
+            offline_page.set_viewport_size({"width": width, "height": height})
+            assert offline_page.evaluate(
+                "document.documentElement.scrollWidth === window.innerWidth"
+            )
+            assert comparison.locator(".original-comparison-viewport").evaluate(
+                "viewport => viewport.scrollWidth === viewport.clientWidth"
+            )
+            standard = frames.first.bounding_box()
+            standard_top = topbar.bounding_box()
+            standard_bar = toolbar.bounding_box()
+            assert standard and standard_top and standard_bar
+            assert standard_top["height"] + standard_bar["height"] == 96
+            assert standard_bar["y"] == standard_top["y"] + standard_top["height"]
+            enter.click()
+            expect(topbar).to_be_hidden()
+            assert "original_mode=focus" in offline_page.url
+            focus = frames.first.bounding_box()
+            assert focus and focus["height"] > standard["height"]
+            for button in toolbar.get_by_role("button").all():
+                box = button.bounding_box()
+                assert box and box["width"] >= 44 and box["height"] >= 44
+            more.click()
+            menu = offline_page.get_by_role("dialog", name="その他")
+            expect(menu.get_by_text(page_path, exact=True)).to_be_visible()
+            menu.get_by_role("link", name="差分詳細", exact=True).click()
+            offline_page.get_by_role("link", name="元画面比較", exact=True).click()
+            expect(comparison).to_have_attribute("data-original-mode", "focus")
+            exit_mode.click()
+            expect(comparison).to_have_attribute("data-original-mode", "standard")
+
+        enter.click()
+        for index in range(2, 13):
+            toolbar.get_by_role("button", name="次へ", exact=True).click()
+            expect(position).to_have_text(f"{index} / 12")
+        expect(toolbar.get_by_role("button", name="次へ", exact=True)).to_be_disabled()
+        bar = toolbar.bounding_box()
+        assert bar
+        for side in ("old", "new"):
+            body = _frame(offline_page, side).locator("body")
+            last = _frame(offline_page, side).get_by_text("変更のない区切り12")
+            body.evaluate(
+                "node => node.ownerDocument.defaultView.scrollTo(0, node.scrollHeight)"
+            )
+            last_box = last.bounding_box()
+            assert last_box and last_box["y"] + last_box["height"] < bar["y"]
+            expect(body.locator(".adr-original-scroll-end")).to_have_count(1)
+        offline_page.reload()
+        expect(comparison).to_have_attribute("data-original-mode", "focus")
+        expect(position).to_have_text("12 / 12")
+        screenshots = e2e_artifact_dir / "screenshots"
+        screenshots.mkdir(parents=True, exist_ok=True)
+        expect(_frame(offline_page, "old").locator("html")).to_have_attribute(
+            "data-adr-parent-bound", "true"
+        )
+        offline_page.screenshot(
+            path=str(
+                screenshots
+                / f"adr-sc-054-adr-ui-004-focus-zip-{browser_name}-820x1180.png"
+            )
+        )
+        assert requests == []
+    finally:
+        context.close()
+
+
+@pytest.mark.e2e
 @pytest.mark.scenario("ADR-SC-045")
 @pytest.mark.screen("ADR-UI-004")
 @pytest.mark.parametrize("width", [1366, 760])
@@ -306,9 +613,16 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
         location_open = page.get_by_role("button", name="選択位置の詳細")
         dialog = page.get_by_role("dialog", name="選択位置の詳細")
         toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
+        review_panel = page.locator("[data-original-review-info]")
+        reason_panel = page.get_by_role("complementary", name="変更理由")
+        comments_panel = page.get_by_role("region", name="コメント (0)")
+        comparison_viewport = page.locator(".original-comparison-viewport")
         expect(position).to_contain_text("1 /")
         total = int(position.inner_text().split("/")[1])
         assert total >= 10
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        expect(review_panel).to_be_hidden()
+        toggle.click()
         if mode == "online":
             page.get_by_label("コメントを追加").fill("入力途中のコメントを保持する")
 
@@ -320,8 +634,18 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
             baseline = _toolbar_metrics(page)
             if not hidden:
                 visible_height = baseline["frameHeight"]
+                review_box = review_panel.bounding_box()
+                assert review_box is not None
+                assert review_box["height"] <= 168
+                assert visible_height > 900 / 2
+                page.screenshot(
+                    path=str(
+                        screenshots
+                        / f"adr-sc-045-adr-ui-004-compact-review-{mode}-{browser_name}-{width}x900.png"
+                    )
+                )
             else:
-                assert baseline["frameHeight"] > visible_height + 250
+                assert baseline["frameHeight"] > visible_height + 120
             labels: list[str] = []
             for index in range(1, total + 1):
                 if index > 1:
@@ -353,7 +677,7 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
                     dialog.locator(".diff-location-technical").get_attribute("open")
                     is None
                 ):
-                    dialog.get_by_text("差分ID", exact=True).click()
+                    dialog.get_by_text("差分ID", exact=True).press("Enter")
                 expect(dialog.locator("[data-original-navigation-id]")).to_be_visible()
                 if hidden and index == 2:
                     page.screenshot(
@@ -367,7 +691,8 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
                 expect(location_open).to_be_focused()
                 assert _toolbar_metrics(page) == metrics
                 location_open.click()
-                dialog.get_by_role("button", name="閉じる", exact=True).click()
+                # ポインターは操作バーに留め、下のiframeのホバー選択を避ける。
+                dialog.get_by_role("button", name="閉じる", exact=True).press("Enter")
                 expect(location_open).to_be_focused()
                 if hidden and index == 2:
                     page.screenshot(
@@ -414,6 +739,37 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
                 / f"adr-sc-045-adr-ui-004-stable-toolbar-{mode}-{browser_name}-{width}x900.png"
             )
         )
+        toggle.click()
+        page.reload()
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        page.get_by_role("link", name="差分詳細", exact=True).click()
+        page.get_by_role("link", name="元画面比較", exact=True).click()
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        expect(review_panel).to_be_visible()
+        expect(position).to_have_text(f"{total} / {total}")
+        first.click()
+        next_button.click()
+        page.set_viewport_size({"width": width, "height": 650})
+        compact_review_box = review_panel.bounding_box()
+        assert compact_review_box is not None
+        assert 120 <= compact_review_box["height"] < 168
+        assert _toolbar_metrics(page)["frameHeight"] >= 360
+        reason_panel.press("End")
+        page.wait_for_function(
+            '() => document.querySelector("[data-original-reason-panel]").scrollTop > 0'
+        )
+        if width == 760:
+            comments_box = comments_panel.bounding_box()
+            assert comments_box is not None
+            assert comments_box["x"] + comments_box["width"] <= width
+            comparison_viewport.evaluate("viewport => { viewport.scrollLeft = 400; }")
+            assert comparison_viewport.evaluate("viewport => viewport.scrollLeft") > 0
+            assert comments_panel.bounding_box() == comments_box
+            page.set_viewport_size({"width": 390, "height": 350})
+            comparison_viewport.scroll_into_view_if_needed()
+            expect(comparison_viewport).to_be_in_viewport()
+        # ZIPも同じ1366x900または760x900から検証を始める。
+        page.set_viewport_size({"width": width, "height": 900})
     assert external_requests == []
     assert errors == []
 
@@ -492,6 +848,20 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
             expect(page.locator("[data-original-navigation-position]")).to_have_text(
                 "0 / 0"
             )
+            page.get_by_role("button", name="集中モード", exact=True).click()
+            for name in ("先頭", "前へ", "次へ"):
+                expect(
+                    page.get_by_role("button", name=name, exact=True)
+                ).to_be_disabled()
+            page.get_by_role("button", name="集中モードを終了").click()
+            if mode == "zip":
+                review_toggle = page.get_by_role(
+                    "button", name="変更理由・コメントを表示する"
+                )
+                review_toggle.click()
+                page.get_by_role("link", name="差分詳細", exact=True).click()
+                page.get_by_role("link", name="元画面比較", exact=True).click()
+                expect(review_toggle).to_have_attribute("aria-pressed", "true")
             continue
 
         expect(first).to_be_enabled()
@@ -546,6 +916,15 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
                     / f"adr-sc-032-adr-ui-004-single-diff-{mode}-chromium-760x900.png"
                 )
             )
+        page.get_by_role("button", name="集中モード", exact=True).click()
+        first.click()
+        for target in targets:
+            _assert_target_at_scroll_margin(target)
+        expect(page.locator("[data-original-navigation-position]")).to_have_text(
+            "1 / 1"
+        )
+        expect(page.get_by_role("button", name="次へ", exact=True)).to_be_disabled()
+        page.get_by_role("button", name="集中モードを終了").click()
     assert requests == []
 
 
@@ -559,6 +938,7 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     _open_compare(page, live_server, tmp_path)
     _assert_regions(page)
     expect(page.locator("[data-original-navigation-position]")).to_have_text("1 / 3")
+    page.get_by_role("button", name="変更理由・コメントを表示する").click()
     page.get_by_label("コメントを追加", exact=True).fill("範囲単位の確認コメント")
     page.get_by_role("button", name="コメントを保存").click()
     expect(page.get_by_text("範囲単位の確認コメント", exact=True).first).to_be_visible()
@@ -592,6 +972,7 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     page.get_by_role("link", name="review.html", exact=True).click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
     _assert_regions(page)
+    page.get_by_role("button", name="変更理由・コメントを表示する").click()
     expect(page.get_by_text("範囲単位の確認コメント", exact=True)).to_be_visible()
     expect(page.locator("form")).to_have_count(0)
     page.get_by_role("button", name="先頭", exact=True).click()

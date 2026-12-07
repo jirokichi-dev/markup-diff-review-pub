@@ -2705,11 +2705,33 @@ def test_adr_sc_033_renders_original_review_info_visibility_contract(
         "user": "Reviewer",
     }
 
+    for hidden_params in ({}, {"review_info": "hidden"}, {"review_info": "unexpected"}):
+        hidden_response = _asgi_request(
+            app,
+            "GET",
+            "/page/original-compare",
+            params={**base_params, **hidden_params},
+        )
+        hidden_document = BeautifulSoup(hidden_response.text, "lxml")
+        assert hidden_document.select_one(
+            '[data-original-compare][data-review-info="hidden"]'
+        )
+        assert hidden_document.select_one(
+            '[data-original-review-info-toggle][aria-pressed="false"]'
+        )
+        hidden_state = hidden_document.select_one("[data-original-review-info-state]")
+        assert hidden_state is not None
+        assert hidden_state.get_text(strip=True) == "OFF"
+        assert hidden_document.select_one("[data-original-review-info][hidden]")
+        for link in hidden_document.select("[data-original-review-info-link]"):
+            query = parse_qs(urlparse(str(link.get("href"))).query)
+            assert "review_info" not in query
+
     visible_response = _asgi_request(
         app,
         "GET",
         "/page/original-compare",
-        params=base_params,
+        params={**base_params, "review_info": "visible"},
     )
     visible_document = BeautifulSoup(visible_response.text, "lxml")
     visible_toggle = visible_document.select_one("[data-original-review-info-toggle]")
@@ -2718,44 +2740,27 @@ def test_adr_sc_033_renders_original_review_info_visibility_contract(
     assert visible_toggle.get("aria-pressed") == "true"
     assert visible_panel is not None
     assert not visible_panel.has_attr("hidden")
-
-    hidden_response = _asgi_request(
-        app,
-        "GET",
-        "/page/original-compare",
-        params={**base_params, "review_info": "hidden"},
+    assert visible_panel.select_one(
+        'form[data-original-comment-form] input[name="review_info"][value="visible"]'
     )
-    hidden_document = BeautifulSoup(hidden_response.text, "lxml")
-    hidden_compare = hidden_document.select_one("[data-original-compare]")
-    hidden_toggle = hidden_document.select_one("[data-original-review-info-toggle]")
-    hidden_panel = hidden_document.select_one("[data-original-review-info]")
-    hidden_form = hidden_document.select_one("form[data-original-comment-form]")
-    assert hidden_compare is not None
-    assert hidden_compare.get("data-review-info") == "hidden"
-    assert hidden_toggle is not None
-    assert hidden_toggle.get("aria-pressed") == "false"
-    assert hidden_panel is not None
-    assert hidden_panel.has_attr("hidden")
-    assert hidden_form is not None
-    assert hidden_form.select_one('input[name="review_info"][value="hidden"]')
-    for link in hidden_document.select("[data-original-review-info-link]"):
+    for link in visible_document.select("[data-original-review-info-link]"):
         query = parse_qs(urlparse(str(link.get("href"))).query)
-        assert query["review_info"] == ["hidden"]
+        assert query["review_info"] == ["visible"]
 
     detail_response = _asgi_request(
         app,
         "GET",
         "/page",
-        params={**base_params, "review_info": "hidden"},
+        params={**base_params, "review_info": "visible"},
     )
     detail_document = BeautifulSoup(detail_response.text, "lxml")
     original_compare_link = detail_document.select_one(
-        'a.original-link-primary[href*="review_info=hidden"]'
+        'a.original-link-primary[href*="review_info=visible"]'
     )
     assert original_compare_link is not None
-    assert detail_document.select_one('input[name="review_info"][value="hidden"]')
+    assert detail_document.select_one('input[name="review_info"][value="visible"]')
 
-    target = hidden_document.select_one("[data-original-comment-template]")
+    target = visible_document.select_one("[data-original-comment-template]")
     assert target is not None
     block_id = target.get("data-original-diff-id")
     assert isinstance(block_id, str)
@@ -2770,29 +2775,54 @@ def test_adr_sc_033_renders_original_review_info_visibility_contract(
             "user": "Reviewer",
             "page_path": "example/index.html",
             "diff_block_id": block_id,
-            "body": "非表示状態を維持するコメント",
+            "body": "表示状態を維持するコメント",
             "return_view": "original_compare",
             "return_fragment": "diff-target-1",
-            "review_info": "hidden",
+            "review_info": "visible",
         },
     )
     save_location = urlparse(save_response.headers["location"])
-    assert parse_qs(save_location.query)["review_info"] == ["hidden"]
+    assert parse_qs(save_location.query)["review_info"] == ["visible"]
     assert save_location.fragment == "diff-target-1"
 
-    invalid_response = _asgi_request(
-        app,
+
+@pytest.mark.scenario("ADR-SC-054")
+def test_adr_sc_054_validates_original_compare_mode_updates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-SC-054: 設定APIは許可値だけを保存し、別の起動にも反映する。"""
+    settings_path = tmp_path / "settings.sqlite3"
+    app = create_app(initial_settings_path=settings_path)
+    endpoint = "/settings/original-compare-mode"
+    assert (
+        _asgi_request(app, "PUT", endpoint, params={"mode": "focus"}).status_code == 204
+    )
+    assert (
+        _asgi_request(app, "PUT", endpoint, params={"mode": "title-off"}).status_code
+        == 422
+    )
+    restarted = create_app(initial_settings_path=settings_path)
+    old_site, new_site = _write_original_navigation_sites(tmp_path)
+    comparison = _asgi_request(
+        restarted,
         "GET",
         "/page/original-compare",
-        params={**base_params, "review_info": "unexpected"},
+        params={
+            "old_site": str(old_site),
+            "new_site": str(new_site),
+            "page_path": "example/index.html",
+            "db_path": str(tmp_path / "review.sqlite3"),
+        },
     )
-    invalid_document = BeautifulSoup(invalid_response.text, "lxml")
-    invalid_toggle = invalid_document.select_one("[data-original-review-info-toggle]")
-    invalid_panel = invalid_document.select_one("[data-original-review-info]")
-    assert invalid_toggle is not None
-    assert invalid_toggle.get("aria-pressed") == "true"
-    assert invalid_panel is not None
-    assert not invalid_panel.has_attr("hidden")
+    assert comparison.status_code == 200
+    assert 'data-original-saved-mode="focus"' in comparison.text
+    monkeypatch.setattr(
+        app.state.settings_repository, "save_original_compare_mode", lambda mode: False
+    )
+    assert (
+        _asgi_request(app, "PUT", endpoint, params={"mode": "standard"}).status_code
+        == 503
+    )
 
 
 @pytest.mark.scenario("ADR-SC-007")
@@ -4249,7 +4279,7 @@ def test_adr_sc_039_edits_deletes_comment_and_preserves_return_state(
         **base_params,
         "diff_block_id": block_id,
         "display_mode": "unified",
-        "review_info": "hidden",
+        "review_info": "visible",
         "heading_anchor_detection": "on",
         "link_attribute_detection": "off",
         "status_filter_applied": "1",
@@ -4273,7 +4303,7 @@ def test_adr_sc_039_edits_deletes_comment_and_preserves_return_state(
     assert edit_location.path == "/page"
     assert edit_location.fragment == "diff-target-1"
     assert edit_query["display_mode"] == ["unified"]
-    assert edit_query["review_info"] == ["hidden"]
+    assert edit_query["review_info"] == ["visible"]
     assert edit_query["heading_anchor_detection"] == ["on"]
     assert edit_query["link_attribute_detection"] == ["off"]
     assert set(edit_query["status"]) == {"modified", "added"}
@@ -4314,7 +4344,7 @@ def test_adr_sc_039_edits_deletes_comment_and_preserves_return_state(
     assert delete_location.path == "/page/original-compare"
     assert delete_location.fragment == "diff-target-1"
     assert delete_query["display_mode"] == ["unified"]
-    assert delete_query["review_info"] == ["hidden"]
+    assert delete_query["review_info"] == ["visible"]
     assert delete_query["heading_anchor_detection"] == ["on"]
     assert delete_query["link_attribute_detection"] == ["off"]
     assert set(delete_query["status"]) == {"modified", "added"}
@@ -4439,7 +4469,7 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
         **base_params,
         "diff_block_id": block_id,
         "display_mode": "unified",
-        "review_info": "hidden",
+        "review_info": "visible",
         "heading_anchor_detection": "on",
         "link_attribute_detection": "off",
         "status_filter_applied": "1",
@@ -4482,7 +4512,7 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
     assert resolve_location.fragment == "diff-target-1"
     assert resolve_query["page_path"] == ["example/index.html"]
     assert resolve_query["display_mode"] == ["unified"]
-    assert resolve_query["review_info"] == ["hidden"]
+    assert resolve_query["review_info"] == ["visible"]
     assert resolve_query["heading_anchor_detection"] == ["on"]
     assert resolve_query["link_attribute_detection"] == ["off"]
     assert set(resolve_query["status"]) == {"modified", "added"}
@@ -4557,7 +4587,7 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
     assert reopen_location.fragment == "diff-target-1"
     assert reopen_query["page_path"] == ["example/index.html"]
     assert reopen_query["display_mode"] == ["unified"]
-    assert reopen_query["review_info"] == ["hidden"]
+    assert reopen_query["review_info"] == ["visible"]
     assert reopen_query["heading_anchor_detection"] == ["on"]
     assert reopen_query["link_attribute_detection"] == ["off"]
     assert set(reopen_query["status"]) == {"modified", "added"}
@@ -4720,7 +4750,7 @@ def test_adr_sc_048_reuses_results_after_licenses(
         "status_filter_applied": "1",
         "status": "modified",
         "display_mode": "unified",
-        "review_info": "hidden",
+        "review_info": "visible",
     }
     store = ComparisonSessionStore()
     if entry in {"initial", "query", "job"}:
@@ -4806,7 +4836,7 @@ def test_adr_sc_048_reuses_results_after_licenses(
             result_params = parse_qs(result_url.query)
             assert result_params["status"] == ["modified"]
             assert result_params["display_mode"] == ["unified"]
-            assert result_params["review_info"] == ["hidden"]
+            assert result_params["review_info"] == ["visible"]
             restored = _asgi_request(app, "GET", "/", query_string=result_url.query)
             restored_document = BeautifulSoup(restored.text, "html.parser")
             assert restored.status_code == 200

@@ -16,6 +16,21 @@ if (diffNavigation instanceof HTMLElement) {
   const nextButton = diffNavigation.querySelector(
     '[data-diff-navigation-action="next"]',
   );
+  const fragmentLinks = Array.from(
+    document.querySelectorAll("[data-preserve-diff-fragment]"),
+  ).filter((link) => link instanceof HTMLAnchorElement);
+  // 差分選択に依存せず、明示した元画面比較の表示状態を引き継ぐ。
+  const viewParams = new URLSearchParams(window.location.search);
+  const visible = viewParams.get("review_info") === "visible";
+  const focused = viewParams.get("original_mode") === "focus";
+  if (visible || focused) {
+    for (const link of fragmentLinks) {
+      const url = new URL(link.href);
+      if (visible) url.searchParams.set("review_info", "visible");
+      if (focused) url.searchParams.set("original_mode", "focus");
+      link.href = url.href;
+    }
+  }
   const statusLabels = {
     added: "追加",
     deleted: "削除",
@@ -64,17 +79,8 @@ if (diffNavigation instanceof HTMLElement) {
   }
 
   function updateFragmentLinks(anchor) {
-    // 元画面で隠したレビュー領域を、詳細との往復でも維持する。
-    const reviewInfo = new URL(window.location.href).searchParams.get("review_info");
-    for (const link of document.querySelectorAll("[data-preserve-diff-fragment]")) {
-      if (link instanceof HTMLAnchorElement) {
-        link.hash = anchor;
-        if (reviewInfo === "hidden") {
-          const nextUrl = new URL(link.href);
-          nextUrl.searchParams.set("review_info", "hidden");
-          link.href = nextUrl.href;
-        }
-      }
+    for (const link of fragmentLinks) {
+      link.hash = anchor;
     }
   }
 

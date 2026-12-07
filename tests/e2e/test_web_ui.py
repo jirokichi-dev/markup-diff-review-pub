@@ -85,6 +85,17 @@ def _wait_for_diff_target_scroll(page: Page, target: Locator) -> None:
         state.dispose()
 
 
+def _show_original_review_info(page: Page) -> None:
+    """元画面比較で変更理由とコメントを表示する。
+
+    Args:
+        page: 元画面比較を開いたブラウザーのページ。
+    """
+    toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+
+
 def _assert_original_target_starts_at_scroll_margin(target: Locator) -> None:
     """元画面の対象先頭がCSSの上端余白へ配置されたことを確認する。
 
@@ -1670,6 +1681,7 @@ def test_adr_sc_044_e2e_updates_diff_navigation_comment_counts(
     expect(
         page.get_by_role("heading", name="元画面比較: example/2.0/overview.html")
     ).to_be_visible()
+    _show_original_review_info(page)
     expect(page.get_by_role("heading", name="コメント (1)")).to_be_visible()
     expect(page.locator("[data-diff-navigation]")).to_have_count(0)
     expect(page.locator(".diff-navigation-rail")).to_have_count(0)
@@ -2294,6 +2306,15 @@ def test_adr_sc_007_e2e_shows_original_compare_iframes(
         SCREEN_ID_ORIGINAL_COMPARE,
         "original-compare",
     )
+    page.get_by_role("button", name="集中モード", exact=True).click()
+    expect(page.get_by_role("group", name="集中モードの操作")).to_be_visible()
+    _capture_screenshot(
+        page,
+        e2e_artifact_dir,
+        browser_name,
+        SCREEN_ID_ORIGINAL_COMPARE,
+        "original-compare-focus",
+    )
 
 
 @pytest.mark.e2e
@@ -2325,11 +2346,13 @@ def test_adr_sc_027_e2e_toggles_original_block_highlights_and_opens_detail(
     )
 
     expect(toggle).to_have_attribute("aria-pressed", "true")
+    page.get_by_role("button", name="その他", exact=True).click()
     expect(page.get_by_text("追加", exact=True)).to_be_visible()
     expect(page.get_by_text("削除", exact=True)).to_be_visible()
     expect(
         page.get_by_label("差分状態の凡例").get_by_text("変更", exact=True)
     ).to_be_visible()
+    page.keyboard.press("Escape")
     expect(old_change).to_be_visible()
     expect(new_change).to_be_visible()
     expect(
@@ -2377,6 +2400,7 @@ def test_adr_sc_027_e2e_toggles_original_block_highlights_and_opens_detail(
     new_change.press("Space")
     assert page.url.endswith(f"#diff-target-{target_index}")
 
+    _show_original_review_info(page)
     page.get_by_role("link", name="この差分の詳細を開く").click()
     expect(
         page.get_by_role("heading", name="example/2.0/overview.html")
@@ -2886,6 +2910,7 @@ def test_adr_sc_031_e2e_shows_safe_original_change_reason_panel(
     _page_link(page, "reasons.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
 
+    _show_original_review_info(page)
     expect(page.get_by_role("heading", name="変更理由")).to_be_visible()
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
     changed_link_paragraph = new_frame.locator(
@@ -3028,6 +3053,7 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
     _assert_original_target_starts_at_scroll_margin(old_second)
     _assert_original_target_starts_at_scroll_margin(new_second)
 
+    _show_original_review_info(page)
     page.get_by_label("コメントを追加").fill("元画面で確認したコメント")
     page.get_by_role("button", name="コメントを保存").click()
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
@@ -3238,6 +3264,7 @@ def test_adr_sc_039_e2e_edits_and_deletes_comments_in_both_views(
     page.get_by_role("link", name="元画面比較", exact=True).click()
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("1 / 2")
+    _show_original_review_info(page)
     original_comment = page.locator(".original-comment", has_text="detail edit")
     expect(original_comment).to_be_visible()
     original_comment.get_by_role("button", name="編集").click()
@@ -3375,6 +3402,7 @@ def test_adr_sc_042_e2e_resolves_and_reopens_comments_in_both_views(
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("1 / 2")
     expect(page.locator("span[data-original-comment-count]")).to_have_text("1")
+    _show_original_review_info(page)
     original_comment = page.locator(
         ".original-comment", has_text="Resolve this E2E comment"
     )
@@ -3477,6 +3505,7 @@ def test_adr_sc_043_e2e_shows_comment_datetimes_in_jst(
     expect(
         page.get_by_role("heading", name="元画面比較: example/2.0/overview.html")
     ).to_be_visible()
+    _show_original_review_info(page)
     original_comment = page.locator(
         ".original-comment", has_text="JST datetime E2E comment"
     )
@@ -3557,7 +3586,7 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     browser_name: str,
     tmp_path: Path,
 ) -> None:
-    """ADR-SC-033: レビュー領域を隠し、入力、選択、遷移状態を維持する。"""
+    """ADR-SC-033: 初期OFFと、ONにした後の入力・選択・遷移状態を検証する。"""
     old_site, new_site = _write_original_review_sites(tmp_path)
     db_path = _prepare_runtime_db(e2e_artifact_dir, "adr-sc-033-review-info")
 
@@ -3573,17 +3602,26 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
 
-    review_toggle = page.locator("[data-original-review-info-toggle]")
+    review_toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
     review_panel = page.locator("[data-original-review-info]")
     frame_layout = page.locator(".original-compare-layout")
     highlight_toggle = page.locator("[data-original-highlight-toggle]")
     position = page.locator("[data-original-navigation-position]")
     comment_body = page.get_by_label("コメントを追加")
-    expect(review_toggle).to_have_attribute("aria-pressed", "true")
-    expect(review_panel).to_be_visible()
+    expect(review_toggle).to_have_attribute("aria-pressed", "false")
+    expect(review_panel).to_be_hidden()
     expect(highlight_toggle).to_have_attribute("aria-pressed", "true")
     initial_frame_box = frame_layout.bounding_box()
     assert initial_frame_box is not None
+    assert "review_info=" not in page.url
+
+    _show_original_review_info(page)
+    expect(review_panel).to_be_visible()
+    visible_frame_box = frame_layout.bounding_box()
+    assert visible_frame_box is not None
+    assert visible_frame_box["y"] > initial_frame_box["y"]
+    assert visible_frame_box["height"] < initial_frame_box["height"]
+    assert "review_info=visible" in page.url
 
     comment_body.fill("切替中の入力を保持する")
     page.get_by_role("button", name="次へ").click()
@@ -3596,15 +3634,25 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     expect(highlight_toggle).to_have_attribute("aria-pressed", "true")
     expect(position).to_have_text("2 / 2")
     assert page.locator("[data-original-navigation-id]").inner_text() == selected_id
-    assert "review_info=hidden" in page.url
-    hidden_frame_box = frame_layout.bounding_box()
-    assert hidden_frame_box is not None
-    assert hidden_frame_box["y"] < initial_frame_box["y"]
-    assert hidden_frame_box["height"] > initial_frame_box["height"]
+    assert "review_info=" not in page.url
+    assert frame_layout.bounding_box() == initial_frame_box
 
     review_toggle.click()
     expect(review_panel).to_be_visible()
     expect(comment_body).to_have_value("切替中の入力を保持する")
+    expect(position).to_have_text("2 / 2")
+    page.get_by_role("button", name="コメントを保存").click()
+    expect(review_panel).to_be_visible()
+    expect(review_panel.locator(".comment-body")).to_have_text("切替中の入力を保持する")
+    expect(position).to_have_text("2 / 2")
+    assert "review_info=visible" in page.url
+    page.reload()
+    expect(review_toggle).to_have_attribute("aria-pressed", "true")
+    page.get_by_role("link", name="差分詳細", exact=True).click()
+    expect(page.get_by_role("heading", name="review.html")).to_be_visible()
+    assert "review_info=visible" in page.url
+    page.get_by_role("link", name="元画面比較", exact=True).click()
+    expect(review_toggle).to_have_attribute("aria-pressed", "true")
     expect(position).to_have_text("2 / 2")
     review_toggle.click()
     expect(review_panel).to_be_hidden()
@@ -3623,7 +3671,7 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     expect(position).to_have_text("2 / 2")
     page.get_by_role("link", name="差分詳細", exact=True).click()
     expect(page.get_by_role("heading", name="review.html")).to_be_visible()
-    assert "review_info=hidden" in page.url
+    assert "review_info=" not in page.url
     page.get_by_role("link", name="元画面比較", exact=True).click()
     expect(review_toggle).to_have_attribute("aria-pressed", "false")
     expect(review_panel).to_be_hidden()
@@ -4216,6 +4264,7 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
             "New paragraph."
         )
     ).to_be_visible()
+    _show_original_review_info(page)
     page.get_by_label("コメントを追加").fill("Git review comment")
     page.get_by_role("button", name="コメントを保存").click()
     expect(page.get_by_role("heading", name="元画面比較: guide.html")).to_be_visible()
@@ -4646,6 +4695,7 @@ def test_adr_sc_012_e2e_compares_git_revisions_through_existing_review(
             "After paragraph."
         )
     ).to_be_visible()
+    _show_original_review_info(page)
     page.get_by_label("コメントを追加").fill("Revision review comment")
     page.get_by_role("button", name="コメントを保存").click()
     expect(
@@ -4908,6 +4958,11 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
 
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("iframe[data-original-diff-frame]")).to_have_count(2)
+    expect(
+        page.get_by_role("button", name="変更理由・コメントを表示する")
+    ).to_have_attribute("aria-pressed", "false")
+    expect(page.get_by_text("Original offline comment")).to_be_hidden()
+    _show_original_review_info(page)
     expect(page.get_by_text("Original offline comment")).to_be_visible()
     expect(page.locator("form")).to_have_count(0)
     navigation_position = page.locator("[data-original-navigation-position]")
@@ -4938,9 +4993,11 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
     page.get_by_role("link", name="この差分の詳細を開く").click()
     expect(page.get_by_role("heading", name="review.html")).to_be_visible()
     assert page.url.endswith("#diff-target-2")
+    page.get_by_role("link", name="統合表示", exact=True).click()
     page.get_by_role("link", name="元画面比較").click()
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("2 / 2")
+    expect(page.locator("[data-original-review-info]")).to_be_visible()
     assert network_requests == []
 
 
@@ -5055,7 +5112,12 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
     page.get_by_role("link", name="統合表示", exact=True).click()
     expect(page.locator(".diff-view-unified")).to_be_visible()
     page.get_by_role("link", name="元画面比較", exact=True).click()
-    expect(page.get_by_text(comment, exact=False)).to_be_visible()
+    review_toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
+    expect(review_toggle).to_have_attribute("aria-pressed", "false")
+    original_comment = page.get_by_text(comment, exact=False)
+    expect(original_comment).to_be_hidden()
+    review_toggle.click()
+    expect(original_comment).to_be_visible()
     page.get_by_role("button", name="次へ", exact=True).click()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("2 / 2")
     current_original = page.frame_locator('iframe[title="変更後の元画面"]')
@@ -5353,7 +5415,7 @@ def _original_review_html(first: str, second: str) -> str:
     <html>
       <head><style>
         body {{ color:#24292f; font-family:system-ui; margin:28px; background:#fff; }}
-        article {{ max-width:620px; padding-bottom:500px; }} h1 {{ font-size:26px; }}
+        article {{ max-width:620px; padding-bottom:800px; }} h1 {{ font-size:26px; }}
         p {{ border:1px solid #d0d7de; border-radius:8px; padding:18px; }}
         p.original-review-spacer {{ margin-bottom:1100px; }}
       </style></head>

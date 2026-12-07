@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="{% block viewport %}width=device-width, initial-scale=1{% endblock %}">
   {% if export_mode %}
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src {{ "'self'" if export_allows_frames | default(false) else "'none'" }}; media-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
   {% endif %}
@@ -17,6 +17,7 @@
   {% endif %}
 </head>
 <body class="{% if export_mode %}review-package-page {% endif %}{% block body_class %}{% endblock %}">
+  {% block app_header %}
   <header class="app-header">
     <div>
       <p class="eyebrow">
@@ -40,6 +41,7 @@
     </div>
     {% endif %}
   </header>
+  {% endblock %}
   <main class="app-main">
     {% block content %}{% endblock %}
   </main>

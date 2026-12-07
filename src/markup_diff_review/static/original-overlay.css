@@ -1,4 +1,19 @@
 /* 元DOMの位置を変えず、差分IDごとの範囲を帯と背景で示す。 */
+html[data-adr-original-focus-space] {
+  scroll-padding-bottom: var(--adr-original-toolbar-inset) !important;
+}
+
+.adr-original-scroll-end {
+  display: block !important;
+  flex: 0 0 auto !important;
+  grid-column: 1 / -1 !important;
+  block-size: var(--adr-original-toolbar-inset, 0px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
 html[data-adr-diff-highlights="on"] [data-adr-diff-status] {
   cursor: pointer !important;
   scroll-margin: 72px;
