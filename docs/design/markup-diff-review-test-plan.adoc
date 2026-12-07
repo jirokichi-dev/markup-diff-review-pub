@@ -14,6 +14,18 @@ ADR-SC-047: Markdownのコメント・元画面・ZIPのJS操作を実ブラウ�
 
 実装: link:../../tests/e2e/test_markdown_review.py[tests/e2e/test_markdown_review.py] `test_adr_sc_047_e2e_reviews_markdown_and_exported_zip`
 
+== ADR-SC-054: test_adr_sc_054_original_compare_modes_preserve_state
+
+ADR-SC-054: 標準2行と集中を往復し、比較・操作・保存状態を保つ。
+
+実装: link:../../tests/e2e/test_original_regions.py[tests/e2e/test_original_regions.py] `test_adr_sc_054_original_compare_modes_preserve_state`
+
+== ADR-SC-054: test_adr_sc_054_original_compare_modes_work_offline
+
+ADR-SC-054: 展開済みZIPの集中状態・タッチ配置と末尾の表示を確認する。
+
+実装: link:../../tests/e2e/test_original_regions.py[tests/e2e/test_original_regions.py] `test_adr_sc_054_original_compare_modes_work_offline`
+
 == ADR-SC-045: test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip
 
 ADR-SC-045: 長い選択位置と桁数変更でも操作群と描画領域を固定する。
@@ -298,7 +310,7 @@ ADR-SC-032: 文中にある縦長差分ブロックの先頭へ移動する。
 
 == ADR-SC-033: test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state
 
-ADR-SC-033: レビュー領域を隠し、入力、選択、遷移状態を維持する。
+ADR-SC-033: 初期OFFと、ONにした後の入力・選択・遷移状態を検証する。
 
 実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state`
 
@@ -1670,6 +1682,12 @@ ADR-SC-033: レビュー領域の表示状態をURL、画面、保存後へ維�
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_033_renders_original_review_info_visibility_contract`
 
+== ADR-SC-054: test_adr_sc_054_validates_original_compare_mode_updates
+
+ADR-SC-054: 設定APIは許可値だけを保存し、別の起動にも反映する。
+
+実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_054_validates_original_compare_mode_updates`
+
 == ADR-SC-007: test_adr_sc_007_rejects_original_page_outside_site_root
 
 ADR-SC-007: オリジナルHTML表示でサイト外のパスを拒否できることを検証する。
@@ -2131,6 +2149,18 @@ ADR-SC-043: コメント日時を全表示でJST化し保存値を維持する�
 ADR-SC-022: 表セル構造を固定タグで安全に更新前後表示する。
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_022_renders_safe_table_cell_lists_and_breaks`
+
+== ADR-SC-054: test_adr_sc_054_persists_original_compare_mode_without_changing_settings
+
+ADR-SC-054: 同じDBの別インスタンスで表示モードを復元できる。
+
+実装: link:../../tests/unit/test_settings_repository.py[tests/unit/test_settings_repository.py] `test_adr_sc_054_persists_original_compare_mode_without_changing_settings`
+
+== ADR-SC-054: test_adr_sc_054_defaults_to_standard_for_invalid_or_unavailable_storage
+
+ADR-SC-054: 不正な値と読み書き不可の状態から標準へ復帰する。
+
+実装: link:../../tests/unit/test_settings_repository.py[tests/unit/test_settings_repository.py] `test_adr_sc_054_defaults_to_standard_for_invalid_or_unavailable_storage`
 
 == ADR-SC-051: test_adr_sc_051_settings_persistence_and_one_time_migration
 

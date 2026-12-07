@@ -7,9 +7,12 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 import sqlite3
+from typing import Literal
 
 from markup_diff_review.models import ReviewSettings
 from markup_diff_review.storage_paths import default_settings_path
+
+OriginalCompareMode = Literal["standard", "focus"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +85,41 @@ class ApplicationSettingsRepository:
         with self._connect() as connection:
             self._write(connection, settings)
         return settings
+
+    def get_original_compare_mode(self) -> OriginalCompareMode:
+        """元画面比較の保存済みモードを返し、設定が使えない場合は標準とする。"""
+        try:
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT mode FROM original_compare_preferences WHERE id = 1"
+                ).fetchone()
+        except sqlite3.Error:
+            return "standard"
+        return "focus" if row is not None and row["mode"] == "focus" else "standard"
+
+    def save_original_compare_mode(self, mode: OriginalCompareMode) -> bool:
+        """元画面比較のモードだけを保存し、書き込めたかを返す。
+
+        Args:
+            mode: 標準または集中モード。
+        """
+        try:
+            with self._connect() as connection:
+                # 表示設定の初回保存で作成し、全体設定の旧DB移行と独立させる。
+                connection.execute(
+                    """CREATE TABLE IF NOT EXISTS original_compare_preferences (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    mode TEXT NOT NULL CHECK (mode IN ('standard', 'focus'))
+                )"""
+                )
+                connection.execute(
+                    """INSERT INTO original_compare_preferences (id, mode) VALUES (1, ?)
+                    ON CONFLICT (id) DO UPDATE SET mode = excluded.mode""",
+                    (mode,),
+                )
+        except sqlite3.Error:
+            return False
+        return True
 
     def for_comparison(self, legacy_db: Path) -> ApplicationSettings:
         """legacy_dbから未保存の全体設定を一度だけ確定して返す。

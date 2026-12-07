@@ -1,6 +1,6 @@
 [project]
 name = "markup-diff-review"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local web UI to compare Antora HTML output folders"
   readme = { file = "README.adoc", content-type = "text/plain" }
 requires-python = ">=3.12"

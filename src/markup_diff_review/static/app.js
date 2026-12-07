@@ -866,10 +866,42 @@ if (diffNavigation instanceof HTMLElement) {
   }
 }
 
+// ローカルWeb UIだけで保存し、連続切替の書き込み順を維持する。
+let originalModeSave = Promise.resolve();
+document.addEventListener("original-compare-mode-change", (event) => {
+  const comparison = event.target;
+  const mode = event.detail;
+  if (!(comparison instanceof HTMLElement) || !comparison.matches("[data-original-compare]")) return;
+  const status = comparison.querySelector("[data-original-mode-status]");
+  originalModeSave = originalModeSave.then(async () => {
+    try {
+      const query = new URLSearchParams({ mode });
+      const response = await fetch(`/settings/original-compare-mode?${query}`, {
+        method: "PUT",
+        keepalive: true,
+      });
+      if (!response.ok) throw new Error("mode not saved");
+      if (status) status.textContent = "";
+    } catch {
+      if (status) status.textContent = "元画面比較の表示モードを保存できなかった。";
+    }
+  });
+});
+
 const originalCompare = document.querySelector("[data-original-compare]");
 
 // sandbox内の元HTMLへ親画面から安全な表示状態、差分選択、コメントを接続する。
 if (originalCompare instanceof HTMLElement) {
+  const topbar = originalCompare.querySelector("[data-original-topbar]");
+  const toolbar = originalCompare.querySelector("[data-original-toolbar]");
+  const viewport = originalCompare.querySelector(".original-comparison-viewport");
+  const enterFocus = originalCompare.querySelector("[data-original-focus-enter]");
+  const exitFocus = originalCompare.querySelector("[data-original-focus-exit]");
+  const focusActions = originalCompare.querySelector("[data-original-focus-actions]");
+  const moreMenu = originalCompare.querySelector("[data-original-menu]");
+  const menuButtons = originalCompare.querySelectorAll("[data-original-menu-open]");
+  const menuClose = originalCompare.querySelector("[data-original-menu-close]");
+  const offline = originalCompare.hasAttribute("data-original-offline");
   const toggle = originalCompare.querySelector("[data-original-highlight-toggle]");
   const stateLabel = originalCompare.querySelector("[data-original-highlight-state]");
   const reviewInfoToggle = originalCompare.querySelector(
@@ -915,7 +947,7 @@ if (originalCompare instanceof HTMLElement) {
   const locationDialog = originalCompare.querySelector(
     "[data-original-location-dialog]",
   );
-  const locationOpen = originalCompare.querySelector("[data-original-location-open]");
+  const locationOpeners = originalCompare.querySelectorAll("[data-original-location-open]");
   const locationClose = originalCompare.querySelector("[data-original-location-close]");
   const navigationFirst = originalCompare.querySelector(
     '[data-original-navigation-action="first"]',
@@ -979,13 +1011,19 @@ if (originalCompare instanceof HTMLElement) {
   const frameElements = new Map();
   // 元DOMを包み直さず、範囲表示だけをiframeごとに管理する。
   const frameRegions = new Map();
+  const frameScrollSpacers = new WeakMap();
   const statusLabels = { added: "追加", deleted: "削除", changed: "変更" };
   let pageDetailUrl = originalCompare.dataset.pageDetailUrl || "";
   let highlightsVisible = true;
-  // 静的ZIPもURLから表示状態を復元し、再読込で描画領域を狭めない。
-  const reviewInfoQuery = new URL(window.location.href).searchParams.get("review_info");
+  // 非表示を既定とし、静的ZIPでもURLの明示的なONを復元する。
+  const initialParams = new URLSearchParams(window.location.search);
+  const reviewInfoQuery = initialParams.get("review_info");
   let reviewInfoVisible =
-    (reviewInfoQuery ?? originalCompare.dataset.reviewInfo) !== "hidden";
+    (reviewInfoQuery ?? originalCompare.dataset.reviewInfo) === "visible";
+  let focusMode = (offline ? initialParams.get("original_mode") : originalCompare.dataset.originalSavedMode) === "focus";
+  let originalFrameInset = 0;
+  let menuTrigger = null;
+  let locationTrigger = null;
   let selectedTargetIndex = null;
 
   function isFrameElement(value) {
@@ -1368,6 +1406,7 @@ if (originalCompare instanceof HTMLElement) {
       syncFineGrainedLabels(frame);
       buildOriginalRegions(frame);
       syncSelectedElements();
+      setOriginalFrameInset(frame, originalFrameInset);
     } catch {
       // 同一originでない表示へ遷移したiframeは操作せず、ヘッダー導線を残す。
     }
@@ -1444,15 +1483,19 @@ if (originalCompare instanceof HTMLElement) {
     }
   }
 
-  function withReviewInfoState(value) {
+  function withOriginalViewState(value) {
     if (!value) {
       return value;
     }
     const url = new URL(value, window.location.href);
     if (reviewInfoVisible) {
-      url.searchParams.delete("review_info");
+      url.searchParams.set("review_info", "visible");
     } else {
-      url.searchParams.set("review_info", "hidden");
+      url.searchParams.delete("review_info");
+    }
+    if (offline) {
+      if (focusMode) url.searchParams.set("original_mode", "focus");
+      else url.searchParams.delete("original_mode");
     }
     return `${url.pathname}${url.search}${url.hash}`;
   }
@@ -1474,14 +1517,89 @@ if (originalCompare instanceof HTMLElement) {
       reviewInfoInput.value = reviewInfoVisible ? "visible" : "hidden";
     }
 
-    pageDetailUrl = withReviewInfoState(pageDetailUrl);
+    pageDetailUrl = withOriginalViewState(pageDetailUrl);
     for (const link of reviewInfoLinks) {
       if (link instanceof HTMLAnchorElement) {
-        link.href = withReviewInfoState(link.href);
+        link.href = withOriginalViewState(link.href);
       }
     }
     updateDetailLink(selectedTargetIndex);
-    window.history.replaceState({}, "", withReviewInfoState(window.location.href));
+    window.history.replaceState({}, "", withOriginalViewState(window.location.href));
+    updateOriginalToolbarInset();
+  }
+
+  /**
+   * 操作バーに重なる高さを元文書の末尾に確保する。
+   * @param {HTMLIFrameElement} frame 注釈付き元画面のiframe。
+   * @param {number} inset スクロールして表示できるようにする末尾の高さ。
+   */
+  function setOriginalFrameInset(frame, inset) {
+    const doc = frame.contentDocument;
+    if (!doc?.body) return;
+    let spacer = frameScrollSpacers.get(doc);
+    if (inset === 0) {
+      spacer?.remove();
+      doc.documentElement.removeAttribute("data-adr-original-focus-space");
+      doc.documentElement.style.removeProperty("--adr-original-toolbar-inset");
+      return;
+    }
+    if (!spacer) {
+      spacer = doc.createElement("div");
+      spacer.className = "adr-original-scroll-end";
+      spacer.setAttribute("aria-hidden", "true");
+      frameScrollSpacers.set(doc, spacer);
+    }
+    if (!spacer.isConnected) doc.body.append(spacer);
+    doc.documentElement.setAttribute("data-adr-original-focus-space", "");
+    doc.documentElement.style.setProperty("--adr-original-toolbar-inset", `${inset}px`);
+  }
+
+  /** フローティングバーの配置から、本文またはレビュー欄の末尾余白を更新する。 */
+  function updateOriginalToolbarInset() {
+    const inset = focusMode && toolbar
+      ? Math.max(0, Math.ceil(window.innerHeight - toolbar.getBoundingClientRect().top + 6))
+      : 0;
+    originalCompare.style.setProperty("--original-toolbar-inset", `${inset}px`);
+    // レビュー欄が開いている場合は欄の下にバーの余白を確保する。
+    originalFrameInset = reviewInfoVisible ? 0 : inset;
+    for (const frame of frames) setOriginalFrameInset(frame, originalFrameInset);
+  }
+
+  /** 現在のモードを同じ操作行へ反映する。 */
+  function renderOriginalMode() {
+    originalCompare.dataset.originalMode = focusMode ? "focus" : "standard";
+    topbar.hidden = focusMode;
+    focusActions.hidden = !focusMode;
+    toolbar.setAttribute("aria-label", focusMode ? "集中モードの操作" : "元画面のレビュー操作");
+    updateReviewInfoVisibility();
+  }
+
+  /**
+   * 比較状態とスクロール座標を保持し、表示モードだけを切り替える。
+   * @param {boolean} moveFocus モード切替ボタンから操作した場合はtrue。
+   */
+  function toggleOriginalMode(moveFocus) {
+    const positions = frames.flatMap((frame) => {
+      const view = frame.contentDocument?.defaultView;
+      return view ? [{ view, left: view.scrollX, top: view.scrollY }] : [];
+    });
+    const left = viewport.scrollLeft;
+    const top = viewport.scrollTop;
+    const active = document.activeElement;
+    const hidesActive = focusMode ? focusActions.contains(active) : topbar.contains(active);
+    focusMode = !focusMode;
+    renderOriginalMode();
+    viewport.scrollTo({ left, top, behavior: "instant" });
+    for (const { view, left, top } of positions) view.scrollTo({ left, top, behavior: "instant" });
+    if (moveFocus || hidesActive) {
+      (focusMode ? exitFocus : enterFocus).focus({ preventScroll: true });
+    }
+    if (!offline) {
+      originalCompare.dispatchEvent(new CustomEvent("original-compare-mode-change", {
+        detail: originalCompare.dataset.originalMode,
+        bubbles: true,
+      }));
+    }
   }
 
   function showReasonFallback(target) {
@@ -1605,10 +1723,11 @@ if (originalCompare instanceof HTMLElement) {
     if (navigationLocation instanceof HTMLElement) {
       navigationLocation.textContent =
         target?.locationTemplate?.dataset.originalLocationLabel || "なし";
+      navigationLocation.title = navigationLocation.textContent;
     }
-    if (locationOpen instanceof HTMLButtonElement) {
-      locationOpen.disabled = !target;
-      locationOpen.setAttribute(
+    for (const opener of locationOpeners) {
+      opener.disabled = !target;
+      opener.setAttribute(
         "aria-label",
         `選択位置の詳細: ${target?.locationTemplate?.dataset.originalLocationLabel || "なし"}`,
       );
@@ -1629,17 +1748,21 @@ if (originalCompare instanceof HTMLElement) {
 
   function selectOriginalTarget(
     targetIndex,
-    { element = null, frame = null, focus = false, updateFragment = true } = {},
+    { element = null, frame = null, focus = false, focusElement = true, updateFragment = true } = {},
   ) {
     const target = targetsByIndex.get(targetIndex);
     if (target === undefined) {
       return;
     }
+    const changedTarget = selectedTargetIndex !== targetIndex;
     selectedTargetIndex = targetIndex;
     syncSelectedElements();
     updateOriginalNavigation(target);
-    updateOriginalComments(target);
-    updateOriginalLocation(target);
+    // 同じ差分のiframe読込・再移動で、編集中のコメント欄を作り直さない。
+    if (changedTarget) {
+      updateOriginalComments(target);
+      updateOriginalLocation(target);
+    }
 
     const selectedPair =
       isFrameElement(element) && frame instanceof HTMLIFrameElement
@@ -1666,7 +1789,7 @@ if (originalCompare instanceof HTMLElement) {
         scrolledFrames.add(match.frame);
         scrollFrameElementIntoView(match.element, reducedMotion);
       }
-      if (selectedPair !== null) {
+      if (focusElement && selectedPair !== null) {
         // フォーカスは1要素だけへ移し、両iframeのスクロール位置を維持する。
         selectedPair.element.focus({ preventScroll: true });
       }
@@ -1749,17 +1872,22 @@ if (originalCompare instanceof HTMLElement) {
       return;
     }
     frameDocument.documentElement.dataset.adrParentBound = "true";
+    // レイアウトの移動だけで発生するポインター境界イベントでは選択を上書きしない。
+    let hoveredTarget = null;
+    frameDocument.documentElement.addEventListener("pointerleave", () => {
+      hoveredTarget = null;
+    });
     frameDocument.addEventListener(
-      "pointerover",
+      "pointermove",
       (event) => {
-        if (!highlightsVisible) {
-          return;
-        }
         const target = event.target;
         const element = isFrameElement(target)
           ? target.closest("[data-adr-diff-status][data-adr-diff-target]")
           : null;
-        selectOriginalElement(element, frame, { updateFragment: false });
+        if (highlightsVisible && element !== hoveredTarget) {
+          selectOriginalElement(element, frame, { updateFragment: false });
+        }
+        hoveredTarget = element;
       },
       true,
     );
@@ -1816,6 +1944,7 @@ if (originalCompare instanceof HTMLElement) {
       },
       true,
     );
+    frameDocument.addEventListener("keydown", handleOriginalKeys);
     syncFrame(frame);
     if (selectedTargetIndex !== null) {
       selectOriginalTarget(selectedTargetIndex, { updateFragment: false });
@@ -1848,6 +1977,16 @@ if (originalCompare instanceof HTMLElement) {
     }
   }
 
+  originalCompare.setAttribute("data-original-enhanced", "");
+  enterFocus.hidden = false;
+  renderOriginalMode();
+  const toolbarObserver = new ResizeObserver(updateOriginalToolbarInset);
+  toolbarObserver.observe(toolbar);
+  window.addEventListener("resize", updateOriginalToolbarInset);
+  enterFocus.addEventListener("click", () => toggleOriginalMode(true));
+  exitFocus.addEventListener("click", () => toggleOriginalMode(true));
+  document.addEventListener("keydown", handleOriginalKeys);
+
   for (const frame of frames) {
     if (!(frame instanceof HTMLIFrameElement)) {
       continue;
@@ -1872,17 +2011,52 @@ if (originalCompare instanceof HTMLElement) {
   // ネイティブのモーダルでTab/Escapeを扱い、閉じた後も操作位置を保つ。
   if (
     locationDialog instanceof HTMLDialogElement &&
-    locationOpen instanceof HTMLButtonElement &&
     locationClose instanceof HTMLButtonElement
   ) {
-    locationOpen.addEventListener("click", () => locationDialog.showModal());
+    for (const opener of locationOpeners) {
+      opener.addEventListener("click", () => {
+        locationTrigger = opener;
+        locationDialog.showModal();
+      });
+    }
     locationClose.addEventListener("click", () => locationDialog.close());
     locationDialog.addEventListener("close", () => {
-      locationOpen.focus({ preventScroll: true });
+      locationTrigger?.focus({ preventScroll: true });
     });
   }
+  for (const opener of menuButtons) {
+    opener.addEventListener("click", () => {
+      menuTrigger = opener;
+      moreMenu.showModal();
+    });
+  }
+  menuClose.addEventListener("click", () => moreMenu.close());
+  moreMenu.addEventListener("close", () => menuTrigger?.focus({ preventScroll: true }));
 
-  function moveOriginalTarget(offset) {
+  /**
+   * 親画面と元文書で同じショートカットを扱う。モーダルのEscapeはブラウザーへ委ねる。
+   * @param {KeyboardEvent} event 親画面または同一originのiframeでのキー入力。
+   */
+  function handleOriginalKeys(event) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        moreMenu.open || locationDialog.open) return;
+    const target = event.target;
+    if ((isFrameElement(target) && (target.isContentEditable ||
+        target.closest('input, textarea, select, [role="textbox"]'))) ||
+        (reviewInfoVisible && commentList?.querySelector("[data-comment-edit-form]:not([hidden])"))) return;
+    if (event.key.toLowerCase() === "f" || (event.key === "Escape" && focusMode)) {
+      event.preventDefault();
+      if (!event.repeat) toggleOriginalMode(false);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      // 親画面からの連続キー操作を維持し、iframe起点では選択差分へフォーカスする。
+      const fromFrame = isFrameElement(target) && target.ownerDocument !== document;
+      moveOriginalTarget(event.key === "ArrowLeft" ? -1 : 1, fromFrame);
+    }
+  }
+
+  function moveOriginalTarget(offset, focusElement) {
     const currentPosition = targets.findIndex(
       (target) => target.index === selectedTargetIndex,
     );
@@ -1891,22 +2065,32 @@ if (originalCompare instanceof HTMLElement) {
     }
     const nextTarget = targets[currentPosition + offset];
     if (nextTarget !== undefined) {
-      selectOriginalTarget(nextTarget.index, { focus: true });
+      selectOriginalTarget(nextTarget.index, { focus: true, focusElement });
     }
   }
 
+  /**
+   * 集中モードでは操作行にフォーカスを保ち、標準のポインター操作は元文書へ移す。
+   * @param {MouseEvent} event 差分移動ボタンのクリック。
+   * @returns {boolean} 元文書の選択箇所へフォーカスを移す場合はtrue。
+   */
+  function focusOriginalTargetFromButton(event) {
+    if (focusMode) event.currentTarget.focus({ preventScroll: true });
+    return !focusMode && event.detail > 0;
+  }
+
   if (navigationFirst instanceof HTMLButtonElement) {
-    navigationFirst.addEventListener("click", () => {
+    navigationFirst.addEventListener("click", (event) => {
       if (targets[0] !== undefined) {
-        selectOriginalTarget(targets[0].index, { focus: true });
+        selectOriginalTarget(targets[0].index, { focus: true, focusElement: focusOriginalTargetFromButton(event) });
       }
     });
   }
   if (navigationPrevious instanceof HTMLButtonElement) {
-    navigationPrevious.addEventListener("click", () => moveOriginalTarget(-1));
+    navigationPrevious.addEventListener("click", (event) => moveOriginalTarget(-1, focusOriginalTargetFromButton(event)));
   }
   if (navigationNext instanceof HTMLButtonElement) {
-    navigationNext.addEventListener("click", () => moveOriginalTarget(1));
+    navigationNext.addEventListener("click", (event) => moveOriginalTarget(1, focusOriginalTargetFromButton(event)));
   }
   // 動的に複製したコメント操作フォームへ、送信時点の表示状態と選択差分を反映する。
   originalCompare.addEventListener("submit", (event) => {

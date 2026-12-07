@@ -119,6 +119,7 @@ from markup_diff_review.document_conversion import DOCUMENT_SUFFIXES
 from markup_diff_review.settings_repository import (
     ApplicationSettings,
     ApplicationSettingsRepository,
+    OriginalCompareMode,
 )
 from markup_diff_review.review_package import (
     REVIEW_PACKAGE_FORMAT_VERSION,
@@ -303,7 +304,7 @@ DiffDisplayMode = Literal["side-by-side", "unified"]
 DEFAULT_DIFF_DISPLAY_MODE: DiffDisplayMode = "side-by-side"
 DIFF_DISPLAY_MODES: tuple[DiffDisplayMode, ...] = ("side-by-side", "unified")
 ReviewInfoVisibility = Literal["visible", "hidden"]
-DEFAULT_REVIEW_INFO_VISIBILITY: ReviewInfoVisibility = "visible"
+DEFAULT_REVIEW_INFO_VISIBILITY: ReviewInfoVisibility = "hidden"
 REVIEW_INFO_VISIBILITIES: tuple[ReviewInfoVisibility, ...] = ("visible", "hidden")
 STRUCTURE_METADATA_LABELS: dict[BlockStructureMetadataKey, str] = {
     "list_kind": "リスト種別",
@@ -542,18 +543,21 @@ class DetailDocumentLocation:
     @property
     def navigation_label(self) -> str:
         """ナビゲーションと支援技術へ渡す省略なしの位置名を返す。"""
+        return f"{self.file_path} / {self.heading_label}"
+
+    @property
+    def heading_label(self) -> str:
+        """元画面でファイル名と並べる変更前後の見出し名を返す。"""
         if self.old_heading_paths == self.new_heading_paths:
-            headings = _heading_range_label(self.old_heading_paths)
-        elif not self.old_heading_paths:
-            headings = f"追加後: {_heading_range_label(self.new_heading_paths)}"
-        elif not self.new_heading_paths:
-            headings = f"削除前: {_heading_range_label(self.old_heading_paths)}"
-        else:
-            headings = (
-                f"更新前: {_heading_range_label(self.old_heading_paths)} / "
-                f"更新後: {_heading_range_label(self.new_heading_paths)}"
-            )
-        return f"{self.file_path} / {headings}"
+            return _heading_range_label(self.old_heading_paths)
+        if not self.old_heading_paths:
+            return f"追加後: {_heading_range_label(self.new_heading_paths)}"
+        if not self.new_heading_paths:
+            return f"削除前: {_heading_range_label(self.old_heading_paths)}"
+        return (
+            f"更新前: {_heading_range_label(self.old_heading_paths)} / "
+            f"更新後: {_heading_range_label(self.new_heading_paths)}"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -951,6 +955,13 @@ def create_app(
             "/settings?" + urlencode({"return_to": return_to, "saved": "1"}),
             status_code=303,
         )
+
+    @app.put("/settings/original-compare-mode", status_code=204)
+    def save_original_compare_mode(mode: OriginalCompareMode) -> Response:
+        """modeだけを全体設定に保存し、比較の再実行や遷移を伴わず応答する。"""
+        if not settings_repository.save_original_compare_mode(mode):
+            raise HTTPException(503, "元画面比較の表示モードを保存できない。")
+        return Response(status_code=204)
 
     # 比較前でも同梱したOSS通知を確認できる入口を提供する。
     @app.get("/licenses", response_class=HTMLResponse)
@@ -1670,6 +1681,7 @@ def create_app(
                     state, status_filter, diff_display_mode, review_info_visibility
                 ),
                 "original_diff_targets": original_diff_targets,
+                "original_mode": settings_repository.get_original_compare_mode(),
                 "page_detail_url": _page_url(
                     page_path,
                     state,
@@ -2741,7 +2753,7 @@ def _review_info_visibility(value: str | None) -> ReviewInfoVisibility:
         value: URLクエリまたはフォームから受け取った表示状態。
 
     Returns:
-        許可済みの表示状態。未指定または未定義の場合は表示。
+        許可済みの表示状態。未指定または未定義の場合は非表示。
     """
     if value in REVIEW_INFO_VISIBILITIES:
         return value
@@ -3260,6 +3272,7 @@ def _write_review_package_archive(
                 status_filter=PageStatusFilter(statuses=()),
                 display_mode="side-by-side",
                 review_info=DEFAULT_REVIEW_INFO_VISIBILITY,
+                original_mode="standard",
                 old_original_overlay_srcdoc=_review_package_original_srcdoc(
                     files,
                     original_paths["old_overlay"],
@@ -7922,7 +7935,7 @@ def _state_query_items(
     # 既定の左右比較は省略し、利用者が選んだ統合表示だけを画面遷移へ引き継ぐ。
     if display_mode != DEFAULT_DIFF_DISPLAY_MODE:
         items.append(("display_mode", display_mode))
-    # 既定の表示状態は省略し、元画面を優先する非表示だけを引き継ぐ。
+    # 既定の非表示は省略し、利用者が開いた変更理由・コメントだけを引き継ぐ。
     if review_info != DEFAULT_REVIEW_INFO_VISIBILITY:
         items.append(("review_info", review_info))
     # OSS復帰用の結果IDを詳細・元画面比較にも引き継ぐ。
