@@ -1,0 +1,53 @@
+{
+  "name": "markup-diff-review",
+  "displayName": "Markup Diff Review",
+  "description": "Review rendered changes to local Markdown and AsciiDoc files.",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "main": "./extension.js",
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "markupDiffReview.compareDocument",
+        "title": "HEADと表示結果を比較",
+        "category": "Markup Diff Review"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "markupDiffReview.compareDocument",
+          "when": "resourceScheme == file && resourceExtname =~ /^(\\.md|\\.markdown|\\.adoc)$/i",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "markupDiffReview.compareDocument",
+          "when": "resourceScheme == file && resourceExtname =~ /^(\\.md|\\.markdown|\\.adoc)$/i",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Markup Diff Review",
+      "properties": {
+        "markupDiffReview.pythonPath": {
+          "type": "string",
+          "scope": "application",
+          "default": "",
+          "description": "Markup Diff Reviewを導入したPython実行ファイルの絶対パス。空の場合は開発用リポジトリの .venv を使う。"
+        }
+      }
+    }
+  }
+}

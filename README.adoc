@@ -50,6 +50,10 @@ Webサーバーやブラウザを起動せず、比較から保存まで実行�
 
 AsciiDoc単体変換はAntoraのUI・resource ID参照を再現しない。2リビジョン比較ではinclude先や画像だけの変更による参照元文書の自動検出を行わない。変換エラーを変更なしと扱わない。仕様の概要は link:docs/specs.adoc[比較対象と制約] を参照する。
 
+=== VS Codeで文書差分を確認する（試作）
+
+デスクトップ版VS Codeで、保存済みのGit管理文書をHEADと比較できる。差分詳細と元画面比較を切り替え、選択中の差分にコメントを保存できる。Extension Development Hostで試す方法は link:extensions/vscode/README.md[VS Code拡張の試用手順] を参照する。
+
 === 公開PRの文書差分をGitHub Pagesで確認する
 
 公開用ソースに含まれる ``PR document previews`` workflowを公開リポジトリの既定ブランチへ反映し、Settings → Pages → Build and deploymentでSourceを ``GitHub Actions`` に設定し、HTTPSを有効にする。``github-pages`` environmentのデプロイ元には既定ブランチを許可する。既存サイトがある場合は、従来の信頼済みビルド出力をworkflowの組み立て処理へ渡し、このworkflowがまとめて配信する。静的サイトの既定入力は既定ブランチの ``pages-site/`` であり、``pr/`` はプレビュー用に予約する。

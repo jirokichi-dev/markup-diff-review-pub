@@ -30,7 +30,7 @@
     },
     "README.adoc": {
       "mode": 420,
-      "sha256": "38d7fda21183a2d94cfdd44b1ca0f1c2831903c85e73d5fae285b43b25a2b9c1"
+      "sha256": "d825027c81beeb100547072c73dfb7bbb32d9a1a7407da1135937769067ff6f3"
     },
     "antora/antora-playbook.yml": {
       "mode": 420,
@@ -102,7 +102,7 @@
     },
     "bin/public_source_checks.py": {
       "mode": 420,
-      "sha256": "44c62c75f90336374a808ba26beba88bb439ed609bdb10043c767bdd290494f2"
+      "sha256": "a058ea946e8481275e1e92350da3e2da25bd7249012748529fc28fb3cdccf847"
     },
     "bin/relink_windows.py": {
       "mode": 420,
@@ -183,6 +183,30 @@
     "docs/specs.adoc": {
       "mode": 420,
       "sha256": "1f872dedee2a39cce583c525ebcdb0771cc73adedf3d0a20b94f49a82090b3a8"
+    },
+    "extensions/vscode/README.md": {
+      "mode": 420,
+      "sha256": "54b0fa2db6b6b0b4bc67a332c3def4ef08963e8b92196090763e89c06e7e0ea8"
+    },
+    "extensions/vscode/bridge.py": {
+      "mode": 420,
+      "sha256": "4bc1a4c696c30bf5e8c695ecb0af1b3b62b60cef5966a1850bff8305c32d2305"
+    },
+    "extensions/vscode/extension.js": {
+      "mode": 420,
+      "sha256": "5499c889297c00599c960dd2099b3b7c593fa2ed66a566b88c5ab3ff263f298b"
+    },
+    "extensions/vscode/media/review.css": {
+      "mode": 420,
+      "sha256": "b54cce23d1cac228532cf11cbf44ea699067ed6311d169a6b7cdf35d0582fdc0"
+    },
+    "extensions/vscode/media/review.js": {
+      "mode": 420,
+      "sha256": "cbb1453dc99294c76db3b251e63cece4414c0c877feb2acfbf8f46b221a20a4a"
+    },
+    "extensions/vscode/package.json": {
+      "mode": 420,
+      "sha256": "3f4f757382a75a383a76efbccd1d41f7ab6b6bb457d069c5ab84222e6ad1f622"
     },
     "msix/AppxManifest.template.xml": {
       "mode": 420,
