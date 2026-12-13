@@ -97,7 +97,7 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
-      - name: Recheck visibility, source revision, and open PRs
+      - name: Recheck visibility, source revision, and PR comparisons
         id: verify
         env:
           GH_TOKEN: ${{ github.token }}

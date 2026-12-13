@@ -29,7 +29,7 @@ def _git(repository: Path, *args: str) -> str:
 def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
     page: Page, tmp_path: Path, e2e_artifact_dir: Path, browser_name: str
 ) -> None:
-    """ADR-SC-053: 分岐した実コミットを比較し、サブパスの表示・操作・画像を確認する。"""
+    """ADR-SC-053: マージ後に固定SHAで再生成し、元PRリンクと差分を操作する。"""
     repository = tmp_path / "data"
     repository.mkdir()
     _git(repository, "init")
@@ -63,9 +63,24 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     bundle = preview.make_package(Path(command), repository.as_uri(), pull, scratch)
+    site = preview.Site("owner/repository", base, "https://owner.github.io/repository")
     destination = tmp_path / "project" / "pr" / "7"
     destination.parent.mkdir(parents=True)
-    preview.extract_package(bundle, destination, pull)
+    preview.extract_package(bundle, destination, site, pull)
+
+    # 通常のマージと同じように、元のheadはGitの履歴に残す。
+    _git(repository, "update-ref", "refs/heads/retained-head", head)
+    _git(repository, "switch", "--detach", base)
+    later = commit("Further change to the base branch.", "later")
+    _git(repository, "update-ref", "refs/pull/7/head", later)
+    shutil.rmtree(destination)
+    scratch = tmp_path / "merged"
+    scratch.mkdir()
+    merged_pull = preview.Pull(7, base, head, merged=True)
+    bundle = preview.make_package(
+        Path(command), repository.as_uri(), merged_pull, scratch
+    )
+    preview.extract_package(bundle, destination, site, merged_pull)
 
     handler = partial(SimpleHTTPRequestHandler, directory=tmp_path)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -79,6 +94,12 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
             expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
             expect(page.get_by_text(base, exact=True).first).to_be_visible()
             expect(page.get_by_text(head, exact=True).first).to_be_visible()
+            expect(page.get_by_text(later, exact=True)).to_have_count(0)
+            pr_url = "https://github.com/owner/repository/pull/7"
+            page.route(pr_url, lambda route: route.fulfill(body="Source pull request"))
+            page.get_by_role("link", name="GitHubでPR #7を開く").click()
+            expect(page).to_have_url(pr_url)
+            page.go_back()
             assert page.evaluate(
                 "Array.from(document.styleSheets).some(sheet => sheet.href?.endsWith('/assets/app.css'))"
             )
