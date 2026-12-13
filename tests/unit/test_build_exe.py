@@ -115,6 +115,23 @@ def test_adr_sc_008_writes_windows_version_resource(tmp_path: Path) -> None:
     )
 
 
+def test_vscode_bridge_build_uses_a_console_on_windows() -> None:
+    """Windowsでも比較実行ファイルが標準入出力を利用できることを確認する。"""
+    root = Path(__file__).resolve().parents[2]
+    artifact = build_exe.distribution_name(
+        system="Windows", machine="AMD64", vscode_bridge=True
+    )
+    args = build_exe.build_pyinstaller_args(
+        root, suppress_console=True, artifact_name=artifact, vscode_bridge=True
+    )
+
+    assert args[-1] == str(root / "extensions/vscode/bridge.py")
+    assert "--console" in args
+    assert "--noconsole" not in args
+    assert args[args.index("--name") + 1] == "markup-diff-review-vscode-windows-x64"
+    assert ("--exclude-module", "readline") in tuple(zip(args, args[1:]))
+
+
 @pytest.mark.scenario("ADR-SC-008")
 def test_adr_sc_008_run_pyinstaller_adds_windows_version_resource(
     monkeypatch: pytest.MonkeyPatch,

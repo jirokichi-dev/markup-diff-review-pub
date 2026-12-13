@@ -74,14 +74,14 @@
       "pyinstaller>=6.0.0"
     ],
     "files": {
-      ".github/workflows/windows-tests.yml": "d2c979737b44e873965e24e99ce9c774d0bc9372c79e69a537fd51940913d1d5",
-      "bin/build-exe.ps1": "d1df28bff5a12635cf42909b698463700d58d03d840c1c6e9acd98d2498ba169",
+      ".github/workflows/windows-tests.yml": "4f5b72770f7521bf56c1a0f85a896499bc1b2a420f882c0b822b258118fec904",
+      "bin/build-exe.ps1": "b4448cc69e331308d791b012398eba327c3b291abff254e521bb5ed8fe048b24",
       "bin/build-msix.ps1": "013c5c2c15ae89a86a61041585f2a7ab4f6574852b8e8dfee005b1a078dade7a",
       "bin/prepare-asciidoctor-runtime.ps1": "5443791884c779d9f035a02dfc3bf0918046a06daf969bfaed3c42f88bbe382d",
       "bin/relink_windows.py": "2136ae9204d4b26c6546a2a6bc13df54369906888d2b0fcc0dbc649adf68c1e3",
       "docs/distribution/rebuild-windows.md": "805c24253db41e300a9cc5b4713365afad3ddd2390d6d4089924582671bd16e3",
       "src/markup_diff_review/asciidoctor_runtime.py": "be8e81a4b16badf6894b68e01f0b1ef2845b6080011ffe38d94d0150262b6482",
-      "src/markup_diff_review/build_exe.py": "5f619fa4a345483ee69d510e9e5e1890e6e488a16d9247296324ca836435626f",
+      "src/markup_diff_review/build_exe.py": "6e69193bd7433f544b179b9ed517f5201901ee1c69a3b45f25b5c101203f13ad",
       "src/markup_diff_review/runtime/asciidoctor/package-lock.json": "62b9658f0e1bec8628fb5d3a847219b98230ac873dff79d1bb427520d421b03e",
       "src/markup_diff_review/runtime/asciidoctor/package.json": "e087045154f73f94b5313c6539fa03a339e31a3ac5b6fdf61eab27fd5d32c609"
     },

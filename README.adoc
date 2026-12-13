@@ -21,6 +21,8 @@ uv run --locked --no-dev markup-diff-review
 
 == 比較とレビュー
 
+ページ一覧の「日本語の差分強調（β）」は、既存のNode.jsで日本語の語境界を求める。標準が初期表示で、語句単位を選ぶとその比較の差分詳細と元画面比較に適用する。差分詳細でも切り替えられる。
+
 * 生成済みサイト: 変更前・変更後のHTML出力フォルダーを指定する。
 * Git管理の文書: ``.adoc``、``.md``、``.markdown``の未コミット変更をHEADと比較する。
 * Gitの2リビジョン: branch・tag・commit間で直接変更された文書を比較する。
@@ -49,6 +51,10 @@ uv run markup-diff-review --git-repository . --before-ref before-review --after-
 Webサーバーやブラウザを起動せず、比較から保存まで実行する。保存済みコメントを含めるには画面と同じ``--db``を指定する。出力先が既に存在する場合はエラーとなる。
 
 AsciiDoc単体変換はAntoraのUI・resource ID参照を再現しない。2リビジョン比較ではinclude先や画像だけの変更による参照元文書の自動検出を行わない。変換エラーを変更なしと扱わない。仕様の概要は link:docs/specs.adoc[比較対象と制約] を参照する。
+
+=== VS Codeで文書差分を確認する（試作）
+
+デスクトップ版VS Codeで、保存済みのGit管理文書をHEADと比較できる。差分詳細と元画面比較を切り替え、選択中の差分にコメントを保存できる。ローカルVSIXの作成と通常のウィンドウへのインストールは link:extensions/vscode/README.md[VS Code拡張の導入手順] を参照する。 同梱部品と再配布条件は link:docs/distribution/vscode-vsix.md[VSIXの構成と配布条件] を参照する。
 
 === 公開PRの文書差分をGitHub Pagesで確認する
 

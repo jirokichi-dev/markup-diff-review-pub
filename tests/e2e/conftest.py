@@ -4,8 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+import hashlib
+import os
 from pathlib import Path
+import platform
+import signal
 import socket
+import subprocess
 import threading
 import time
 from urllib.error import URLError
@@ -58,6 +63,98 @@ def live_server(tmp_path: Path) -> Iterator[LiveServer]:
     yield from _serve_app(
         create_app(initial_settings_path=tmp_path / "settings.sqlite3")
     )
+
+
+@pytest.fixture()
+def packaged_japanese_server(tmp_path: Path) -> Iterator[LiveServer]:
+    """CIが指定した配布実行ファイルをループバックで起動する。
+
+    Args:
+        tmp_path: 合成データ用のDBと起動ログを置く一時ディレクトリ。
+    """
+    executable_path = os.environ.get("ADR_PACKAGED_JAPANESE_INLINE_EXE")
+    if executable_path is None:
+        pytest.skip("配布実行ファイル指定時に実行する")
+    executable = Path(executable_path).resolve(strict=True)
+    assert executable.is_file()
+    with executable.open("rb") as file:
+        sha256 = hashlib.file_digest(file, "sha256").hexdigest()
+    print(
+        f"Packaged Japanese inline E2E: file={executable.name} "
+        f"os={platform.system()} arch={platform.machine()} sha256={sha256} "
+        f"commit={os.environ.get('GITHUB_SHA', 'local')} "
+        f"run={os.environ.get('GITHUB_RUN_ID', 'local')} "
+        f"attempt={os.environ.get('GITHUB_RUN_ATTEMPT', 'local')}",
+        flush=True,
+    )
+    host = "127.0.0.1"
+    port = _find_unused_port(host)
+    url = f"http://{host}:{port}"
+    app_log = tmp_path / "app.log"
+    env = os.environ.copy()
+    for key in ("MARKUP_DIFF_REVIEW_NODE", "NODE_ICU_DATA", "NODE_OPTIONS"):
+        env.pop(key, None)
+    if os.name == "nt":
+        # Windowsのos.environは名前の大文字小文字を吸収するが、コピー後のdictは区別する。
+        windows = Path(os.environ["SystemRoot"])
+        env["PATH"] = os.pathsep.join((str(windows / "System32"), str(windows)))
+        env["LOCALAPPDATA"] = str(tmp_path / "local-app-data")
+    else:
+        env["PATH"] = "/usr/bin:/bin"
+
+    console_log = tmp_path / "process.log"
+    with console_log.open("wb") as console:
+        process = subprocess.Popen(
+            [
+                str(executable),
+                "--host",
+                host,
+                "--port",
+                str(port),
+                "--no-open-browser",
+                "--db",
+                str(tmp_path / "review.sqlite3"),
+                "--log-file",
+                str(app_log),
+            ],
+            cwd=tmp_path,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=console,
+            stderr=subprocess.STDOUT,
+            start_new_session=os.name != "nt",
+        )
+        try:
+            _wait_until_ready(url, timeout_seconds=60)
+            yield LiveServer(url=url)
+        except RuntimeError:
+            for log in (console_log, app_log):
+                if log.is_file():
+                    print(log.read_text(encoding="utf-8", errors="replace"))
+            raise
+        finally:
+            _stop_packaged_server(process)
+
+
+def _stop_packaged_server(process: subprocess.Popen[bytes]) -> None:
+    """テストが起動したPyInstallerの親子プロセスを終了する。
+
+    Args:
+        process: 配布実行ファイルを起動したプロセス。
+    """
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        taskkill = Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"
+        subprocess.run(
+            (str(taskkill), "/PID", str(process.pid), "/T", "/F"),
+            check=True,
+            timeout=15,
+            capture_output=True,
+        )
+    else:
+        os.killpg(process.pid, signal.SIGTERM)
+    process.wait(timeout=15)
 
 
 @pytest.fixture()
@@ -139,16 +236,17 @@ def _find_unused_port(host: str) -> int:
         return int(sock.getsockname()[1])
 
 
-def _wait_until_ready(base_url: str) -> None:
+def _wait_until_ready(base_url: str, *, timeout_seconds: int = 10) -> None:
     """ローカルWeb UIがHTTPリクエストを受け付けるまで待機する。
 
     Args:
         base_url: 待機対象のローカルWeb UI URL。
+        timeout_seconds: 起動を待つ全体の秒数。
 
     Raises:
         RuntimeError: タイムアウトまでにWeb UIが起動しない場合。
     """
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         try:
             with urlopen(base_url, timeout=0.2) as response:

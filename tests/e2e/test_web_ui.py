@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 from typing import Any, Literal, Protocol
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 import zipfile
 
 import pytest
@@ -923,6 +923,114 @@ def test_adr_sc_020_e2e_highlights_japanese_inline_diff_in_both_modes(
         SCREEN_ID_DIFF_DETAIL,
         "japanese-inline-diff-unified",
         scenario_id="ADR-SC-020",
+    )
+
+
+@pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-055")
+@pytest.mark.screen(SCREEN_ID_PAGE_LIST)
+@pytest.mark.screen(SCREEN_ID_DIFF_DETAIL)
+def test_adr_sc_055_switches_japanese_inline_highlighting(
+    page: Page,
+    live_server: _LiveServer,
+    tmp_path: Path,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+) -> None:
+    """ADR-SC-055: 選択位置・コメントを保持して語句強調を切り替える。"""
+    for side, body in (("old", "利用者"), ("new", "使用者")):
+        site = tmp_path / side
+        site.mkdir()
+        for filename in ("index.html", "second.html"):
+            (site / filename).write_text(
+                f'<article class="doc"><p>{body}に作業を通知する。</p></article>',
+                encoding="utf-8",
+            )
+    page.goto(live_server.url)
+    page.get_by_label("変更前サイト").fill(str(tmp_path / "old"))
+    page.get_by_label("変更後サイト").fill(str(tmp_path / "new"))
+    page.get_by_label("コメントDB").fill(str(tmp_path / "review.sqlite3"))
+    page.get_by_label("担当者").fill("E2E Reviewer")
+    page.get_by_role("button", name="比較").click()
+    addition = page.locator(".inline-diff-added")
+    off_switch = page.get_by_role("link", name="日本語の差分強調（β） OFF")
+    on_switch = page.get_by_role("link", name="日本語の差分強調（β） ON")
+    expect(off_switch).to_be_visible()
+    page.get_by_role("checkbox", name="unchanged").check()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expected_job = parse_qs(urlparse(off_switch.get_attribute("href") or "").query)[
+        "comparison_job"
+    ]
+    off_switch.click()
+    expect(on_switch).to_be_visible()
+    assert parse_qs(urlparse(page.url).query)["comparison_job"] == expected_job
+    expect(page.get_by_role("checkbox", name="unchanged")).to_be_checked()
+    _capture_screenshot(
+        page,
+        e2e_artifact_dir,
+        browser_name,
+        SCREEN_ID_PAGE_LIST,
+        "japanese-inline-beta",
+        scenario_id="ADR-SC-055",
+        section=page.locator("section").filter(
+            has=page.get_by_role("heading", name="ページ一覧")
+        ),
+    )
+    _page_link(page, "second.html").click()
+    expect(addition).to_have_text("使用者")
+    page.get_by_role("link", name="ページ一覧").click()
+    expect(on_switch).to_be_visible()
+    _page_link(page, "index.html").click()
+    expect(addition).to_have_text("使用者")
+    on_switch.click()
+    expect(addition).to_have_text("使")
+    page.get_by_role("button", name="先頭の差分").click()
+    page.get_by_text("コメントを書く", exact=True).click()
+    draft = page.locator('textarea[name="body"]')
+    draft.fill("切り替え中の下書き")
+    page.get_by_role("link", name="日本語の差分強調（β） OFF").click()
+    expect(addition).to_have_text("使用者")
+    expect(page).to_have_url(re.compile(r"japanese_inline=beta#diff-target-1$"))
+    expect(draft).to_have_value("切り替え中の下書き")
+    page.get_by_role("button", name="保存", exact=True).click()
+    saved = page.locator(".comment-body").filter(has_text="切り替え中の下書き")
+    expect(saved).to_be_visible()
+    expect(addition).to_have_text("使用者")
+    _capture_screenshot(
+        page,
+        e2e_artifact_dir,
+        browser_name,
+        SCREEN_ID_DIFF_DETAIL,
+        "japanese-inline-beta",
+        scenario_id="ADR-SC-055",
+    )
+    page.get_by_role("link", name="統合表示").click()
+    expect(addition).to_have_text("使用者")
+    page.get_by_role("link", name="元画面比較", exact=True).click()
+    new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
+    expect(new_frame.locator('[data-adr-inline-diff-status="added"]')).to_have_text(
+        "使用者"
+    )
+    page.get_by_role("link", name="差分詳細", exact=True).click()
+    page.get_by_role("link", name="日本語の差分強調（β） ON").click()
+    expect(addition).to_have_text("使")
+    expect(saved).to_be_visible()
+    off_switch.click()
+    expect(addition).to_have_text("使用者")
+    page.get_by_role("link", name="ページ一覧").click()
+    expect(on_switch).to_be_visible()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
+    archive_path = tmp_path / "japanese-review.zip"
+    download.value.save_as(archive_path)
+    offline = tmp_path / "offline"
+    with zipfile.ZipFile(archive_path) as archive:
+        archive.extractall(offline)
+    page.goto((offline / "index.html").as_uri())
+    _page_link(page, "index.html").click()
+    expect(addition).to_have_text("使")
+    expect(page.get_by_role("link", name=re.compile("日本語の差分強調"))).to_have_count(
+        0
     )
 
 
@@ -5784,6 +5892,7 @@ def _capture_screenshot(
     scenario_id: str = "ADR-SC-007",
     *,
     full_page: bool = True,
+    section: Locator | None = None,
 ) -> Path:
     """仕様書掲載候補にも使える画面スクリーンショットを保存する。
 
@@ -5795,6 +5904,7 @@ def _capture_screenshot(
         screen_name: 画面状態を識別する短い名前。
         scenario_id: 画面証跡に対応する`ADR-SC-*`形式のシナリオID。
         full_page: 文書全体を撮影する場合はTrue、現在のviewportだけの場合はFalse。
+        section: 画面全体に代えて撮影する領域。
 
     Returns:
         保存したスクリーンショットのパス。
@@ -5813,7 +5923,10 @@ def _capture_screenshot(
         f"{scenario_id.lower()}-{normalized_screen_id}-{screen_name}-"
         f"{browser_name}-{viewport_name}.png"
     )
-    page.screenshot(path=str(screenshot_path), full_page=full_page)
+    if section is None:
+        page.screenshot(path=str(screenshot_path), full_page=full_page)
+    else:
+        section.screenshot(path=str(screenshot_path))
     assert screenshot_path.stat().st_size > 0
     return screenshot_path
 

@@ -82,6 +82,13 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
     )
     preview.extract_package(bundle, destination, site, merged_pull)
 
+    page.goto((destination / "index.html").as_uri())
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
+    expect(page.get_by_text(base, exact=True)).to_have_count(1)
+    expect(page.get_by_text(head, exact=True)).to_have_count(1)
+    expect(page.get_by_text("比較元", exact=True)).to_be_visible()
+    expect(page.get_by_text("比較先", exact=True)).to_be_visible()
+
     handler = partial(SimpleHTTPRequestHandler, directory=tmp_path)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
@@ -92,8 +99,8 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
             response = page.goto(url)
             assert response and response.ok
             expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
-            expect(page.get_by_text(base, exact=True).first).to_be_visible()
-            expect(page.get_by_text(head, exact=True).first).to_be_visible()
+            expect(page.get_by_text(base, exact=True)).to_be_visible()
+            expect(page.get_by_text(head, exact=True)).to_be_visible()
             expect(page.get_by_text(later, exact=True)).to_have_count(0)
             pr_url = "https://github.com/owner/repository/pull/7"
             page.route(pr_url, lambda route: route.fulfill(body="Source pull request"))

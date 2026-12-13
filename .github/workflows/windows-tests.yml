@@ -69,4 +69,8 @@ jobs:
       - run: .\bin\build-exe.ps1
       - run: .\bin\check-exe-version.ps1
       - run: .\bin\check-bundled-runtime.ps1
+      - name: Verify packaged Japanese inline diff in Chromium
+        env:
+          ADR_PACKAGED_JAPANESE_INLINE_EXE: dist/markup-diff-review-windows-x64.exe
+        run: uv run pytest tests/e2e/test_packaged_japanese_inline.py --browser chromium --no-cov -s
       - run: uv build

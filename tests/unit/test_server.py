@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 from fastapi import FastAPI
 
 from markup_diff_review import __version__
+from markup_diff_review import japanese_inline_diff
 from markup_diff_review import server as server_module
 from markup_diff_review.asciidoctor_runtime import ConversionDiagnostic
 from markup_diff_review.comparison_session import (
@@ -45,6 +46,65 @@ from markup_diff_review.settings_repository import (
 from markup_diff_review.server import create_app
 
 ASGI_REQUEST_TIMEOUT_SECONDS = 15
+
+
+@pytest.mark.scenario("ADR-SC-055")
+def test_adr_sc_055_japanese_inline_batch_and_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR-SC-055: 語区間の一括処理と文字単位・区間単位の復帰を確認する。"""
+    replace = ("利用者に", "使用者に")
+    insert = ("公開情報", "非公開情報")
+    long_region = ("保" * 513, "更" * 513)
+    split_calls: list[tuple[str, ...]] = []
+    tokens = {
+        "利用者に": ("利用者", "に"),
+        "使用者に": ("使用者", "に"),
+        "公開情報": ("公開", "情報"),
+        "非公開情報": ("非公開", "情報"),
+    }
+
+    def split(_node: Path, texts: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
+        """試験用の語境界を、受け取った順に返す。"""
+        split_calls.append(texts)
+        return tuple(tokens[text] for text in texts)
+
+    monkeypatch.setattr(
+        japanese_inline_diff, "resolve_node_executable", lambda: Path("node")
+    )
+    monkeypatch.setattr(japanese_inline_diff, "_split_words", split)
+    assert server_module._text_diff_segments(*replace, "new")[0].text == "使"
+    assert split_calls == []
+    diffs = japanese_inline_diff.build_word_diffs(
+        (replace, insert, replace, long_region)
+    )
+    assert split_calls == [replace + insert]
+    assert server_module._text_diff_segments(*replace, "new", diffs)[0].text == "使用者"
+    assert server_module._text_diff_segments(*insert, "new", diffs)[0].text == "非"
+    assert (
+        server_module._text_diff_segments(*long_region, "new", diffs)[0].text
+        == long_region[1]
+    )
+    for before, after in (
+        ("Use old mode.", "Use new mode."),
+        ("https://example.test/旧", "https://example.test/新"),
+    ):
+        assert server_module._text_diff_segments(before, after, "new", diffs) == (
+            server_module._text_diff_segments(before, after, "new")
+        )
+
+    def unavailable(
+        _node: Path, _texts: tuple[str, ...]
+    ) -> tuple[tuple[str, ...], ...]:
+        """語境界の取得失敗を模擬する。"""
+        raise subprocess.TimeoutExpired("node", 2)
+
+    monkeypatch.setattr(japanese_inline_diff, "_split_words", unavailable)
+    fallback = japanese_inline_diff.build_word_diffs((replace, long_region))
+    assert fallback == {replace: None}
+    assert server_module._text_diff_segments(*replace, "new", fallback) == (
+        server_module._text_diff_segments(*replace, "new")
+    )
 
 
 @pytest.mark.scenario("ADR-SC-007")
@@ -343,11 +403,12 @@ def test_adr_sc_007_renders_diff_navigation_contract_and_unique_targets(
         'input[name="return_fragment"][data-diff-return-fragment]'
     )
     fragment_links = document.select("[data-preserve-diff-fragment]")
-    assert len(fragment_links) == 3
+    assert len(fragment_links) == 4
     assert {link.get_text(" ", strip=True) for link in fragment_links} == {
         "元画面比較",
         "左右比較",
         "統合表示",
+        "日本語の差分強調（β） OFF",
     }
 
     unchanged_response = _asgi_request(
@@ -6681,15 +6742,27 @@ def test_adr_sc_013_keeps_generated_site_comparison_without_git(
 
 
 @pytest.mark.parametrize(
-    "comparison_mode",
-    ("generated_sites", "git_asciidoc", "git_revisions"),
+    ("comparison_mode", "before_ref"),
+    (
+        ("generated_sites", ""),
+        ("git_asciidoc", ""),
+        ("git_revisions", "release/v1"),
+        ("git_revisions", "a" * 7),
+    ),
 )
 @pytest.mark.scenario("ADR-SC-036")
 def test_adr_sc_036_exports_read_only_package_for_all_comparison_modes(
     tmp_path: Path,
     comparison_mode: str,
+    before_ref: str,
 ) -> None:
-    """ADR-SC-036: 3比較方式の完了結果を同じ保存形式へ出力する。"""
+    """ADR-SC-036: 比較方式と比較元入力に応じた一覧とmanifestを出力する。
+
+    Args:
+        tmp_path: テストの出力先。
+        comparison_mode: エクスポートする比較方式。
+        before_ref: 2リビジョン比較の比較元リビジョン指定。
+    """
     db_path = tmp_path / "review.sqlite3"
     request_data = {
         "comparison_mode": comparison_mode,
@@ -6737,8 +6810,8 @@ def test_adr_sc_036_exports_read_only_package_for_all_comparison_modes(
                 GitPageChange("docs/added.adoc", paths[2], "added"),
                 GitPageChange("docs/deleted.adoc", paths[3], "deleted"),
             ),
-            before_ref="release/v1",
-            after_ref="main",
+            before_ref=before_ref,
+            after_ref="b" * 40,
             before_commit="a" * 40,
             after_commit="b" * 40,
         )
@@ -6766,13 +6839,27 @@ def test_adr_sc_036_exports_read_only_package_for_all_comparison_modes(
         assert manifest["format_version"] == "1.0"
         assert manifest["comparison"]["mode"] == comparison_mode
         assert manifest["comparison_id"].startswith("cmp_")
-        assert archive.read("index.html").startswith(b"<!doctype html>")
+        index_html = archive.read("index.html")
+        assert index_html.startswith(b"<!doctype html>")
         assert "assets/app.css" in archive.namelist()
         assert "assets/review-package.js" in archive.namelist()
         assert manifest["pages"]
         if comparison_mode == "git_revisions":
-            assert manifest["comparison"]["before_ref"] == "release/v1"
-            assert manifest["comparison"]["after_ref"] == "main"
+            assert manifest["comparison"]["before_ref"] == before_ref
+            assert manifest["comparison"]["before_commit"] == "a" * 40
+            assert manifest["comparison"]["after_ref"] == "b" * 40
+            assert manifest["comparison"]["after_commit"] == "b" * 40
+            index_document = BeautifulSoup(index_html, "lxml")
+            revisions = [
+                tuple(item.stripped_strings)
+                for item in index_document.select(".comparison-summary > div")
+                if item.get_text(strip=True).startswith(("比較元", "比較先"))
+            ]
+            assert revisions == [
+                ("比較元", before_ref),
+                ("比較元commit", "a" * 40),
+                ("比較先", "b" * 40),
+            ]
     store.close()
 
 

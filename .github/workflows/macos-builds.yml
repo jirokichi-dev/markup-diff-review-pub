@@ -24,4 +24,13 @@ jobs:
       - run: uv run pytest --browser chromium
       - run: ./bin/build-exe.sh
       - run: ./bin/check-bundled-runtime.sh
+      - name: Verify packaged Japanese inline diff in Chromium
+        run: |
+          case "$(uname -m)" in
+            arm64) artifact_arch=arm64 ;;
+            x86_64) artifact_arch=x64 ;;
+            *) echo "Unsupported macOS architecture" >&2; exit 1 ;;
+          esac
+          ADR_PACKAGED_JAPANESE_INLINE_EXE="dist/markup-diff-review-macos-$artifact_arch" \
+            uv run pytest tests/e2e/test_packaged_japanese_inline.py --browser chromium --no-cov -s
       - run: uv build
