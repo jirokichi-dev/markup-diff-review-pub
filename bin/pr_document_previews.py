@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -36,6 +37,7 @@ _REQUIRED = {
     "assets/review-package-original.js",
 }
 _PACKAGE_SIZE_LIMIT = 128 * 1024 * 1024
+_INDEX_SUMMARY = b'<section class="panel review-package-summary">'
 _SVG_TAGS = set("""
     svg g defs title desc metadata symbol use switch a view style image
     path rect circle ellipse line polyline polygon text tspan textPath
@@ -53,11 +55,12 @@ _CSS_URL = re.compile(r"url\(\s*(['\"]?)([^'\")]*?)\1\s*\)", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class Pull:
-    """公開リポジトリのPR番号と比較する2つの実コミット。"""
+    """公開リポジトリのPR番号、比較コミット、マージ状態。"""
 
     number: int
     base: str
     head: str
+    merged: bool = False
 
 
 @dataclass(frozen=True)
@@ -110,8 +113,10 @@ def public_site(repository: str, revision: str) -> Site | None:
 
 
 def public_pull(record: dict[str, Any], site: Site) -> Pull | None:
-    """recordから公開済みGitリポジトリの開いたPRとそのSHAを取り出す。"""
-    if record.get("state") != "open":
+    """recordから公開条件を満たす開いたPRまたはマージ済みPRを取り出す。"""
+    state = record.get("state")
+    merged = state == "closed" and bool(record.get("merged_at"))
+    if state != "open" and not merged:
         return None
     base = record["base"]
     head = record["head"]
@@ -132,13 +137,13 @@ def public_pull(record: dict[str, Any], site: Site) -> Pull | None:
         or not _SHA.fullmatch(head["sha"])
     ):
         raise ValueError("Invalid PR number or commit returned by GitHub")
-    return Pull(number, base["sha"], head["sha"])
+    return Pull(number, base["sha"], head["sha"], merged)
 
 
-def open_pulls(site: Site) -> dict[int, Pull]:
-    """siteの開いたPRをページ送りして、公開対象を番号で索引化する。"""
+def published_pulls(site: Site) -> dict[int, Pull]:
+    """siteのPR一覧を全ページ取得し、公開対象を番号で索引化する。"""
     pages = github(
-        f"repos/{site.repository}/pulls?state=open&sort=created&direction=asc&per_page=100",
+        f"repos/{site.repository}/pulls?state=all&sort=created&direction=asc&per_page=100",
         paginate=True,
     )
     return {
@@ -151,7 +156,7 @@ def open_pulls(site: Site) -> dict[int, Pull]:
 
 def snapshot(site: Site, pulls: dict[int, Pull]) -> str:
     """siteとpullsの組を比較可能なSHA-256へ変換する。"""
-    rows = [(pr.number, pr.base, pr.head) for _, pr in sorted(pulls.items())]
+    rows = [(pr.number, pr.base, pr.head, pr.merged) for _, pr in sorted(pulls.items())]
     return hashlib.sha256(
         json.dumps([site.repository, site.revision, site.url, rows]).encode()
     ).hexdigest()
@@ -198,8 +203,8 @@ def validate_svg(content: bytes) -> None:
                 raise ValueError("Unsupported SVG style or reference")
 
 
-def extract_package(bundle: Path, destination: Path, pull: Pull) -> None:
-    """bundleの比較元・比較先とファイルを検証し、隔離先destinationへ展開する。"""
+def extract_package(bundle: Path, destination: Path, site: Site, pull: Pull) -> None:
+    """bundleを検証し、siteのPRリンクを付けてdestinationへ展開する。"""
     manifest_path = "manifest.json"
     with ZipFile(bundle) as archive:
         entries = archive.infolist()
@@ -248,10 +253,26 @@ def extract_package(bundle: Path, destination: Path, pull: Pull) -> None:
                     raise ValueError("Asset name does not match its content hash")
                 if name.endswith(".svg"):
                     validate_svg(content)
+            if name == "index.html":
+                # 元のZIPを検証した後に、Pagesの一覧と配信用manifestへ反映する。
+                content = add_pr_link(content, site, pull)
+                record["size"] = len(content)
+                record["sha256"] = hashlib.sha256(content).hexdigest()
             path = destination / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
-        (destination / manifest_path).write_bytes(manifest_content)
+        (destination / manifest_path).write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+
+
+def add_pr_link(content: bytes, site: Site, pull: Pull) -> bytes:
+    """一覧HTMLのcontentに、siteとpullから組み立てたGitHubリンクを追加する。"""
+    if content.count(_INDEX_SUMMARY) != 1:
+        raise ValueError("Review ZIP index is missing the expected summary section")
+    url = escape(f"https://github.com/{site.repository}/pull/{pull.number}", quote=True)
+    link = f'<p><a href="{url}">GitHubでPR #{pull.number}を開く</a></p>'
+    return content.replace(_INDEX_SUMMARY, _INDEX_SUMMARY + link.encode("utf-8"), 1)
 
 
 def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
@@ -280,9 +301,11 @@ def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
         check=True,
         capture_output=True,
     )
+    # GitHubがPRに保存したhead SHAは、マージ後の再生成でも直接取得する。
+    head_ref = pull.head if pull.merged else f"refs/pull/{pull.number}/head"
     for kind, ref, expected in (
         ("base", pull.base, pull.base),
-        ("head", f"refs/pull/{pull.number}/head", pull.head),
+        ("head", head_ref, pull.head),
     ):
         target = f"refs/preview/{kind}"
         subprocess.run(
@@ -368,7 +391,7 @@ def assemble(
                     cli, f"https://github.com/{site.repository}.git", pull, scratch
                 )
                 preview = scratch / "validated"
-                extract_package(bundle, preview, pull)
+                extract_package(bundle, preview, site, pull)
                 preview.rename(preview_root / str(pull.number))
         except (
             BadZipFile,
@@ -416,14 +439,14 @@ def main(command: str) -> None:
         output("allowed", "true")
         return
 
-    pulls = open_pulls(site)
+    pulls = published_pulls(site)
     state = snapshot(site, pulls)
     if command == "verify":
         if state == os.environ["EXPECTED_SNAPSHOT"]:
             output("allowed", "true")
         else:
             summary(
-                "Skipped. Pages configuration or open PR revisions changed during the build."
+                "Skipped. Pages configuration or PR comparison state changed during the build."
             )
         return
 

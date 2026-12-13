@@ -70,7 +70,7 @@ ADR-SC-048: 元HTMLが変更されてもOSS画面から同じ比較結果へ戻�
 
 == ADR-SC-053: test_adr_sc_053_e2e_preview_uses_actual_base_and_head
 
-ADR-SC-053: 分岐した実コミットを比較し、サブパスの表示・操作・画像を確認する。
+ADR-SC-053: マージ後に固定SHAで再生成し、元PRリンクと差分を操作する。
 
 実装: link:../../tests/e2e/test_pr_pages_preview.py[tests/e2e/test_pr_pages_preview.py] `test_adr_sc_053_e2e_preview_uses_actual_base_and_head`
 
@@ -1306,7 +1306,7 @@ ADR-SC-053: リポジトリ・Pages・既定ブランチの公開条件が揃う
 
 == ADR-SC-053: test_adr_sc_053_reconciles_all_live_previews
 
-ADR-SC-053: fork、競合する更新、クローズ、古い実行と既存サイトを照合する。
+ADR-SC-053: 更新、マージ後の固定SHA、未マージクローズと既存サイトを照合する。
 
 実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_reconciles_all_live_previews`
 

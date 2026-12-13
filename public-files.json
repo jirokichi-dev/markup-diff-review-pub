@@ -10,7 +10,7 @@
     },
     ".github/workflows/pr-document-previews.yml": {
       "mode": 420,
-      "sha256": "765dfb3d0c2726434039ce230c5117ab3c6846bdd7fc447942c10ca3e8b7afe5"
+      "sha256": "ab1b11e91f39a0daa8be080d3ca620c1d76b50033457a5b65b99ef8af4c3752b"
     },
     ".github/workflows/request-pr-document-preview.yml": {
       "mode": 420,
@@ -30,7 +30,7 @@
     },
     "README.adoc": {
       "mode": 420,
-      "sha256": "38d7fda21183a2d94cfdd44b1ca0f1c2831903c85e73d5fae285b43b25a2b9c1"
+      "sha256": "9486c19e9df2c2e76c65502e39a5e2c6899843a28bfff05fe74897f7ec636f04"
     },
     "antora/antora-playbook.yml": {
       "mode": 420,
@@ -90,7 +90,7 @@
     },
     "bin/pr_document_previews.py": {
       "mode": 420,
-      "sha256": "7d38a52205ce10f790da5340e20656cdcdb67d5c11aabfc953cc777c54a16e16"
+      "sha256": "d328860f7b0423fe372fc597d829979e6e2f2d1c618500f9aed6b72bab50a46f"
     },
     "bin/prepare-asciidoctor-runtime.ps1": {
       "mode": 420,
@@ -142,7 +142,7 @@
     },
     "docs/design/markup-diff-review-test-plan.adoc": {
       "mode": 420,
-      "sha256": "00d1a1fe8ef0fd20d9817887c269bf9aa35ecdbeeb8e9b2db2b7e96e44510ed5"
+      "sha256": "701f4acb87b9d24251035e7c38460986078448ec90c1f4f651ba109f3917ee8e"
     },
     "docs/distribution/pydantic-core-Cargo.lock": {
       "mode": 420,
@@ -170,7 +170,7 @@
     },
     "docs/history.adoc": {
       "mode": 420,
-      "sha256": "0488ae892fe29b3418084a1f52dc82bdf46a6986382eaa2a4586a6fb45103038"
+      "sha256": "98a829215783b35e68635005a129afaef36971e836ec3506169b8a2fd4540697"
     },
     "docs/oss-inventory.adoc": {
       "mode": 420,
@@ -182,7 +182,7 @@
     },
     "docs/specs.adoc": {
       "mode": 420,
-      "sha256": "1f872dedee2a39cce583c525ebcdb0771cc73adedf3d0a20b94f49a82090b3a8"
+      "sha256": "c187d15aa4ba53c757f354e2f07637f851a724aafc6fea2b6d757e7d6a58ac3e"
     },
     "msix/AppxManifest.template.xml": {
       "mode": 420,
@@ -1442,7 +1442,7 @@
     },
     "tests/e2e/test_pr_pages_preview.py": {
       "mode": 420,
-      "sha256": "37af427b76b6d2346539737efe004cd12f33d092ab11b530c59473837da78a15"
+      "sha256": "0bb4d6735e9e46cd3048d5e711b3b3d77ca9940fe95e2957de1e5a9040780e54"
     },
     "tests/e2e/test_settings_page.py": {
       "mode": 420,
@@ -1638,7 +1638,7 @@
     },
     "tests/unit/test_pr_document_previews.py": {
       "mode": 420,
-      "sha256": "bdb2e0d9c8f4dad2e64f43c30fa1a31598a277320a635a0d2153b9126ab6cb1c"
+      "sha256": "7ea04b838148162a13ded6f0153cedeec9046ecfd8bc0179259ffccdddb9ed92"
     },
     "tests/unit/test_repository.py": {
       "mode": 420,
