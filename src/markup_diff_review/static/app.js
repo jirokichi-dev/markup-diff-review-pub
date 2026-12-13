@@ -866,6 +866,77 @@ if (diffNavigation instanceof HTMLElement) {
   }
 }
 
+// 強調対象だけを差し替え、操作中の差分ナビゲーションとコメントフォームを保持する。
+const japaneseInlineToggle = document.querySelector("[data-japanese-inline-toggle]");
+if (japaneseInlineToggle instanceof HTMLAnchorElement) {
+  const output = document.querySelector("[data-japanese-inline-status]");
+  let changing = false;
+  japaneseInlineToggle.addEventListener("click", async (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (changing) return;
+    changing = true;
+    japaneseInlineToggle.setAttribute("aria-busy", "true");
+    if (output) output.textContent = "強調範囲を計算中";
+    try {
+      const target = new URL(japaneseInlineToggle.href);
+      const response = await fetch(target);
+      if (!response.ok) throw new Error("inline diff unavailable");
+      const next = new DOMParser().parseFromString(await response.text(), "text/html");
+      const targets = document.querySelectorAll("[data-japanese-inline-text]");
+      const replacements = next.querySelectorAll("[data-japanese-inline-text]");
+      const nextToggle = next.querySelector("[data-japanese-inline-toggle]");
+      if (
+        targets.length !== replacements.length ||
+        !nextToggle ||
+        Array.from(targets).some((node, index) => node.textContent !== replacements[index].textContent)
+      ) {
+        throw new Error("inline diff targets changed");
+      }
+      targets.forEach((node, index) => {
+        node.replaceChildren(...replacements[index].childNodes);
+      });
+
+      const value = target.searchParams.get("japanese_inline") || "";
+      const path = target.searchParams.get("page_path");
+      for (const link of document.querySelectorAll("a[href]")) {
+        const url = new URL(link.href, window.location.href);
+        if (
+          url.origin === window.location.origin &&
+          ["/page", "/page/original-compare"].includes(url.pathname) &&
+          url.searchParams.get("page_path") === path
+        ) {
+          if (value) url.searchParams.set("japanese_inline", value);
+          else url.searchParams.delete("japanese_inline");
+          link.href = url.href;
+        }
+      }
+      document.querySelectorAll('input[name="japanese_inline"]').forEach((input) => {
+        input.value = value;
+      });
+      // 一覧とライセンス画面の復帰先も現在の表示へそろえる。
+      for (const selector of ["[data-japanese-inline-list-link]", ".oss-license-link"]) {
+        const link = document.querySelector(selector);
+        const nextHref = next.querySelector(selector)?.getAttribute("href");
+        if (link instanceof HTMLAnchorElement && nextHref) link.href = nextHref;
+      }
+      const fragment = window.location.hash;
+      const nextUrl = new URL(nextToggle.getAttribute("href"), window.location.href);
+      nextUrl.hash = fragment;
+      japaneseInlineToggle.href = nextUrl.href;
+      japaneseInlineToggle.textContent = nextToggle.textContent;
+      target.hash = fragment;
+      history.replaceState(history.state, "", target);
+      if (output) output.textContent = "";
+    } catch {
+      if (output) output.textContent = "強調範囲を切り替えられなかった。";
+    } finally {
+      changing = false;
+      japaneseInlineToggle.removeAttribute("aria-busy");
+    }
+  });
+}
+
 // ローカルWeb UIだけで保存し、連続切替の書き込み順を維持する。
 let originalModeSave = Promise.resolve();
 document.addEventListener("original-compare-mode-change", (event) => {

@@ -114,6 +114,7 @@ from markup_diff_review.models import (
     SourceNodeTextDiffSegment,
     TableCellRole,
 )
+from markup_diff_review.japanese_inline_diff import WordDiffs, build_word_diffs
 from markup_diff_review.repository import CommentRepository
 from markup_diff_review.document_conversion import DOCUMENT_SUFFIXES
 from markup_diff_review.settings_repository import (
@@ -392,6 +393,7 @@ class ReviewState:
     # 全体設定の保存先と比較開始時の形式を、URLへ露出せず保持する。
     settings_path: Path | None = None
     document_suffixes: frozenset[str] = DOCUMENT_SUFFIXES
+    japanese_inline_beta: bool = False
 
     @property
     def has_degraded_conversion(self) -> bool:
@@ -519,6 +521,7 @@ class PageDetail:
     global_diff_count: int
     canonical_diff_count: int
     settings_overridden: bool
+    japanese_word_diffs: WordDiffs | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1253,6 +1256,11 @@ def create_app(
                 comparison_job = retained.job_id
             state = replace(state, comparison_job=comparison_job)
 
+        # ページ一覧の表示設定は保持済みの比較結果とは独立してURLから取得する。
+        state = replace(
+            state,
+            japanese_inline_beta=request.query_params.get("japanese_inline") == "beta",
+        )
         return TEMPLATES.TemplateResponse(
             request,
             "index.html",
@@ -1281,6 +1289,12 @@ def create_app(
                 and not all_pages
                 and error is None,
                 "review_settings": settings_repository.get().review_settings,
+                "japanese_inline_toggle_url": _oss_return_url(
+                    replace(state, japanese_inline_beta=not state.japanese_inline_beta),
+                    status_filter,
+                    diff_display_mode,
+                    review_info_visibility,
+                ),
                 "application_settings": settings_repository.get(),
                 "document_comparison_enabled": resolved_git_capability.available
                 and bool(settings_repository.get().document_suffixes),
@@ -1536,7 +1550,11 @@ def create_app(
             git_capability=resolved_git_capability,
             settings_path=settings_repository.db_path,
         )
-        state = replace(state, comparison_job=comparison_job)
+        state = replace(
+            state,
+            comparison_job=comparison_job,
+            japanese_inline_beta=request.query_params.get("japanese_inline") == "beta",
+        )
         status_filter = _page_status_filter(
             status,
             filter_applied=status_filter_applied is not None,
@@ -1588,6 +1606,14 @@ def create_app(
                     state,
                     status_filter,
                     "unified",
+                    settings_override,
+                    review_info_visibility,
+                ),
+                "japanese_inline_toggle_url": _page_url(
+                    page_path,
+                    replace(state, japanese_inline_beta=not state.japanese_inline_beta),
+                    status_filter,
+                    diff_display_mode,
                     settings_override,
                     review_info_visibility,
                 ),
@@ -1657,7 +1683,11 @@ def create_app(
             git_capability=resolved_git_capability,
             settings_path=settings_repository.db_path,
         )
-        state = replace(state, comparison_job=comparison_job)
+        state = replace(
+            state,
+            comparison_job=comparison_job,
+            japanese_inline_beta=request.query_params.get("japanese_inline") == "beta",
+        )
         status_filter = _page_status_filter(
             status,
             filter_applied=status_filter_applied is not None,
@@ -1704,6 +1734,7 @@ def create_app(
 
     @app.get("/original/{side}/{site_token}/{file_path:path}")
     def original_file(
+        request: Request,
         side: Literal["old", "new"],
         site_token: str,
         file_path: str,
@@ -1722,6 +1753,7 @@ def create_app(
         """変更前または変更後の元ファイルか注釈付きHTMLを表示する。
 
         Args:
+            request: 元画面の表示条件を含むHTTP要求。
             side: 表示対象。変更前はold、変更後はnew。
             site_token: 対象サイトルートを表すURL-safeトークン。
             file_path: old/newサイトからのファイル相対パス。
@@ -1777,6 +1809,10 @@ def create_app(
             heading_anchor_detection,
             link_attribute_detection,
             heading_number_detection,
+        )
+        state = replace(
+            state,
+            japanese_inline_beta=request.query_params.get("japanese_inline") == "beta",
         )
         detail = build_page_detail(state, file_path, settings_override)
         annotated_html = annotate_original_html(
@@ -2161,6 +2197,8 @@ def _comparison_result_url(
     status_filter: PageStatusFilter | None = None,
     display_mode: DiffDisplayMode = DEFAULT_DIFF_DISPLAY_MODE,
     review_info: ReviewInfoVisibility = DEFAULT_REVIEW_INFO_VISIBILITY,
+    *,
+    japanese_inline_beta: bool = False,
 ) -> str:
     """保存済み結果と表示条件だけを含む一覧URLを返す。
 
@@ -2169,6 +2207,7 @@ def _comparison_result_url(
         status_filter: ページ一覧の状態フィルター。
         display_mode: 差分詳細の表示モード。
         review_info: 元画面の変更理由・コメント表示状態。
+        japanese_inline_beta: 日本語の語句単位表示を利用するか。
 
     Returns:
         比較を再実行せず保存結果を表示するローカルURL。
@@ -2181,6 +2220,8 @@ def _comparison_result_url(
         items.extend(("status", status) for status in status_filter.statuses)
     if review_info != DEFAULT_REVIEW_INFO_VISIBILITY:
         items.append(("review_info", review_info))
+    if japanese_inline_beta:
+        items.append(("japanese_inline", "beta"))
     return f"/?{urlencode(items)}"
 
 
@@ -2200,7 +2241,11 @@ def _oss_return_url(
     """
     if state.comparison_job:
         return _comparison_result_url(
-            state.comparison_job, status_filter, display_mode, review_info
+            state.comparison_job,
+            status_filter,
+            display_mode,
+            review_info,
+            japanese_inline_beta=state.japanese_inline_beta,
         )
     return _comparison_retry_url(state, display_mode)
 
@@ -2242,7 +2287,7 @@ def _comparison_retry_url(
     Returns:
         `restore_only=1`を含むレビュー対象入力画面URL。
     """
-    input_state = replace(state, comparison_session=None)
+    input_state = replace(state, comparison_session=None, japanese_inline_beta=False)
     items = _state_query_items(input_state, display_mode=display_mode)
     items.append(("restore_only", "1"))
     if error is not None:
@@ -3013,7 +3058,14 @@ def build_page_detail(
         if block.status != "unchanged"
     }
     source_path = _display_source_path(state, page.relative_path)
+    # βの表示用区間をページ単位で集約し、元画面の注釈にも使う。
+    word_diffs = (
+        build_word_diffs(_japanese_replacement_regions(blocks, effective_settings))
+        if state.japanese_inline_beta
+        else None
+    )
     return PageDetail(
+        japanese_word_diffs=word_diffs,
         summary=summary,
         source_path=source_path,
         diff_blocks=blocks,
@@ -3022,6 +3074,7 @@ def build_page_detail(
             page.relative_path,
             state,
             effective_settings,
+            word_diffs,
         ),
         comments_by_block=comments_by_block,
         old_original_url=(
@@ -3563,16 +3616,19 @@ def _review_package_comparison_metadata(
     }
     display_items: list[tuple[str, str]] = []
     if state.comparison_mode == "git_revisions":
-        revision_values = (
-            ("before_ref", "比較元", state.before_ref),
-            ("before_commit", "比較元commit", state.before_commit),
-            ("after_ref", "比較先", state.after_ref),
-            ("after_commit", "比較先commit", state.after_commit),
+        revision_sides = (
+            ("before", "比較元", state.before_ref, state.before_commit),
+            ("after", "比較先", state.after_ref, state.after_commit),
         )
-        for key, label, value in revision_values:
-            if value:
-                metadata[key] = value
-                display_items.append((label, value))
+        for side, label, ref, commit in revision_sides:
+            if ref:
+                metadata[f"{side}_ref"] = ref
+                display_items.append((label, ref))
+            if commit:
+                metadata[f"{side}_commit"] = commit
+                # 同じIDはmanifestの両項目に残し、一覧では1回だけ表示する。
+                if commit != ref:
+                    display_items.append((f"{label}commit", commit))
     return metadata, tuple(display_items)
 
 
@@ -4866,6 +4922,7 @@ def _detail_display_items(
     page_path: str,
     state: ReviewState,
     review_settings: ReviewSettings = ReviewSettings(),
+    word_diffs: WordDiffs | None = None,
 ) -> tuple[DetailDisplayItem, ...]:
     """差分ブロック列を差分詳細画面の表示単位へ変換する。
 
@@ -4874,6 +4931,7 @@ def _detail_display_items(
         page_path: old/newサイトからのページ相対パス。
         state: 比較条件。
         review_settings: 適用する差分検出設定。
+        word_diffs: βの表示用語句比較結果。
 
     Returns:
         通常本文、通常差分、表全体差分に分けた表示単位。
@@ -4933,6 +4991,7 @@ def _detail_display_items(
             page_path,
             state,
             review_settings,
+            word_diffs,
         )
         detail_change = replace(
             detail_change,
@@ -5319,6 +5378,7 @@ def _detail_change_block(
     page_path: str,
     state: ReviewState,
     review_settings: ReviewSettings,
+    word_diffs: WordDiffs | None = None,
 ) -> DetailChangeBlock:
     """表示用通常差分ブロックを作る。
 
@@ -5327,6 +5387,7 @@ def _detail_change_block(
         page_path: old/newサイトからのページ相対パス。
         state: 比較条件。
         review_settings: 有効な差分検出設定。
+        word_diffs: βの表示用語句比較結果。
 
     Returns:
         テンプレートで通常差分表示に使う表示用ブロック。
@@ -5357,6 +5418,7 @@ def _detail_change_block(
         state,
         tuple(pair[0] for pair in code_line_pairs),
         review_settings,
+        word_diffs,
     )
     new_blocks = _detail_content_blocks(
         blocks,
@@ -5365,6 +5427,7 @@ def _detail_change_block(
         state,
         tuple(pair[1] for pair in code_line_pairs),
         review_settings,
+        word_diffs,
     )
     return DetailChangeBlock(
         block_id=first.block_id or "",
@@ -5698,6 +5761,7 @@ def _detail_content_blocks(
     state: ReviewState,
     code_lines_by_block: Sequence[Sequence[DetailCodeLine]],
     review_settings: ReviewSettings = ReviewSettings(),
+    word_diffs: WordDiffs | None = None,
 ) -> tuple[DetailContentBlock, ...]:
     """表示用通常差分ブロック列を作る。
 
@@ -5708,6 +5772,7 @@ def _detail_content_blocks(
         state: 比較条件。
         code_lines_by_block: 各差分ブロックで1回だけ生成した指定側のコード行。
         review_settings: 番号変更などの表示に適用する検出設定。
+        word_diffs: βの表示用語句比較結果。
 
     Returns:
         細粒度差分セグメントを含む本文表示ブロック列。
@@ -5724,7 +5789,9 @@ def _detail_content_blocks(
                 side,
                 page_path,
                 state,
-                segments=_inline_diff_segments(block, side, review_settings),
+                segments=_inline_diff_segments(
+                    block, side, review_settings, word_diffs
+                ),
                 code_lines=code_lines_by_block[index],
             )
         )
@@ -5817,40 +5884,77 @@ def _detail_image_dependency(
     )
 
 
+def _inline_diff_text_pair(
+    block: _AlignedBlock,
+    review_settings: ReviewSettings,
+) -> tuple[str, str, str, str] | None:
+    """細粒度比較用の本文と変更なしの見出し接頭辞を返す。
+
+    Args:
+        block: 変更前後を対応付けた表示用差分。
+        review_settings: 章・節番号の扱いを決める検出設定。
+    """
+    old_block, new_block = block.old_block, block.new_block
+    if block.status != "changed" or old_block is None or new_block is None:
+        return None
+    if not _is_inline_diff_text_pair(old_block, new_block):
+        return None
+    old_text, new_text = _block_display_text(old_block), _block_display_text(new_block)
+    if review_settings.detect_heading_number_changes:
+        return old_text, new_text, "", ""
+    # 無視した章・節番号は差分を計算した後に表示へ戻す。
+    old_neutral = heading_number_neutral_text(old_block, old_text)
+    new_neutral = heading_number_neutral_text(new_block, new_text)
+    return (
+        old_neutral,
+        new_neutral,
+        old_text[: len(old_text) - len(old_neutral)],
+        new_text[: len(new_text) - len(new_neutral)],
+    )
+
+
+def _japanese_replacement_regions(
+    blocks: Sequence[DiffBlock], review_settings: ReviewSettings
+) -> Iterator[tuple[str, str]]:
+    """ページ内の日本語語分割対象の置換区間を出現順に返す。
+
+    Args:
+        blocks: 正規差分の列。
+        review_settings: ページで有効な検出設定。
+    """
+    for block in _review_aligned_blocks(blocks, review_settings):
+        texts = _inline_diff_text_pair(block, review_settings)
+        if texts is None:
+            continue
+        for tag, before, after in _inline_token_operations(texts[0], texts[1]):
+            if tag == "replace" and _uses_japanese_character_diff(before, after):
+                yield "".join(before), "".join(after)
+
+
 def _inline_diff_segments(
     block: _AlignedBlock,
     side: Literal["old", "new"],
     review_settings: ReviewSettings = ReviewSettings(),
+    word_diffs: WordDiffs | None = None,
 ) -> tuple[DetailTextSegment, ...]:
-    """通常文章の変更前または変更後に付与する細粒度差分を作る。
+    """表示側の本文に付与する細粒度差分セグメントを返す。
 
     Args:
         block: 変更前後を対応付けた表示用差分。
         side: 変更前または変更後の表示側。
-        review_settings: 無視した番号を細粒度差分へ戻さないための設定。
-
-    Returns:
-        表示側に差分強調が必要な場合は細粒度差分セグメント列。
+        review_settings: 章・節番号の扱いを決める検出設定。
+        word_diffs: βの表示用語句比較結果。
     """
-    if block.status != "changed":
+    texts = _inline_diff_text_pair(block, review_settings)
+    if texts is None:
         return ()
-    if block.old_block is None or block.new_block is None:
-        return ()
-    if not _is_inline_diff_text_pair(block.old_block, block.new_block):
-        return ()
-    old_text = _block_display_text(block.old_block)
-    new_text = _block_display_text(block.new_block)
-    prefix = ""
-    # 比較からだけ番号を除き、元番号を変更なしの表示セグメントへ戻す。
-    if not review_settings.detect_heading_number_changes:
-        old_neutral = heading_number_neutral_text(block.old_block, old_text)
-        new_neutral = heading_number_neutral_text(block.new_block, new_text)
-        source_text, neutral_text = (
-            (old_text, old_neutral) if side == "old" else (new_text, new_neutral)
-        )
-        prefix = source_text[: len(source_text) - len(neutral_text)]
-        old_text, new_text = old_neutral, new_neutral
-    segments = _text_diff_segments(old_text, new_text, side)
+    old_text, new_text, old_prefix, new_prefix = texts
+    prefix = old_prefix if side == "old" else new_prefix
+    segments = (
+        _text_diff_segments(old_text, new_text, side)
+        if word_diffs is None
+        else _text_diff_segments(old_text, new_text, side, word_diffs)
+    )
     if prefix and segments:
         return (DetailTextSegment(status="unchanged", text=prefix), *segments)
     return segments
@@ -6700,49 +6804,81 @@ def _is_inline_diff_text_pair(
     )
 
 
+def _inline_token_operations(
+    old_text: str, new_text: str
+) -> Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]:
+    """現行の空白区切りによる比較区間を返す。
+
+    Args:
+        old_text: 変更前の本文。
+        new_text: 変更後の本文。
+    """
+    old_tokens = _inline_diff_tokens(old_text)
+    new_tokens = _inline_diff_tokens(new_text)
+    matcher = SequenceMatcher(a=old_tokens, b=new_tokens, autojunk=False)
+    for tag, a1, a2, b1, b2 in matcher.get_opcodes():
+        yield tag, old_tokens[a1:a2], new_tokens[b1:b2]
+
+
 def _text_diff_segments(
     old_text: str,
     new_text: str,
     side: Literal["old", "new"],
+    word_diffs: WordDiffs | None = None,
 ) -> tuple[DetailTextSegment, ...]:
-    """変更前後テキストの語句単位差分セグメントを作る。
+    """変更前後テキストから表示側の細粒度差分セグメントを作る。
 
     Args:
         old_text: 変更前テキスト。
         new_text: 変更後テキスト。
         side: 変更前または変更後の表示側。
-
-    Returns:
-        表示側に差分強調が必要な場合は細粒度差分セグメント列。
+        word_diffs: βの表示用語句比較結果。未指定なら標準の表示を返す。
     """
-    old_tokens = _inline_diff_tokens(old_text)
-    new_tokens = _inline_diff_tokens(new_text)
     segments: list[DetailTextSegment] = []
-    matcher = SequenceMatcher(a=old_tokens, b=new_tokens, autojunk=False)
-    for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
-        if tag == "equal":
-            tokens = old_tokens[old_start:old_end]
-            _append_text_segment(segments, tokens, "unchanged")
-            continue
-        if tag == "replace" and _uses_japanese_character_diff(
-            old_tokens[old_start:old_end],
-            new_tokens[new_start:new_end],
-        ):
-            _append_character_diff_segments(
-                segments,
-                "".join(old_tokens[old_start:old_end]),
-                "".join(new_tokens[new_start:new_end]),
-                side,
-            )
-            continue
-        if side == "old" and tag in {"delete", "replace"}:
-            _append_text_segment(segments, old_tokens[old_start:old_end], "deleted")
-        if side == "new" and tag in {"insert", "replace"}:
-            _append_text_segment(segments, new_tokens[new_start:new_end], "added")
+    for tag, before, after in _inline_token_operations(old_text, new_text):
+        if tag == "replace" and _uses_japanese_character_diff(before, after):
+            region = ("".join(before), "".join(after))
+            if word_diffs is None or region in word_diffs:
+                word_operations = (
+                    word_diffs.get(region) if word_diffs is not None else None
+                )
+                if word_operations is None:
+                    _append_character_diff_segments(segments, *region, side)
+                else:
+                    for operation, old_word, new_word in word_operations:
+                        _append_inline_operation(
+                            segments, operation, (old_word,), (new_word,), side
+                        )
+                continue
+        _append_inline_operation(segments, tag, before, after, side)
 
     if any(segment.status != "unchanged" for segment in segments):
         return tuple(segments)
     return ()
+
+
+def _append_inline_operation(
+    segments: list[DetailTextSegment],
+    tag: str,
+    before: Sequence[str],
+    after: Sequence[str],
+    side: Literal["old", "new"],
+) -> None:
+    """比較区間を表示側の強調セグメントとして追加する。
+
+    Args:
+        segments: 表示用の追加先。
+        tag: 比較区間の種類。
+        before: 変更前の区間。
+        after: 変更後の区間。
+        side: 変更前または変更後の表示側。
+    """
+    if tag == "equal":
+        _append_text_segment(segments, before, "unchanged")
+    elif side == "old" and tag in {"delete", "replace"}:
+        _append_text_segment(segments, before, "deleted")
+    elif side == "new" and tag in {"insert", "replace"}:
+        _append_text_segment(segments, after, "added")
 
 
 def _inline_diff_tokens(text: str) -> tuple[str, ...]:
@@ -7837,6 +7973,7 @@ def _comment_return_url(form: dict[str, str], state: ReviewState) -> str:
         form.get("link_attribute_detection"),
         form.get("heading_number_detection"),
     )
+    state = replace(state, japanese_inline_beta=form.get("japanese_inline") == "beta")
     if form.get("return_view") == "original_compare":
         return_url = _original_compare_url(
             page_path,
@@ -7941,6 +8078,8 @@ def _state_query_items(
     # OSS復帰用の結果IDを詳細・元画面比較にも引き継ぐ。
     if state.comparison_job:
         items.append(("comparison_job", state.comparison_job))
+    if state.japanese_inline_beta:
+        items.append(("japanese_inline", "beta"))
     return items
 
 
@@ -8047,7 +8186,10 @@ def _original_diff_annotations(
                     status=segment.status,
                 )
                 for segment in _inline_diff_segments(
-                    block, side, detail.effective_review_settings
+                    block,
+                    side,
+                    detail.effective_review_settings,
+                    detail.japanese_word_diffs,
                 )
             ),
             code_lines=tuple(

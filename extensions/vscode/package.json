@@ -1,0 +1,61 @@
+{
+  "name": "markup-diff-review",
+  "displayName": "Markup Diff Review",
+  "description": "Review rendered changes to local Markdown and AsciiDoc files.",
+  "version": "0.0.2",
+  "publisher": "jirokichi",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "main": "./extension.js",
+  "scripts": {"package-vsix": "node package-vsix.cjs"},
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "markupDiffReview.compareDocument",
+        "title": "HEADと表示結果を比較",
+        "category": "Markup Diff Review"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "markupDiffReview.compareDocument",
+          "when": "resourceScheme == file && resourceExtname =~ /^(\\.md|\\.markdown|\\.adoc)$/i",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "markupDiffReview.compareDocument",
+          "when": "resourceScheme == file && resourceExtname =~ /^(\\.md|\\.markdown|\\.adoc)$/i",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Markup Diff Review",
+      "properties": {
+        "markupDiffReview.executablePath": {
+          "type": "string",
+          "scope": "application",
+          "default": "",
+          "description": "VS Code比較専用の互換実行ファイルの絶対パス。設定するとPythonと同梱ランタイムより優先する。"
+        },
+        "markupDiffReview.pythonPath": {
+          "type": "string",
+          "scope": "application",
+          "default": "",
+          "description": "Markup Diff Reviewを導入したPython実行ファイルの絶対パス。比較実行ファイルのパスが空の場合に使用する。"
+        }
+      }
+    }
+  }
+}

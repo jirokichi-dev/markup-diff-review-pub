@@ -68,6 +68,12 @@ ADR-SC-048: 元HTMLが変更されてもOSS画面から同じ比較結果へ戻�
 
 実装: link:../../tests/e2e/test_oss_license_ui.py[tests/e2e/test_oss_license_ui.py] `test_adr_sc_048_e2e_returns_to_existing_result`
 
+== ADR-SC-055: test_adr_sc_055_packaged_japanese_inline_highlighting
+
+ADR-SC-055: 配布物で語句強調を有効にして標準表示へ戻す。
+
+実装: link:../../tests/e2e/test_packaged_japanese_inline.py[tests/e2e/test_packaged_japanese_inline.py] `test_adr_sc_055_packaged_japanese_inline_highlighting`
+
 == ADR-SC-053: test_adr_sc_053_e2e_preview_uses_actual_base_and_head
 
 ADR-SC-053: マージ後に固定SHAで再生成し、元PRリンクと差分を操作する。
@@ -127,6 +133,12 @@ ADR-SC-019: 固定sampleのリスト階層と隣接表境界を表示する。
 ADR-SC-020: 日本語の短い追加範囲を左右比較と統合表示で強調する。
 
 実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_020_e2e_highlights_japanese_inline_diff_in_both_modes`
+
+== ADR-SC-055: test_adr_sc_055_switches_japanese_inline_highlighting
+
+ADR-SC-055: 選択位置・コメントを保持して語句強調を切り替える。
+
+実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_055_switches_japanese_inline_highlighting`
 
 == ADR-SC-021: test_adr_sc_021_e2e_renders_code_line_diff_in_both_modes
 
@@ -1460,6 +1472,12 @@ ADR-SC-001: old/new配下のHTMLを相対パスで突き合わせられること
 
 実装: link:../../tests/unit/test_scanner.py[tests/unit/test_scanner.py] `test_adr_sc_001_matches_html_paths_by_relative_path`
 
+== ADR-SC-055: test_adr_sc_055_japanese_inline_batch_and_fallback
+
+ADR-SC-055: 語区間の一括処理と文字単位・区間単位の復帰を確認する。
+
+実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_055_japanese_inline_batch_and_fallback`
+
 == ADR-SC-007: test_adr_sc_007_shows_page_list_and_full_context_diff_detail
 
 ADR-SC-007: 初期画面から変更ページ一覧と全文差分詳細を表示できることを検証する。
@@ -2080,7 +2098,7 @@ ADR-SC-013: Git利用不可でも生成済みサイト比較を実行できる�
 
 == ADR-SC-036: test_adr_sc_036_exports_read_only_package_for_all_comparison_modes
 
-ADR-SC-036: 3比較方式の完了結果を同じ保存形式へ出力する。
+ADR-SC-036: 比較方式と比較元入力に応じた一覧とmanifestを出力する。
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_036_exports_read_only_package_for_all_comparison_modes`
 

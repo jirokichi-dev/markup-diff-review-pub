@@ -215,6 +215,7 @@
         <input type="hidden" name="user" value="{{ state.user }}">
         <input type="hidden" name="display_mode" value="{{ display_mode }}">
         <input type="hidden" name="review_info" value="{{ review_info }}" data-original-review-info-input>
+        <input type="hidden" name="japanese_inline" value="{{ 'beta' if state.japanese_inline_beta else '' }}">
         <input type="hidden" name="heading_anchor_detection" value="{{ detail.settings_override.heading_anchor_id }}">
         <input type="hidden" name="link_attribute_detection" value="{{ detail.settings_override.link_attributes }}">
         <input type="hidden" name="heading_number_detection" value="{{ detail.settings_override.heading_numbers }}">

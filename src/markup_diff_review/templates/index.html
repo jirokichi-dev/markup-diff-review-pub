@@ -170,6 +170,10 @@
     <div><strong>差分検出設定</strong><p>番号：{{ '検出' if review_settings.detect_heading_number_changes else '無視' }} · 見出しID：{{ '検出' if review_settings.detect_heading_anchor_id_changes else '無視' }} · リンク：{{ '検出' if review_settings.detect_link_attribute_changes else '無視' }}</p></div>
     <a href="{{ settings_url }}" data-settings-link>設定を開く</a>
   </div>
+  <div class="diff-display-mode">
+    <span class="diff-display-mode-label">差分表示</span>
+    <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}">日本語の差分強調（β） {{ 'ON' if state.japanese_inline_beta else 'OFF' }}</a>
+  </div>
   <form class="status-filter" method="get" action="/">
     {% if state.comparison_mode == 'git_asciidoc' %}
       <input type="hidden" name="comparison_mode" value="git_asciidoc">
@@ -188,6 +192,7 @@
     <input type="hidden" name="db_path" value="{{ state.db_path }}">
     <input type="hidden" name="user" value="{{ state.user }}">
     <input type="hidden" name="display_mode" value="{{ display_mode }}">
+    {% if state.japanese_inline_beta %}<input type="hidden" name="japanese_inline" value="beta">{% endif %}
     <input type="hidden" name="status_filter_applied" value="1">
     <fieldset>
       <legend>状態フィルター</legend>

@@ -308,14 +308,26 @@ def check_tree(
             "--format=%(refname)%00%(contents)%00%(taggername)%00%(taggeremail)",
         ).stdout
         scan_bytes(history + tags, "<git-metadata>", private)
-        emails = (
-            git(root, "log", "--all", "--format=%ae%n%ce").stdout.decode().splitlines()
+        identities = (
+            git(root, "log", "--all", "--format=%P%x00%ae%x00%cn%x00%ce")
+            .stdout.decode()
+            .splitlines()
         )
-        if any(
-            not re.fullmatch(r"[^\s@<>]+@users\.noreply\.github\.com", email)
-            for email in emails
-        ):
-            raise PublicSourceError("non-public-git-email")
+        public_email = re.compile(r"[^\s@<>]+@users\.noreply\.github\.com")
+        for identity in identities:
+            parents, author_email, committer_name, committer_email = identity.split(
+                "\0"
+            )
+            # GitHub上のマージで既存履歴に加わるサービスcommitterを許可する。
+            github_merge = (
+                len(parents.split()) == 2
+                and committer_name == "GitHub"
+                and committer_email == "noreply@github.com"
+            )
+            if not public_email.fullmatch(author_email) or not (
+                github_merge or public_email.fullmatch(committer_email)
+            ):
+                raise PublicSourceError("non-public-git-email")
         tag_emails = (
             git(root, "for-each-ref", "--format=%(taggeremail)", "refs/tags")
             .stdout.decode()

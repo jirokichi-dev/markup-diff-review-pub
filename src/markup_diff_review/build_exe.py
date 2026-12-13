@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+from importlib.metadata import distribution
 from pathlib import Path
 import json
 import os
@@ -9,6 +11,7 @@ import platform
 import re
 import subprocess
 import sys
+import sysconfig
 from tempfile import TemporaryDirectory
 
 from markup_diff_review import __version__
@@ -17,6 +20,7 @@ from markup_diff_review.oss_licenses import load_oss_notices
 PACKAGE_NAME = "markup_diff_review"
 EXE_NAME = "markup-diff-review"
 ENTRYPOINT = Path("src") / PACKAGE_NAME / "cli.py"
+VSCODE_ENTRYPOINT = Path("extensions/vscode/bridge.py")
 # 通知原文をexe・MSIXから同じローカル画面で参照できるよう同梱する。
 DATA_DIRS = ("templates", "static", "runtime/asciidoctor", "licenses")
 NODE_RUNTIME_DIR = Path("src") / PACKAGE_NAME / "runtime" / "node"
@@ -56,6 +60,7 @@ def build_pyinstaller_args(
     version_file: Path | None = None,
     node_binary: Path | None = None,
     artifact_name: str | None = None,
+    vscode_bridge: bool = False,
 ) -> tuple[str, ...]:
     """PyInstallerへ渡す引数を組み立てる。
 
@@ -66,6 +71,7 @@ def build_pyinstaller_args(
         version_file: Windows Version Resource定義。Noneの場合は指定しない。
         node_binary: 同梱する対象OS・アーキテクチャ用Node.js実行ファイル。
         artifact_name: OS・アーキテクチャを含む成果物名。Noneの場合は自動判定する。
+        vscode_bridge: VS Code向けの標準入出力ブリッジをビルドする場合はTrue。
 
     Raises:
         FileNotFoundError: エントリーポイントまたは同梱ディレクトリが存在しない場合。
@@ -74,7 +80,7 @@ def build_pyinstaller_args(
         `pyinstaller`コマンドへ渡す引数。
     """
     root = project_root.resolve()
-    entrypoint = root / ENTRYPOINT
+    entrypoint = root / (VSCODE_ENTRYPOINT if vscode_bridge else ENTRYPOINT)
     if not entrypoint.exists():
         raise FileNotFoundError(entrypoint)
 
@@ -87,14 +93,19 @@ def build_pyinstaller_args(
         "--noconfirm",
         "--onefile",
         "--name",
-        artifact_name or distribution_name(),
+        artifact_name or distribution_name(vscode_bridge=vscode_bridge),
     ]
     for module in EXCLUDED_BUNDLE_MODULES:
         args.extend(["--exclude-module", module])
     # Markdown parserと拡張のモジュールをOS別exeへ含める。
     for package in ("markdown_it", "mdit_py_plugins"):
         args.extend(["--collect-submodules", package])
-    if suppress_console:
+    # VS Codeの子プロセスは、Windowsでも標準入出力で通信する。
+    if vscode_bridge:
+        args.append("--console")
+        # 行の編集や履歴を扱う対話CLIを使わないため、GNU Readlineを収集しない。
+        args.extend(["--exclude-module", "readline"])
+    elif suppress_console:
         args.append("--noconsole")
     if version_file is not None:
         resolved_version_file = version_file.resolve()
@@ -119,15 +130,43 @@ def build_pyinstaller_args(
             f"{node_license}{separator}{node_destination.as_posix()}",
         ]
     )
+    if vscode_bridge:
+        # 実際のビルド環境のCPythonとPyInstallerから許諾本文をそのまま収録する。
+        pyinstaller = distribution("pyinstaller")
+        bootloader_notice = next(
+            (
+                Path(str(pyinstaller.locate_file(file)))
+                for file in pyinstaller.files or ()
+                if file.as_posix().endswith(".dist-info/licenses/COPYING.txt")
+            ),
+            None,
+        )
+        python_notice = (
+            Path(sys.base_prefix)
+            if _is_windows()
+            else Path(sysconfig.get_path("stdlib"))
+        ) / "LICENSE.txt"
+        for source_notice in (python_notice, bootloader_notice):
+            if source_notice is None or not source_notice.is_file():
+                raise FileNotFoundError(
+                    f"比較ランタイムの許諾本文を確認できない: {source_notice}"
+                )
+            args.extend(
+                [
+                    "--add-data",
+                    f"{source_notice}{separator}{PACKAGE_NAME}/licenses/vscode",
+                ]
+            )
     args.append(str(entrypoint))
     return tuple(args)
 
 
-def run_pyinstaller(project_root: Path) -> None:
+def run_pyinstaller(project_root: Path, *, vscode_bridge: bool = False) -> None:
     """PyInstallerを実行して実行ファイルを作成する。
 
     Args:
         project_root: リポジトリルート。
+        vscode_bridge: VS Code比較実行ファイルをビルドする場合はTrue。
     """
     # 通知の欠落・破損を配布ビルド前にも検出する。
     load_oss_notices(project_root / "src" / PACKAGE_NAME)
@@ -138,22 +177,27 @@ def run_pyinstaller(project_root: Path) -> None:
             version_file = write_windows_version_resource(
                 Path(temp_dir) / WINDOWS_VERSION_FILE_NAME,
                 version=__version__,
+                artifact_name=distribution_name(vscode_bridge=vscode_bridge),
             )
-            _invoke_pyinstaller(project_root, version_file=version_file)
+            _invoke_pyinstaller(
+                project_root, version_file=version_file, vscode_bridge=vscode_bridge
+            )
         return
-    _invoke_pyinstaller(project_root)
+    _invoke_pyinstaller(project_root, vscode_bridge=vscode_bridge)
 
 
 def distribution_name(
     *,
     system: str | None = None,
     machine: str | None = None,
+    vscode_bridge: bool = False,
 ) -> str:
     """OS・アーキテクチャを明示した配布成果物名を返す。
 
     Args:
         system: `platform.system()`相当のOS名。
         machine: `platform.machine()`相当のアーキテクチャ名。
+        vscode_bridge: VS Code比較実行ファイルの成果物名を生成する場合はTrue。
 
     Raises:
         ValueError: 対象外OSまたはアーキテクチャの場合。
@@ -163,12 +207,13 @@ def distribution_name(
     """
     current_system = system or platform.system()
     current_machine = (machine or platform.machine()).lower()
+    prefix = f"{EXE_NAME}-vscode" if vscode_bridge else EXE_NAME
     if current_system == "Windows" and current_machine in {"amd64", "x86_64"}:
-        return f"{EXE_NAME}-windows-x64"
+        return f"{prefix}-windows-x64"
     if current_system == "Darwin" and current_machine in {"arm64", "aarch64"}:
-        return f"{EXE_NAME}-macos-arm64"
+        return f"{prefix}-macos-arm64"
     if current_system == "Darwin" and current_machine in {"x86_64", "amd64"}:
-        return f"{EXE_NAME}-macos-x64"
+        return f"{prefix}-macos-x64"
     raise ValueError(
         f"配布対象外のOS・アーキテクチャである: {current_system}/{current_machine}"
     )
@@ -269,12 +314,14 @@ def write_windows_version_resource(
     destination: Path,
     *,
     version: str,
+    artifact_name: str = f"{EXE_NAME}-windows-x64",
 ) -> Path:
     """PyInstaller向けWindows Version Resource定義を書き出す。
 
     Args:
         destination: Version Resource定義の出力先。
         version: FileVersionとProductVersionへ設定するバージョン。
+        artifact_name: 拡張子を除く実行ファイル名。
 
     Returns:
         書き出したVersion Resource定義のパス。
@@ -282,7 +329,7 @@ def write_windows_version_resource(
     version_tuple = _windows_version_tuple(version)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(
-        _windows_version_resource_text(version, version_tuple),
+        _windows_version_resource_text(version, version_tuple, artifact_name),
         encoding="utf-8",
     )
     return destination
@@ -292,12 +339,14 @@ def _invoke_pyinstaller(
     project_root: Path,
     *,
     version_file: Path | None = None,
+    vscode_bridge: bool = False,
 ) -> None:
     """組み立てた引数でPyInstallerを実行する。
 
     Args:
         project_root: リポジトリルート。
         version_file: Windows Version Resource定義。Noneの場合は指定しない。
+        vscode_bridge: VS Code比較実行ファイルをビルドする場合はTrue。
     """
     subprocess.run(
         (
@@ -305,6 +354,7 @@ def _invoke_pyinstaller(
             *build_pyinstaller_args(
                 project_root,
                 version_file=version_file,
+                vscode_bridge=vscode_bridge,
             ),
         ),
         cwd=project_root,
@@ -372,12 +422,14 @@ def _windows_version_tuple(version: str) -> tuple[int, int, int, int]:
 def _windows_version_resource_text(
     version: str,
     version_tuple: tuple[int, int, int, int],
+    artifact_name: str,
 ) -> str:
     """PyInstallerが読み込むWindows Version Resource定義を生成する。
 
     Args:
         version: 表示用のアプリケーションバージョン。
         version_tuple: 固定ファイル情報へ設定する4要素の数値バージョン。
+        artifact_name: 拡張子を除く実行ファイル名。
 
     Returns:
         UTF-8で保存するVersion Resource定義。
@@ -401,7 +453,7 @@ def _windows_version_resource_text(
           StringStruct('FileDescription', 'Markup Diff Review'),
           StringStruct('FileVersion', {version!r}),
           StringStruct('InternalName', {EXE_NAME!r}),
-          StringStruct('OriginalFilename', {f"{EXE_NAME}-windows-x64.exe"!r}),
+          StringStruct('OriginalFilename', {f"{artifact_name}.exe"!r}),
           StringStruct('ProductName', 'Markup Diff Review'),
           StringStruct('ProductVersion', {version!r})
         ]
@@ -419,7 +471,9 @@ def main() -> None:
     Args:
         なし。
     """
-    run_pyinstaller(Path.cwd())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vscode-bridge", action="store_true")
+    run_pyinstaller(Path.cwd(), vscode_bridge=parser.parse_args().vscode_bridge)
 
 
 def _add_data_separator() -> str:

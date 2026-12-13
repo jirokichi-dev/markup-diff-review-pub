@@ -344,6 +344,7 @@
             class="content-heading content-kind-heading content-heading-level-{{ block.heading_level }}"
             role="heading"
             aria-level="{{ block.heading_level }}"
+            {% if not export_mode %}data-japanese-inline-text{% endif %}
           >{{ render_inline_text(block) }}</div>
         {% elif block.kind == "list_item" and block.list_depth %}
           <div
@@ -351,10 +352,10 @@
             data-list-path="{{ block.list_path | join('.') }}"
           >
             <span class="content-list-marker" aria-hidden="true">{{ (block.list_path | last) ~ "." if block.list_kind == "ordered" else "•" }}</span>
-            <span class="content-list-text">{{ render_inline_text(block) }}</span>
+            <span class="content-list-text"{% if not export_mode %} data-japanese-inline-text{% endif %}>{{ render_inline_text(block) }}</span>
           </div>
         {% else %}
-          <pre class="content-text content-kind-{{ block.kind }}">{{ render_inline_text(block) }}</pre>
+          <pre class="content-text content-kind-{{ block.kind }}"{% if not export_mode and block.kind in ('heading', 'paragraph', 'list_item') %} data-japanese-inline-text{% endif %}>{{ render_inline_text(block) }}</pre>
         {% endif %}
       {% endif %}
     {% endif %}
@@ -465,6 +466,7 @@
           <input type="hidden" name="user" value="{{ state.user }}">
           <input type="hidden" name="display_mode" value="{{ display_mode }}">
           <input type="hidden" name="review_info" value="{{ review_info }}">
+          <input type="hidden" name="japanese_inline" value="{{ 'beta' if state.japanese_inline_beta else '' }}">
           <input type="hidden" name="heading_anchor_detection" value="{{ detail.settings_override.heading_anchor_id }}">
           <input type="hidden" name="link_attribute_detection" value="{{ detail.settings_override.link_attributes }}">
           <input type="hidden" name="heading_number_detection" value="{{ detail.settings_override.heading_numbers }}">
@@ -523,7 +525,7 @@
       </span>
     </span>
   {% endif %}
-  <a class="back-link" href="/?{{ query }}">ページ一覧</a>
+  <a class="back-link" href="/?{{ query }}" data-japanese-inline-list-link>ページ一覧</a>
   {% endif %}
 </div>
 {% endblock %}
@@ -553,6 +555,7 @@
     <input type="hidden" name="user" value="{{ state.user }}">
     <input type="hidden" name="display_mode" value="{{ display_mode }}">
     <input type="hidden" name="review_info" value="{{ review_info }}">
+    <input type="hidden" name="japanese_inline" value="{{ 'beta' if state.japanese_inline_beta else '' }}">
     <input type="hidden" name="status_filter_applied" value="{{ '1' if status_filter.applied else '' }}">
     {% for selected_status in status_filter.statuses %}<input type="hidden" name="status" value="{{ selected_status }}">{% endfor %}
     {{ detection_settings.render(detail.effective_review_settings, detail.global_review_settings, detail.settings_override, settings_reset_url) }}
@@ -569,6 +572,12 @@
     <a class="diff-display-mode-option" href="{{ side_by_side_url }}" data-preserve-diff-fragment {% if display_mode == "side-by-side" %}aria-current="page"{% endif %}>左右比較</a>
     <a class="diff-display-mode-option" href="{{ unified_url }}" data-preserve-diff-fragment {% if display_mode == "unified" %}aria-current="page"{% endif %}>統合表示</a>
   </nav>
+  {% if not export_mode and detail.summary.diff_count %}
+    <div class="diff-display-mode">
+      <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}" data-japanese-inline-toggle data-preserve-diff-fragment>日本語の差分強調（β） {{ 'ON' if state.japanese_inline_beta else 'OFF' }}</a>
+      <output role="status" data-japanese-inline-status></output>
+    </div>
+  {% endif %}
 
   <div class="diff-detail-layout">
     <nav
