@@ -6,7 +6,7 @@
     },
     ".github/workflows/macos-builds.yml": {
       "mode": 420,
-      "sha256": "13b904adc4de016f3f4c0bd5befc1688b61c9393a09b91a362c2965760db1e7f"
+      "sha256": "747cb498907ed3451aaa1a2f41ad8e6da79cb81d854e1f1d5a0d93eab54a065a"
     },
     ".github/workflows/pr-document-previews.yml": {
       "mode": 420,
@@ -18,7 +18,7 @@
     },
     ".github/workflows/windows-tests.yml": {
       "mode": 420,
-      "sha256": "4f5b72770f7521bf56c1a0f85a896499bc1b2a420f882c0b822b258118fec904"
+      "sha256": "6fbc8377b04529f071c98a49a8bb56baf366cb6c906f1f4de2c7adbbbf270038"
     },
     ".gitignore": {
       "mode": 420,
@@ -174,7 +174,7 @@
     },
     "docs/distribution/windows-x64.json": {
       "mode": 420,
-      "sha256": "681de5aad9bd43da6de025a6e083a5427a1bbf7566f77a44da954b00b2a94503"
+      "sha256": "5d9336fbea4df113a6daafeab341566bf773484b8e0f617fd892380d2ad5423f"
     },
     "docs/history.adoc": {
       "mode": 420,
