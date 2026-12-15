@@ -30,7 +30,7 @@
     },
     "README.adoc": {
       "mode": 420,
-      "sha256": "563da81bc1d14863bc3742e39d105dbb9fd8746e9461b40a498e0871171b1c72"
+      "sha256": "6699e9ad58bd7679ab06dc43514dd7d1abb99f415bc310a840f37721535c994b"
     },
     "antora/antora-playbook.yml": {
       "mode": 420,
@@ -179,6 +179,10 @@
     "docs/history.adoc": {
       "mode": 420,
       "sha256": "bdcf638588340aca8d28c57dd38d31b7eaaa52f334b482d4b851c068527a270f"
+    },
+    "docs/images/markup-diff-review-demo.gif": {
+      "mode": 420,
+      "sha256": "98b30c5c8728d12ac6d1f159a51d739cb15dcc4f6b8ac1c96f25656705af1d2f"
     },
     "docs/oss-inventory.adoc": {
       "mode": 420,
