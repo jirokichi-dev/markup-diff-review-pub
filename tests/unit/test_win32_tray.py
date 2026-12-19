@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from markup_diff_review import win32_tray as native
+from markup_diff_review.localization import use_language
 
 
 class FakeAPI:
@@ -103,10 +104,19 @@ def _tray(
     )
 
 
+@pytest.mark.parametrize(
+    ("locale", "menu_labels"),
+    (
+        ("ja", ["Web UIを開く", "ログを開く", None, "終了"]),
+        ("en", ["Open Web UI", "Open log", None, "Exit"]),
+    ),
+)
 @pytest.mark.scenario("ADR-SC-024")
 def test_adr_sc_024_native_menu_unicode_and_restart(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    locale: str,
+    menu_labels: list[str | None],
 ) -> None:
     """ADR-SC-024: Unicode、既定動作、menu cancel・座標とExplorer復元を確認する。"""
     icon = tmp_path / "日本語 空白 𠮷.ico"
@@ -126,15 +136,11 @@ def test_adr_sc_024_native_menu_unicode_and_restart(
         )
     )
     actions: list[str] = []
-    tray = _tray(monkeypatch, api, actions)
+    with use_language(locale):
+        tray = _tray(monkeypatch, api, actions)
     tray.run(setup=lambda: actions.append("setup"))
     assert actions == ["setup", "web", "web", "web", "log", "exit"]
-    assert [args[3] for name, args in api.calls if name == "AppendMenuW"] == [
-        "Web UIを開く",
-        "ログを開く",
-        None,
-        "終了",
-    ]
+    assert [args[3] for name, args in api.calls if name == "AppendMenuW"] == menu_labels
     assert all(args[1] == str(icon) for name, args in api.calls if name == "LoadImageW")
     create = next(args for name, args in api.calls if name == "CreateWindowExW")
     assert create[8] is None  # message-only windowを使わない。

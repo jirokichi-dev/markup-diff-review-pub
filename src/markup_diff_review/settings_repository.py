@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 from typing import Literal
 
+from markup_diff_review.localization import AUTOMATIC_LANGUAGE, LANGUAGE_NAMES
 from markup_diff_review.models import ReviewSettings
 from markup_diff_review.storage_paths import default_settings_path
 
@@ -46,6 +47,25 @@ CREATE TABLE IF NOT EXISTS application_settings (
 """
 
 
+def read_display_language(db_path: Path | None = None) -> str:
+    """db_pathの設定を読み取り、既存DBや未設定なら自動選択へ戻す。"""
+    path = (db_path or default_settings_path()).absolute()
+    if not path.is_file():
+        return AUTOMATIC_LANGUAGE
+    try:
+        with closing(
+            sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+        ) as connection:
+            row = connection.execute(
+                "SELECT language FROM display_language_preferences WHERE id = 1"
+            ).fetchone()
+    except sqlite3.Error:
+        return AUTOMATIC_LANGUAGE
+    return (
+        row[0] if row is not None and row[0] in LANGUAGE_NAMES else AUTOMATIC_LANGUAGE
+    )
+
+
 class ApplicationSettingsRepository:
     """固定名SQLiteの全体設定を、コメントの保存処理から分離する。"""
 
@@ -76,14 +96,29 @@ class ApplicationSettingsRepository:
             ).fetchone()
         return self._from_row(row)
 
-    def save(self, settings: ApplicationSettings) -> ApplicationSettings:
+    def save(
+        self, settings: ApplicationSettings, *, display_language: str | None = None
+    ) -> ApplicationSettings:
         """settingsを全体設定として保存し、以後の旧DB移行より優先する。
 
         Args:
             settings: 対象形式2項目と差分検出3項目の保存値。
+            display_language: 保存する表示言語。省略時は現在値を引き継ぐ。
         """
         with self._connect() as connection:
             self._write(connection, settings)
+            if display_language is not None:
+                connection.execute(
+                    """CREATE TABLE IF NOT EXISTS display_language_preferences (
+                      id INTEGER PRIMARY KEY CHECK (id = 1),
+                      language TEXT NOT NULL
+                    )"""
+                )
+                connection.execute(
+                    """INSERT INTO display_language_preferences (id, language) VALUES (1, ?)
+                    ON CONFLICT (id) DO UPDATE SET language = excluded.language""",
+                    (display_language,),
+                )
         return settings
 
     def get_original_compare_mode(self) -> OriginalCompareMode:

@@ -2,7 +2,25 @@
 :toc: left
 :sectnums:
 
-文書の変更前後を比較し、本文差分とレビューコメントをローカルWeb UIで確認するツールである。ソースリポジトリ名は``markup-diff-review-pub``、起動コマンドは``markup-diff-review``である。作者・著作権者は``jirokichi``であり、本体独自部分にMIT Licenseを適用する。許諾本文は``LICENSE``、第三者部品の通知は``src/markup_diff_review/licenses/``を参照する。
+link:README.en.adoc[English]
+
+手順書やドキュメントサイトの変更前後をブラウザで並べ、本文や表のどこが変わったかを確認できるツールである。生成済みHTMLとGit管理のAsciiDoc・Markdownを対象に、差分ごとにコメントを残せる。文書の比較とコメントの保存はローカルPCで行い、レビュー結果は閲覧専用ZIPで共有できる。
+
+image::docs/images/markup-diff-review-demo.gif[変更前後の比較・差分へのコメント・閲覧専用ZIPの共有を示す操作デモ]
+
+<<try-sample,デモと同じサンプルで試す>>
+
+[[try-sample]]
+== 同梱サンプルで試す
+
+https://github.com/jirokichi-dev/markup-diff-review-pub/releases[GitHub Releases]からSource code (zip)を取得して展開する。Python 3.12以上とuvを用意し、``pyproject.toml``のあるフォルダーで実行する。
+
+[source,bash]
+----
+uv run --locked --no-dev markup-diff-review sample/example01/old-site sample/example01/new-site
+----
+
+ブラウザでページ一覧の``example/1.0/setup.html``を開き、「元画面比較」で手順2の変更を確認する。ブラウザが自動で開かない場合は``http://localhost:8765``へアクセスする。差分詳細に戻ると変更箇所にコメントを残せる。
 
 == 状態と問い合わせ
 
@@ -19,9 +37,17 @@ uv run --locked --no-dev markup-diff-review
 
 ブラウザで``http://localhost:8765``を開く。文書・コメントDB・利用者のローカルパスを外部サービスへ送信せず、同一端末・同一OSユーザーにつき1つだけ起動する。起動した端末でCtrl+Cを押すと停止する。
 
+== 表示言語 / Display language
+
+「設定」で「ブラウザの言語に従う」「日本語」「English」を選べる。設定を保存すると次の画面から反映される。閲覧専用ZIPは出力時の表示言語を保持する。
+
+Start Markup Diff Review, open *Settings*, select *English* under *Display language*, and select *Save settings*. Use *Compare* to start a comparison, or *Export read-only ZIP* to share a result.
+
 == 比較とレビュー
 
-ページ一覧の「日本語の差分強調（β）」は、既存のNode.jsで日本語の語境界を求める。標準が初期表示で、語句単位を選ぶとその比較の差分詳細と元画面比較に適用する。差分詳細でも切り替えられる。
+ページ一覧の「日本語の差分強調（β）」は、既存のNode.jsで日本語の語境界を求める。標準が初期表示で、語句単位を選ぶとその比較の差分詳細と元画面比較に適用する。差分詳細でも切り替えられる。語分割の上限に達した長文では、一致する先頭と末尾を除いて変更範囲を強調する。
+
+差分詳細と元画面比較の「ファイルを切り替え」で、同じ比較結果の別ファイルを検索して開く。元画面比較の集中モードや狭い画面では「その他」から開く。閲覧専用ZIPでも同梱ファイルを切り替えられる。
 
 * 生成済みサイト: 変更前・変更後のHTML出力フォルダーを指定する。
 * Git管理の文書: ``.adoc``、``.md``、``.markdown``の未コミット変更をHEADと比較する。
@@ -67,7 +93,9 @@ PR作成・更新後、Actionsの実行サマリーに比較したbase/head SHA�
 [[bundled-content]]
 == ライセンスと通知
 
-ソースには、本体のMIT許諾本文と第三者ソフトウェアの通知を含める。Pythonと依存パッケージは利用者の端末で各配布元から取得する。画面右上の「OSSライセンス」から、ローカルに含めた名称・版・原文通知を確認できる。
+作者・著作権者は``jirokichi``であり、本体独自部分にMIT Licenseを適用する。許諾本文は``LICENSE``、第三者部品の通知は``src/markup_diff_review/licenses/``を参照する。
+
+Pythonと依存パッケージは利用者の端末で各配布元から取得する。画面右上の「OSSライセンス」から、ローカルに含めた名称・版・原文通知を確認できる。
 
 ソースの取得方法とライセンスは link:docs/distribution/recipient-guide.md[配布案内] と link:docs/distribution/recipient-terms.md[利用条件] を参照する。WindowsでEXEを自分で作る場合の詳細は link:docs/distribution/rebuild-windows.md[Windows再ビルド手順] を参照する。
 

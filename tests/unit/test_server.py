@@ -48,6 +48,74 @@ from markup_diff_review.server import create_app
 ASGI_REQUEST_TIMEOUT_SECONDS = 15
 
 
+@pytest.mark.scenario("ADR-SC-056")
+def test_adr_sc_056_file_switch_uses_completed_job_summaries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-SC-056: 両画面が比較済み候補を再利用し、状態と比較条件を照合する。"""
+    old_site, new_site = _write_review_sites(tmp_path)
+    app = create_app(initial_settings_path=tmp_path / "settings.sqlite3")
+    build_summaries = server_module.build_page_summaries
+
+    def prepare_with_failed_page(
+        *args: Any, **kwargs: Any
+    ) -> tuple[server_module.PageSummary, ...]:
+        """argsとkwargsの比較結果へ判定不能なページを追加する。"""
+        return (
+            *build_summaries(*args, **kwargs),
+            server_module.PageSummary("example/failed.html", "conversion_failed", 0, 0),
+        )
+
+    monkeypatch.setattr(server_module, "build_page_summaries", prepare_with_failed_page)
+    result = _asgi_request(
+        app,
+        "GET",
+        "/",
+        query_string=urlencode(
+            {
+                "old_site": str(old_site),
+                "new_site": str(new_site),
+                "db_path": str(tmp_path / "review.sqlite3"),
+                "status_filter_applied": "1",
+                "status": ["added", "modified", "unchanged", "conversion_failed"],
+            },
+            doseq=True,
+        ),
+    )
+    assert result.status_code == 200
+    document = BeautifulSoup(result.text, "html.parser")
+    detail_link = next(
+        link for link in document.select("a") if link.get_text() == "example/index.html"
+    )
+    query = urlparse(str(detail_link["href"])).query
+    assert "comparison_job=" in query
+
+    def disallow_full_comparison(*_args: Any, **_kwargs: Any) -> None:
+        """保持済みの結果で全ページの再計算が発生したら失敗させる。"""
+        pytest.fail("保持済みページ要約を再計算した")
+
+    monkeypatch.setattr(server_module, "build_page_summaries", disallow_full_comparison)
+    for route in ("/page", "/page/original-compare"):
+        response = _asgi_request(app, "GET", route, query_string=query)
+        assert response.status_code == 200
+        options = BeautifulSoup(response.text, "html.parser").select_one(
+            "[data-file-switch-entries]"
+        )
+        assert options is not None
+        assert json.loads(options.get_text()) == [
+            ["example/added.html", "added", 1],
+            ["example/unchanged.html", "unchanged", 0],
+        ]
+
+    unrelated = parse_qs(query)
+    unrelated["db_path"] = [str(tmp_path / "different.sqlite3")]
+    response = _asgi_request(
+        app, "GET", "/page", query_string=urlencode(unrelated, doseq=True)
+    )
+    assert response.status_code == 200
+    assert "data-file-switch-entries" not in response.text
+
+
 @pytest.mark.scenario("ADR-SC-055")
 def test_adr_sc_055_japanese_inline_batch_and_fallback(
     monkeypatch: pytest.MonkeyPatch,
@@ -101,9 +169,123 @@ def test_adr_sc_055_japanese_inline_batch_and_fallback(
 
     monkeypatch.setattr(japanese_inline_diff, "_split_words", unavailable)
     fallback = japanese_inline_diff.build_word_diffs((replace, long_region))
-    assert fallback == {replace: None}
+    assert fallback == {replace: None, long_region: (("replace", *long_region),)}
     assert server_module._text_diff_segments(*replace, "new", fallback) == (
         server_module._text_diff_segments(*replace, "new")
+    )
+
+
+@pytest.mark.scenario("ADR-SC-055")
+@pytest.mark.parametrize(
+    ("length", "prefix_length", "old_word", "new_word", "deleted", "added"),
+    (
+        (513, 0, "利用者", "使用者", "利", "使"),
+        (1026, 512, "利用者", "使用者", "利", "使"),
+        (1026, 512, "公開情報", "非公開情報", "", "非"),
+        (1026, 512, "非公開情報", "公開情報", "非", ""),
+    ),
+)
+def test_adr_sc_055_highlights_only_changed_characters_in_long_regions(
+    length: int,
+    prefix_length: int,
+    old_word: str,
+    new_word: str,
+    deleted: str,
+    added: str,
+) -> None:
+    """ADR-SC-055: 指定した長さ・位置での置換、挿入、削除と本文復元を確かめる。"""
+    prefix = "前" * prefix_length
+    suffix = "後" * (length - prefix_length - len(old_word))
+    old_text = prefix + old_word + suffix
+    new_text = prefix + new_word + suffix
+    diffs = japanese_inline_diff.build_word_diffs(((old_text, new_text),))
+
+    old_segments = server_module._text_diff_segments(old_text, new_text, "old", diffs)
+    new_segments = server_module._text_diff_segments(old_text, new_text, "new", diffs)
+    assert [part.text for part in old_segments if part.status == "deleted"] == (
+        [deleted] if deleted else []
+    )
+    assert [part.text for part in new_segments if part.status == "added"] == (
+        [added] if added else []
+    )
+    # 強調がない側は空の表示セグメントを返し、テンプレートが元の本文を表示する。
+    assert "".join(part.text for part in old_segments) == (old_text if deleted else "")
+    assert "".join(part.text for part in new_segments) == (new_text if added else "")
+    operations = diffs[old_text, new_text]
+    assert operations is not None
+    assert "".join(before for _, before, _ in operations) == old_text
+    assert "".join(after for _, _, after in operations) == new_text
+
+
+@pytest.mark.scenario("ADR-SC-055")
+def test_adr_sc_055_applies_separate_page_budgets_to_words_and_characters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR-SC-055: 注入した小さい上限でページ予算と共通部分の扱いを確かめる。"""
+    monkeypatch.setattr(japanese_inline_diff, "_REGION_LIMIT", 4)
+    monkeypatch.setattr(japanese_inline_diff, "_PAGE_LIMIT", 12)
+    monkeypatch.setattr(
+        japanese_inline_diff, "resolve_node_executable", lambda: Path("node")
+    )
+    selected = (("利用者", "使用者"), ("登録日", "更新日"))
+
+    def split(_node: Path, texts: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
+        """語分割に渡した本文を確認し、入力をそれぞれ一語として返す。"""
+        assert texts == selected[0] + selected[1]
+        return tuple((text,) for text in texts)
+
+    monkeypatch.setattr(japanese_inline_diff, "_split_words", split)
+    word_page_overflow = ("旧中値", "新中段")
+    character_region_overflow = ("先甲共通部乙末", "先丙共通部丁末")
+    character_page_overflow = ("先甲共通乙末", "先丙共通丁末")
+    fits_remaining_budget = ("先甲中乙末", "先丙中丁末")
+    after_exhaustion = ("先甲中乙後", "先戊中己後")
+    insert_after_exhaustion = ("先先先要点末", "先先先新要点末")
+    diffs = japanese_inline_diff.build_word_diffs(
+        (
+            *selected,
+            word_page_overflow,
+            word_page_overflow,
+            character_region_overflow,
+            character_page_overflow,
+            fits_remaining_budget,
+            after_exhaustion,
+            insert_after_exhaustion,
+        )
+    )
+
+    assert diffs[selected[0]] == (("replace", *selected[0]),)
+    assert diffs[word_page_overflow] == (
+        ("replace", "旧", "新"),
+        ("equal", "中", "中"),
+        ("replace", "値", "段"),
+    )
+    assert diffs[character_region_overflow] == (
+        ("equal", "先", "先"),
+        ("replace", "甲共通部乙", "丙共通部丁"),
+        ("equal", "末", "末"),
+    )
+    assert diffs[character_page_overflow] == (
+        ("equal", "先", "先"),
+        ("replace", "甲共通乙", "丙共通丁"),
+        ("equal", "末", "末"),
+    )
+    assert diffs[fits_remaining_budget] == (
+        ("equal", "先", "先"),
+        ("replace", "甲", "丙"),
+        ("equal", "中", "中"),
+        ("replace", "乙", "丁"),
+        ("equal", "末", "末"),
+    )
+    assert diffs[after_exhaustion] == (
+        ("equal", "先", "先"),
+        ("replace", "甲中乙", "戊中己"),
+        ("equal", "後", "後"),
+    )
+    assert diffs[insert_after_exhaustion] == (
+        ("equal", "先先先", "先先先"),
+        ("insert", "", "新"),
+        ("equal", "要点末", "要点末"),
     )
 
 
@@ -5086,7 +5268,8 @@ def test_adr_sc_026_versions_static_assets_and_seeds_request_id() -> None:
     versions = server_module.TEMPLATES.env.globals["static_asset_versions"]
     request_id_input = document.find("input", attrs={"name": "request_id"})
     stylesheet = document.find("link", attrs={"rel": "stylesheet"})
-    script = document.find("script", attrs={"src": True})
+    script = document.select_one('script[src*="/app.js?"]')
+    i18n_script = document.select_one('script[src*="/i18n.js?"]')
 
     assert response.status_code == 200
     assert request_id_input is not None
@@ -5100,6 +5283,11 @@ def test_adr_sc_026_versions_static_assets_and_seeds_request_id() -> None:
         == f"http://testserver/static/app.css?v={versions['app.css']}"
     )
     assert script is not None
+    assert i18n_script is not None
+    assert (
+        i18n_script.get("src")
+        == f"http://testserver/static/i18n.js?v={versions['i18n.js']}"
+    )
     assert (
         script.get("src") == f"http://testserver/static/app.js?v={versions['app.js']}"
     )
@@ -6989,8 +7177,8 @@ def test_adr_sc_044_exports_diff_block_comment_counts(tmp_path: Path) -> None:
     assert matching_counts == {"2"}
     assert "target.dataset.diffCommentCount" in package_javascript
     assert "`${position} ${label}（${count}）`" in package_javascript
-    assert "コメント${count}件へ移動" in package_javascript
-    assert "コメント${commentCount(target)}件を選択" in package_javascript
+    assert "コメント%(value5)s件へ移動" in package_javascript
+    assert "コメント%(comments)s件を選択" in package_javascript
     original_document = BeautifulSoup(original_html, "html.parser")
     assert original_document.select_one("[data-diff-navigation]") is None
     assert original_document.select_one(
@@ -7050,9 +7238,11 @@ def test_adr_sc_036_exports_in_worker_threads_with_one_site_scan(
     assert threadpool_functions == ["export_review_package_to_path"]
 
 
+@pytest.mark.parametrize("display_language", ("ja", "en"))
 @pytest.mark.scenario("ADR-SC-036")
 def test_adr_sc_036_copies_safe_images_and_excludes_private_paths(
     tmp_path: Path,
+    display_language: str,
 ) -> None:
     """ADR-SC-036: 安全な画像と閲覧専用コメントだけを相対参照で出力する。"""
     old_site = tmp_path / "private-old-site"
@@ -7083,7 +7273,10 @@ def test_adr_sc_036_copies_safe_images_and_excludes_private_paths(
         encoding="utf-8",
     )
     db_path = tmp_path / "private-review.sqlite3"
-    app = create_app()
+    settings_path = tmp_path / "settings.sqlite3"
+    settings = server_module.ApplicationSettingsRepository(settings_path)
+    settings.save(settings.get(), display_language=display_language)
+    app = create_app(initial_settings_path=settings_path)
     detail_response = _asgi_request(
         app,
         "GET",
@@ -7143,6 +7336,7 @@ def test_adr_sc_036_copies_safe_images_and_excludes_private_paths(
         detail_paths = page_record["detail_pages"]
         side_html = archive.read(detail_paths["side_by_side"]).decode("utf-8")
         unified_html = archive.read(detail_paths["unified"]).decode("utf-8")
+        assert f'<html lang="{display_language}">' in side_html
         assert "diff-view-side-by-side" in side_html
         assert "diff-view-unified" in unified_html
         assert "../assets/images/" in side_html

@@ -11,6 +11,7 @@
     <input type="hidden" name="new_site" value="{{ state.new_site }}">
   {% endif %}
   <input type="hidden" name="db_path" value="{{ state.db_path }}">
+  {% if state.comparison_job %}<input type="hidden" name="comparison_job" value="{{ state.comparison_job }}">{% endif %}
   <input type="hidden" name="user" value="{{ state.user }}">
   <input type="hidden" name="display_mode" value="{{ display_mode }}">
   <input type="hidden" name="review_info" value="{{ review_info }}">
@@ -30,7 +31,7 @@
   <span
     class="comment-status comment-status-{{ comment.status }}"
     data-comment-status="{{ comment.status }}"
-  >{{ '解決済み（resolved）' if comment.status == 'resolved' else '未解決（open）' }}</span>
+  >{{ _('解決済み（resolved）') if comment.status == 'resolved' else _('未解決（open）') }}</span>
 {%- endmacro %}
 
 {% macro render_comment_management(comment, state, detail, status_filter, display_mode, review_info, diff_block_id, return_fragment='', return_view='') -%}
@@ -48,9 +49,9 @@
         type="submit"
         class="secondary comment-action comment-status-action"
         data-comment-status-action
-      >{{ '未解決へ戻す' if comment.status == 'resolved' else '解決済みにする' }}</button>
+      >{{ _('未解決へ戻す') if comment.status == 'resolved' else _('解決済みにする') }}</button>
     </form>
-    <button type="button" class="secondary comment-action" data-comment-edit>編集</button>
+    <button type="button" class="secondary comment-action" data-comment-edit>{{ _("編集") }}</button>
     <form
       class="comment-delete-form"
       method="post"
@@ -59,7 +60,7 @@
       data-comment-delete-form
     >
       {{ comment_context_fields(state, detail, status_filter, display_mode, review_info, diff_block_id, return_fragment, return_view) }}
-      <button type="submit" class="secondary comment-action comment-delete">削除</button>
+      <button type="submit" class="secondary comment-action comment-delete">{{ _("削除") }}</button>
     </form>
   </div>
   <form
@@ -71,11 +72,11 @@
     hidden
   >
     {{ comment_context_fields(state, detail, status_filter, display_mode, review_info, diff_block_id, return_fragment, return_view) }}
-    <label for="comment-edit-body-{{ comment.id }}">コメント本文</label>
+    <label for="comment-edit-body-{{ comment.id }}">{{ _("コメント本文") }}</label>
     <textarea id="comment-edit-body-{{ comment.id }}" name="body" rows="3" required>{{ comment.body }}</textarea>
     <div class="comment-edit-actions">
-      <button type="submit">保存</button>
-      <button type="button" class="secondary" data-comment-edit-cancel>キャンセル</button>
+      <button type="submit">{{ _("保存") }}</button>
+      <button type="button" class="secondary" data-comment-edit-cancel>{{ _("キャンセル") }}</button>
     </div>
   </form>
 {%- endmacro %}

@@ -56,6 +56,20 @@ a:hover {
   word-break: break-word;
 }
 
+.app-page-heading:has(.file-switch-button) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.file-switch-button {
+  width: auto;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* 主操作の外側に、読み上げとキーボード操作ができるOSS入口を置く。 */
 .app-header-controls {
   display: flex;
@@ -253,6 +267,8 @@ a:hover {
 .comparison-summary div {
   display: flex;
   gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .comparison-summary dt {
@@ -261,6 +277,8 @@ a:hover {
 
 .comparison-summary dd {
   margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .input-help {
@@ -843,6 +861,12 @@ button:disabled {
   background: #eef6ff;
   color: var(--text);
   font-weight: 600;
+}
+
+/* 列に必要な幅を保ち、狭幅では一覧領域内でスクロールする。 */
+.page-list-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
 }
 
 .page-table {
@@ -2465,8 +2489,19 @@ table.content-table.grid-all td {
     display: none;
   }
 
-  .original-compare[data-original-mode="focus"] .original-toolbar-primary {
+  .original-highlight-toolbar,
+  .original-toolbar-primary {
     flex-wrap: wrap;
+  }
+
+  .original-highlight-toolbar button,
+  .original-top-actions a {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .original-compare[data-original-mode="focus"] .original-toolbar-primary {
     justify-content: center;
   }
 }
@@ -2553,6 +2588,75 @@ table.content-table.grid-all td {
 .original-location-dialog code {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.original-file-switch {
+  min-block-size: var(--original-control-size);
+  padding: 3px 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .original-file-switch {
+    display: none;
+  }
+}
+
+.file-switch-current {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.file-switch-dialog input {
+  display: block;
+  margin-block: 4px 8px;
+}
+
+.file-switch-count {
+  display: block;
+  color: var(--muted);
+}
+
+.file-switch-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-switch-list a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.file-switch-list code {
+  font-size: 0.9em;
+}
+
+.file-switch-list a > :last-child {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.file-switch-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.file-switch-confirm-actions button {
+  width: auto;
+}
+
+@media (pointer: coarse) {
+  .file-switch-button,
+  .file-switch-list a {
+    min-block-size: 44px;
+  }
 }
 
 .original-highlight-legend {
@@ -2993,6 +3097,9 @@ table.content-table.grid-all td {
 .settings-card > p { margin:7px 0 18px; font-size:13px; color:var(--muted); line-height:1.7; }
 .settings-option { display:flex; justify-content:space-between; gap:24px;
   align-items:center; padding:14px 0; border-top:1px solid var(--line); }
+/* 表示言語によって操作ラベルが伸びても、説明と選択欄が重ならない。 */
+.language-settings .settings-option { flex-wrap:wrap; }
+.language-settings select { min-inline-size:0; max-inline-size:100%; }
 .settings-option label { display:block; font-weight:600; }
 .settings-option p { margin:5px 0 0; color:var(--muted); font-size:13px; line-height:1.6; }
 .switch-label { display:flex !important; align-items:center; gap:9px; flex-shrink:0; }
@@ -3010,7 +3117,7 @@ table.content-table.grid-all td {
   gap:20px; margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
 .settings-footer p { margin:0; color:var(--muted); font-size:13px; line-height:1.7; }
 .settings-footer button { width:auto; background:var(--accent); border-color:var(--accent);
-  white-space:nowrap; min-height:44px; }
+  white-space:normal; overflow-wrap:anywhere; min-height:44px; }
 .settings-saved { padding:12px 16px; margin:0 0 18px; color:#116329; border:1px solid #a7d5b5;
   border-radius:6px; background:#effaf1; }
 .formats-off-notice { margin:16px 0 0; padding:12px 16px; background:#eef3f8;

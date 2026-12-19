@@ -112,6 +112,14 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |公式情報
 |選定理由（既存設計の記録）
 
+|babel
+|2.19.0
+|開発group: dev
+|``babel>=2.17,<3``
+|翻訳文言の抽出・カタログ生成
+|https://babel.pocoo.org/[公式情報]
+|Python、Jinja、JavaScriptから翻訳対象を抽出し、gettextカタログを生成する。
+
 |beautifulsoup4
 |4.15.0
 |アプリ

@@ -22,7 +22,7 @@ EXE_NAME = "markup-diff-review"
 ENTRYPOINT = Path("src") / PACKAGE_NAME / "cli.py"
 VSCODE_ENTRYPOINT = Path("extensions/vscode/bridge.py")
 # 通知原文をexe・MSIXから同じローカル画面で参照できるよう同梱する。
-DATA_DIRS = ("templates", "static", "runtime/asciidoctor", "licenses")
+DATA_DIRS = ("templates", "static", "runtime/asciidoctor", "licenses", "locales")
 NODE_RUNTIME_DIR = Path("src") / PACKAGE_NAME / "runtime" / "node"
 WINDOWS_VERSION_FILE_NAME = "markup-diff-review-version.txt"
 NODE_VERSION = "24.22.1"

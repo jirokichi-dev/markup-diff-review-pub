@@ -15,6 +15,7 @@ import threading
 from types import SimpleNamespace
 from typing import Any
 
+from markup_diff_review.localization import N_, translate
 from markup_diff_review.logging_config import get_logger
 
 LOGGER = get_logger(__name__)
@@ -31,7 +32,8 @@ NIM_ADD = 0
 NIM_DELETE = 2
 NIM_SETFOCUS = 3
 NIM_SETVERSION = 4
-MENU_ITEMS = ((1, "Web UIを開く"), (2, "ログを開く"), (3, "終了"))
+
+MENU_ITEMS = ((1, N_("Web UIを開く")), (2, N_("ログを開く")), (3, N_("終了")))
 
 # WindowsはLLP64である。Unix上のc_longをWindowsのLONG/DWORDとして使わない。
 UINT = ctypes.c_uint32
@@ -253,6 +255,9 @@ class Win32Tray:
         """
         self._api = _load_win32_api()
         self._title = title
+        self._menu_items = tuple(
+            (command, translate(text)) for command, text in MENU_ITEMS
+        )
         self._actions = {1: open_web_ui, 2: open_log, 3: request_exit}
         self._class_name = f"MarkupDiffReviewTray-{os.getpid()}-{id(self)}"
         self._hwnd: int | None = None
@@ -354,7 +359,7 @@ class Win32Tray:
         self._menu = api.CreatePopupMenu()
         if not self._menu:
             raise _api_error("CreatePopupMenu")
-        for command, text in MENU_ITEMS:
+        for command, text in self._menu_items:
             if command == 3 and not api.AppendMenuW(self._menu, 0x0800, 0, None):
                 raise _api_error("AppendMenuW separator")
             if not api.AppendMenuW(self._menu, 0, command, text):

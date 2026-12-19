@@ -1035,6 +1035,12 @@
         "source": "https://pypi.org/pypi/beautifulsoup4/4.15.0/json"
       }
     },
+    "babel": {
+      "2.19.0": {
+        "official_url": "https://babel.pocoo.org/",
+        "source": "https://pypi.org/pypi/babel/2.19.0/json"
+      }
+    },
     "black": {
       "26.5.1": {
         "official_url": "https://black.readthedocs.io/",
@@ -1356,6 +1362,7 @@
   },
   "selection_reasons": {
     "beautifulsoup4": "Antora HTMLから本文を抽出しやすい。",
+    "babel": "Python、Jinja、JavaScriptから翻訳対象を抽出し、gettextカタログを生成する。",
     "black": "過去の選定経緯は未記録。2026-10-12の利用根拠: 両OSのlintで共通のコード整形を検査する。",
     "fastapi": "ローカルWeb UIとAPIを簡単に作れる。",
     "jinja2": "FastAPIと統合しやすく、自動エスケープ付きでサーバーサイドHTMLを安全に生成できる。",

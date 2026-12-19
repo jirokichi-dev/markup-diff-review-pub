@@ -25,7 +25,7 @@ function updateComparisonMode() {
     }
   }
   if (compareMessage instanceof HTMLElement) {
-    compareMessage.dataset.processingMessage = "比較ジョブを開始しています。";
+    compareMessage.dataset.processingMessage = _("比較ジョブを開始しています。");
   }
 }
 
@@ -53,8 +53,8 @@ function showCompareMessage(message) {
 function setCompareProcessing(isProcessing) {
   const processingMessage =
     compareMessage instanceof HTMLElement
-      ? compareMessage.dataset.processingMessage || "比較を実行しています。"
-      : "比較を実行しています。";
+      ? compareMessage.dataset.processingMessage || _("比較を実行しています。")
+      : _("比較を実行しています。");
 
   if (compareForm instanceof HTMLFormElement) {
     compareForm.dataset.processing = isProcessing ? "true" : "false";
@@ -63,8 +63,8 @@ function setCompareProcessing(isProcessing) {
   if (compareButton instanceof HTMLButtonElement) {
     compareButton.disabled = isProcessing;
     compareButton.textContent = isProcessing
-      ? compareButton.dataset.processingLabel || "比較中"
-      : compareButton.dataset.defaultLabel || "比較";
+      ? compareButton.dataset.processingLabel || _("比較中")
+      : compareButton.dataset.defaultLabel || _("比較");
   }
   showCompareMessage(isProcessing ? processingMessage : "");
 }
@@ -165,12 +165,12 @@ if (compareForm instanceof HTMLFormElement) {
       const result = await response.json();
       if (!response.ok) {
         clearPendingComparisonRequest();
-        failureMessage = result.error || "比較ジョブを開始できませんでした。";
+        failureMessage = result.error || _("比較ジョブを開始できませんでした。");
         return;
       }
       if (typeof result.progress_url !== "string") {
         clearPendingComparisonRequest();
-        failureMessage = "比較進捗画面を開けませんでした。";
+        failureMessage = _("比較進捗画面を開けませんでした。");
         return;
       }
       clearPendingComparisonRequest();
@@ -178,7 +178,7 @@ if (compareForm instanceof HTMLFormElement) {
       window.location.assign(result.progress_url);
     } catch {
       failureMessage =
-        "比較ジョブの開始を確認できませんでした。同じ条件で再度「比較」を実行してください。";
+        _("比較ジョブの開始を確認できませんでした。同じ条件で再度「比較」を実行してください。");
     } finally {
       if (!navigating) {
         compareSubmitting = false;
@@ -252,36 +252,36 @@ if (progressPanel instanceof HTMLElement) {
     const summary = document.createElement("p");
     summary.className = "progress-failure-summary";
     summary.textContent =
-      failure.summary || "比較中に予期しないエラーが発生しました。";
+      failure.summary || _("比較中に予期しないエラーが発生しました。");
 
     const details = document.createElement("dl");
     details.className = "progress-failure-details";
     appendFailureDetail(
       details,
-      "失敗工程",
-      failure.step_name || job.step_name || "比較処理",
+      _("失敗工程"),
+      failure.step_name || job.step_name || _("比較処理"),
     );
-    appendFailureDetail(details, "対象ページ", failure.target_page || "特定前");
+    appendFailureDetail(details, _("対象ページ"), failure.target_page || _("特定前"));
     appendFailureDetail(
       details,
-      "比較側",
-      failure.comparison_side_label || "特定できない",
+      _("比較側"),
+      failure.comparison_side_label || _("特定できない"),
     );
-    appendFailureDetail(details, "処理", failure.operation || "比較処理");
+    appendFailureDetail(details, _("処理"), failure.operation || _("比較処理"));
     appendFailureDetail(
       details,
-      "原因",
-      failure.cause || "比較処理を完了できませんでした。",
-    );
-    appendFailureDetail(
-      details,
-      "推奨操作",
-      failure.action || "エラーIDでログを確認してから再実行してください。",
+      _("原因"),
+      failure.cause || _("比較処理を完了できませんでした。"),
     );
     appendFailureDetail(
       details,
-      "エラーID",
-      failure.error_id || "発行されていません",
+      _("推奨操作"),
+      failure.action || _("エラーIDでログを確認してから再実行してください。"),
+    );
+    appendFailureDetail(
+      details,
+      _("エラーID"),
+      failure.error_id || _("発行されていません"),
     );
     progressMessage.replaceChildren(summary, details);
     progressMessage.hidden = false;
@@ -294,7 +294,7 @@ if (progressPanel instanceof HTMLElement) {
     const additional = progressIsActive(currentProgress)
       ? (performance.now() - elapsedObservedAt) / 1000
       : 0;
-    progressElapsed.textContent = `${Math.max(0, Math.floor(elapsedBase + additional))}秒`;
+    progressElapsed.textContent = _("%(seconds)s秒", { seconds: Math.max(0, Math.floor(elapsedBase + additional)) });
   }
 
   function updateProgressSteps(job) {
@@ -306,13 +306,11 @@ if (progressPanel instanceof HTMLElement) {
       const number = index + 1;
       const item = document.createElement("li");
       const label = document.createElement("span");
-      const state =
-        number < job.step_number
-          ? "完了"
-          : number === job.step_number
-            ? "実行中"
-            : "未開始";
-      item.className = `progress-step progress-step-${state === "完了" ? "complete" : state === "実行中" ? "current" : "pending"}`;
+      const state = number < job.step_number
+        ? "complete"
+        : number === job.step_number ? "current" : "pending";
+      const stepStateLabel = { complete: _("完了"), current: _("実行中"), pending: _("未開始") }[state];
+      item.className = "progress-step progress-step-" + state;
       if (number === job.step_number) {
         item.setAttribute("aria-current", "step");
       }
@@ -320,7 +318,7 @@ if (progressPanel instanceof HTMLElement) {
       item.append(label);
       const stateLabel = document.createElement("span");
       stateLabel.className = "progress-step-state";
-      stateLabel.textContent = state;
+      stateLabel.textContent = stepStateLabel;
       item.append(stateLabel);
       fragment.append(item);
     }
@@ -341,7 +339,7 @@ if (progressPanel instanceof HTMLElement) {
     if (job.status === "failed") {
       showProgressFailure(job);
     } else if (job.status === "cancelled") {
-      showProgressMessage(job.error || "比較を中止しました。");
+      showProgressMessage(job.error || _("比較を中止しました。"));
     }
   }
 
@@ -353,17 +351,17 @@ if (progressPanel instanceof HTMLElement) {
     const active = progressIsActive(job);
     progressPanel.setAttribute("aria-busy", active ? "true" : "false");
     if (progressMode instanceof HTMLElement) {
-      progressMode.textContent = job.comparison_mode_label || "比較ジョブ";
+      progressMode.textContent = job.comparison_mode_label || _("比較ジョブ");
     }
     const title =
-      job.status === "queued" ? "開始を待っています" : job.step_name || "比較処理";
+      job.status === "queued" ? _("開始を待っています") : job.step_name || _("比較処理");
     if (progressTitle instanceof HTMLElement) {
       progressTitle.textContent = title;
     }
     if (progressPosition instanceof HTMLElement) {
       progressPosition.textContent = job.step_number
-        ? `${job.total_steps}工程中${job.step_number}工程目`
-        : "開始待ち";
+        ? _("%(total)s工程中%(position)s工程目", { total: job.total_steps, position: job.step_number })
+        : _("開始待ち");
     }
     updateProgressSteps(job);
 
@@ -379,14 +377,14 @@ if (progressPanel instanceof HTMLElement) {
       const total = job.total_units;
       if (progressUnitCount instanceof HTMLElement) {
         progressUnitCount.textContent =
-          total === 0 ? "0 / 0（対象なし）" : `${completed} / ${total}`;
+          total === 0 ? _("0 / 0（対象なし）") : `${completed} / ${total}`;
       }
       if (progressUnitBar instanceof HTMLProgressElement) {
         progressUnitBar.max = Math.max(total, 1);
         progressUnitBar.value = Math.min(completed, total);
         progressUnitBar.setAttribute(
           "aria-label",
-          total === 0 ? "工程内進捗 対象なし" : `工程内進捗 ${completed} / ${total}`,
+          total === 0 ? _("工程内進捗 対象なし") : _("工程内進捗 %(completed)s / %(total)s", { completed, total }),
         );
       }
     }
@@ -394,15 +392,15 @@ if (progressPanel instanceof HTMLElement) {
     const nextLiveStepKey = `${job.status}:${job.step_number}:${job.step_name}`;
     if (progressLive instanceof HTMLElement && nextLiveStepKey !== liveStepKey) {
       progressLive.textContent = active
-        ? `${job.total_steps}工程中${job.step_number || 1}工程目、${title}`
+        ? _("%(total)s工程中%(position)s工程目、%(title)s", { total: job.total_steps, position: job.step_number || 1, title })
         : title;
       liveStepKey = nextLiveStepKey;
     }
     if (progressCancel instanceof HTMLButtonElement) {
       progressCancel.disabled = Boolean(job.cancel_requested);
       progressCancel.textContent = job.cancel_requested
-        ? "比較を中止しています"
-        : "比較を中止";
+        ? _("比較を中止しています")
+        : _("比較を中止");
     }
     if (job.status === "completed" && typeof job.result_url === "string") {
       window.location.replace(job.result_url);
@@ -422,7 +420,7 @@ if (progressPanel instanceof HTMLElement) {
       progressSpinner.hidden = true;
     }
     if (progressTitle instanceof HTMLElement) {
-      progressTitle.textContent = "比較ジョブを確認できません";
+      progressTitle.textContent = _("比較ジョブを確認できません");
     }
     if (progressCancel instanceof HTMLButtonElement) {
       progressCancel.hidden = true;
@@ -436,7 +434,7 @@ if (progressPanel instanceof HTMLElement) {
     }
     showProgressMessage(
       message ||
-        "この比較ジョブは存在しないか期限切れです。比較条件を入力して再度実行してください。",
+        _("この比較ジョブは存在しないか期限切れです。比較条件を入力して再度実行してください。"),
     );
   }
 
@@ -455,7 +453,7 @@ if (progressPanel instanceof HTMLElement) {
         return;
       }
     } catch {
-      showProgressMessage("接続を確認しています。比較処理は中止されていません。");
+      showProgressMessage(_("接続を確認しています。比較処理は中止されていません。"));
     }
     pollTimer = window.setTimeout(pollProgress, 750);
   }
@@ -463,7 +461,7 @@ if (progressPanel instanceof HTMLElement) {
   if (progressCancel instanceof HTMLButtonElement) {
     progressCancel.addEventListener("click", async () => {
       progressCancel.disabled = true;
-      progressCancel.textContent = "比較を中止しています";
+      progressCancel.textContent = _("比較を中止しています");
       try {
         const response = await fetch(cancelUrl, {
           method: "POST",
@@ -480,8 +478,8 @@ if (progressPanel instanceof HTMLElement) {
         renderProgress(job);
       } catch {
         progressCancel.disabled = false;
-        progressCancel.textContent = "比較を中止";
-        showProgressMessage("比較の中止を確認できませんでした。もう一度実行してください。");
+        progressCancel.textContent = _("比較を中止");
+        showProgressMessage(_("比較の中止を確認できませんでした。もう一度実行してください。"));
       }
     });
   }
@@ -493,7 +491,7 @@ if (progressPanel instanceof HTMLElement) {
         renderProgress(initialJob);
       }
     } catch {
-      showProgressMessage("初期進捗を読み取れなかったため、状態を再取得します。");
+      showProgressMessage(_("初期進捗を読み取れなかったため、状態を再取得します。"));
     }
   }
   pollProgress();
@@ -512,7 +510,7 @@ for (const button of folderButtons) {
       return;
     }
     button.disabled = true;
-    showFolderMessage("フォルダー選択を開いています。");
+    showFolderMessage(_("フォルダー選択を開いています。"));
     try {
       const response = await fetch(`/api/select-folder?target=${encodeURIComponent(target)}`);
       const result = await response.json();
@@ -528,7 +526,7 @@ for (const button of folderButtons) {
         showFolderMessage("");
       }
     } catch {
-      showFolderMessage("フォルダー選択でエラーが発生しました。パスを直接入力してください。");
+      showFolderMessage(_("フォルダー選択でエラーが発生しました。パスを直接入力してください。"));
     } finally {
       button.disabled = false;
     }
@@ -542,7 +540,7 @@ for (const button of fileButtons) {
       return;
     }
     button.disabled = true;
-    showFolderMessage("ファイル選択を開いています。");
+    showFolderMessage(_("ファイル選択を開いています。"));
     try {
       const response = await fetch(`/api/select-file?target=${encodeURIComponent(target)}`);
       const result = await response.json();
@@ -558,7 +556,7 @@ for (const button of fileButtons) {
         showFolderMessage("");
       }
     } catch {
-      showFolderMessage("ファイル選択でエラーが発生しました。パスを直接入力してください。");
+      showFolderMessage(_("ファイル選択でエラーが発生しました。パスを直接入力してください。"));
     } finally {
       button.disabled = false;
     }
@@ -629,7 +627,7 @@ document.addEventListener("submit", (event) => {
   if (
     form instanceof HTMLFormElement &&
     form.matches("[data-comment-delete-form]") &&
-    !window.confirm("このコメントを削除する。よろしいですか？")
+    !window.confirm(_("このコメントを削除する。よろしいですか？"))
   ) {
     event.preventDefault();
   }
@@ -654,9 +652,9 @@ if (diffNavigation instanceof HTMLElement) {
     '[data-diff-navigation-action="next"]',
   );
   const statusLabels = {
-    added: "追加",
-    deleted: "削除",
-    changed: "変更",
+    added: _("追加"),
+    deleted: _("削除"),
+    changed: _("変更"),
   };
   const seenDiffIds = new Set();
   const targets = [];
@@ -679,7 +677,7 @@ if (diffNavigation instanceof HTMLElement) {
     candidate.dataset.diffPosition = String(position);
     candidate.setAttribute(
       "aria-label",
-      `${position}件目の${statusLabels[candidate.dataset.diffStatus] || "変更"}差分、${contextLabel(candidate)}、コメント${commentCount(candidate)}件`,
+      _("%(position)s件目の%(status)s差分、%(context)s、コメント%(comments)s件", { position, status: statusLabels[candidate.dataset.diffStatus] || _("変更"), context: contextLabel(candidate), comments: commentCount(candidate) }),
     );
     targets.push(candidate);
     targetByDiffId.set(diffId, candidate);
@@ -694,11 +692,11 @@ if (diffNavigation instanceof HTMLElement) {
   let currentIndex = -1;
 
   function statusLabel(target) {
-    return statusLabels[target.dataset.diffStatus] || "変更";
+    return statusLabels[target.dataset.diffStatus] || _("変更");
   }
 
   function contextLabel(target) {
-    return target.dataset.diffContext || "位置情報なし";
+    return target.dataset.diffContext || _("位置情報なし");
   }
 
   // テンプレート由来の件数だけを受け入れ、不正な値は安全な0件表示へ戻す。
@@ -725,7 +723,7 @@ if (diffNavigation instanceof HTMLElement) {
         total === 0
           ? "0 / 0"
           : currentIndex < 0
-            ? `未選択 / ${total}`
+            ? _("未選択 / %(total)s", { total })
             : `${currentIndex + 1} / ${total}`;
     }
     if (firstButton instanceof HTMLButtonElement) {
@@ -745,7 +743,7 @@ if (diffNavigation instanceof HTMLElement) {
     });
     const label = document.createElement("span");
     label.className = "diff-navigation-selected-label";
-    label.textContent = "選択中";
+    label.textContent = _("選択中");
     const host =
       target instanceof HTMLTableRowElement
         ? target.querySelector(".content-table-cell")
@@ -790,7 +788,7 @@ if (diffNavigation instanceof HTMLElement) {
     }
     updateFragmentLinks(target.id);
     if (liveRegion instanceof HTMLElement) {
-      liveRegion.textContent = `${index + 1} / ${targets.length}、${statusLabel(target)}差分、${contextLabel(target)}、コメント${commentCount(target)}件を選択`;
+      liveRegion.textContent = _("%(position)s / %(total)s、%(value3)s差分、%(context)s、コメント%(comments)s件を選択", { position: index + 1, total: targets.length, value3: statusLabel(target), context: contextLabel(target), comments: commentCount(target) });
     }
   }
 
@@ -807,7 +805,7 @@ if (diffNavigation instanceof HTMLElement) {
       button.className = `diff-navigation-marker diff-navigation-marker-${target.dataset.diffStatus || "changed"}`;
       button.setAttribute(
         "aria-label",
-        `${position} / ${targets.length}、${label}差分、${contextLabel(target)}、コメント${count}件へ移動`,
+        _("%(position)s / %(total)s、%(label)s差分、%(context)s、コメント%(value5)s件へ移動", { position, total: targets.length, label, context: contextLabel(target), value5: count }),
       );
 
       const symbol = document.createElement("span");
@@ -877,7 +875,7 @@ if (japaneseInlineToggle instanceof HTMLAnchorElement) {
     if (changing) return;
     changing = true;
     japaneseInlineToggle.setAttribute("aria-busy", "true");
-    if (output) output.textContent = "強調範囲を計算中";
+    if (output) output.textContent = _("強調範囲を計算中");
     try {
       const target = new URL(japaneseInlineToggle.href);
       const response = await fetch(target);
@@ -929,7 +927,7 @@ if (japaneseInlineToggle instanceof HTMLAnchorElement) {
       history.replaceState(history.state, "", target);
       if (output) output.textContent = "";
     } catch {
-      if (output) output.textContent = "強調範囲を切り替えられなかった。";
+      if (output) output.textContent = _("強調範囲を切り替えられなかった。");
     } finally {
       changing = false;
       japaneseInlineToggle.removeAttribute("aria-busy");
@@ -954,7 +952,7 @@ document.addEventListener("original-compare-mode-change", (event) => {
       if (!response.ok) throw new Error("mode not saved");
       if (status) status.textContent = "";
     } catch {
-      if (status) status.textContent = "元画面比較の表示モードを保存できなかった。";
+      if (status) status.textContent = _("元画面比較の表示モードを保存できなかった。");
     }
   });
 });
@@ -1083,11 +1081,14 @@ if (originalCompare instanceof HTMLElement) {
   // 元DOMを包み直さず、範囲表示だけをiframeごとに管理する。
   const frameRegions = new Map();
   const frameScrollSpacers = new WeakMap();
-  const statusLabels = { added: "追加", deleted: "削除", changed: "変更" };
+  const statusLabels = { added: _("追加"), deleted: _("削除"), changed: _("変更") };
   let pageDetailUrl = originalCompare.dataset.pageDetailUrl || "";
   let highlightsVisible = true;
   // 非表示を既定とし、静的ZIPでもURLの明示的なONを復元する。
   const initialParams = new URLSearchParams(window.location.search);
+  if (offline && initialParams.get("display_mode") === "unified") {
+    pageDetailUrl = pageDetailUrl.replace(/-side-by-side\.html$/, "-unified.html");
+  }
   const reviewInfoQuery = initialParams.get("review_info");
   let reviewInfoVisible =
     (reviewInfoQuery ?? originalCompare.dataset.reviewInfo) === "visible";
@@ -1299,7 +1300,7 @@ if (originalCompare instanceof HTMLElement) {
         label.className = "adr-original-region-label";
         const selected = frame.contentDocument.createElement("span");
         selected.className = "adr-original-region-selected-label";
-        selected.textContent = "選択中";
+        selected.textContent = _("選択中");
         region.append(label, selected);
         state.layer.append(region);
       }
@@ -1311,7 +1312,7 @@ if (originalCompare instanceof HTMLElement) {
       region.style.top = `${group.top}px`;
       region.style.width = `${group.right - group.left + 6}px`;
       region.style.height = `${group.bottom - group.top}px`;
-      region.children[0].textContent = `差分 ${group.index}・${statusLabels[group.status] || "変更"}`;
+      region.children[0].textContent = _("差分 %(position)s・%(status)s", { position: group.index, status: statusLabels[group.status] || _("変更") });
       const fits = originalRegionLabelFits(group.elements[0], group);
       region.children[0].hidden = !fits;
       region.children[1].hidden = !fits || group.index !== selectedTargetIndex;
@@ -1516,9 +1517,9 @@ if (originalCompare instanceof HTMLElement) {
       const values = document.createElement("div");
       values.className = "original-reason-values";
       const oldValue = document.createElement("span");
-      oldValue.textContent = `変更前: ${typeof reason.old === "string" ? reason.old : "（なし）"}`;
+      oldValue.textContent = _("変更前: %(value)s", { value: typeof reason.old === "string" ? reason.old : _("（なし）") });
       const newValue = document.createElement("span");
-      newValue.textContent = `変更後: ${typeof reason.new === "string" ? reason.new : "（なし）"}`;
+      newValue.textContent = _("変更後: %(value)s", { value: typeof reason.new === "string" ? reason.new : _("（なし）") });
       values.append(oldValue, newValue);
       item.append(values);
     }
@@ -1567,6 +1568,8 @@ if (originalCompare instanceof HTMLElement) {
     if (offline) {
       if (focusMode) url.searchParams.set("original_mode", "focus");
       else url.searchParams.delete("original_mode");
+    } else if (url.searchParams.has("original_mode")) {
+      url.searchParams.set("original_mode", focusMode ? "focus" : "standard");
     }
     return `${url.pathname}${url.search}${url.hash}`;
   }
@@ -1641,7 +1644,7 @@ if (originalCompare instanceof HTMLElement) {
     originalCompare.dataset.originalMode = focusMode ? "focus" : "standard";
     topbar.hidden = focusMode;
     focusActions.hidden = !focusMode;
-    toolbar.setAttribute("aria-label", focusMode ? "集中モードの操作" : "元画面のレビュー操作");
+    toolbar.setAttribute("aria-label", focusMode ? _("集中モードの操作") : _("元画面のレビュー操作"));
     updateReviewInfoVisibility();
   }
 
@@ -1675,14 +1678,14 @@ if (originalCompare instanceof HTMLElement) {
 
   function showReasonFallback(target) {
     if (target === undefined || target === null) {
-      showReasonEmpty("表示対象の差分はない。");
+      showReasonEmpty(_("表示対象の差分はない。"));
       return;
     }
     if (!highlightsVisible) {
-      showReasonEmpty("差分ハイライトがOFFのため、変更理由も非表示である。");
+      showReasonEmpty(_("差分ハイライトがOFFのため、変更理由も非表示である。"));
       return;
     }
-    const statusLabel = statusLabels[target.status] || "変更";
+    const statusLabel = statusLabels[target.status] || _("変更");
     if (reasonEmpty instanceof HTMLElement) {
       reasonEmpty.hidden = true;
     }
@@ -1690,7 +1693,7 @@ if (originalCompare instanceof HTMLElement) {
       reasonContent.hidden = false;
     }
     if (reasonCurrent instanceof HTMLElement) {
-      reasonCurrent.textContent = `${statusLabel}差分を選択中`;
+      reasonCurrent.textContent = _("%(statusLabel)s差分を選択中", { statusLabel });
     }
     if (reasonStatus instanceof HTMLElement) {
       reasonStatus.hidden = false;
@@ -1700,7 +1703,7 @@ if (originalCompare instanceof HTMLElement) {
     if (reasonList instanceof HTMLElement) {
       reasonList.replaceChildren();
       appendReasonItem(reasonList, {
-        label: "元画面を読み込み中、または対象DOMへ対応できないため差分詳細を利用する",
+        label: _("元画面を読み込み中、または対象DOMへ対応できないため差分詳細を利用する"),
       });
     }
     if (reasonTechnicalList instanceof HTMLElement) {
@@ -1723,7 +1726,7 @@ if (originalCompare instanceof HTMLElement) {
       } else {
         const empty = document.createElement("p");
         empty.className = "original-comment-empty";
-        empty.textContent = "表示対象の差分はない。";
+        empty.textContent = _("表示対象の差分はない。");
         commentList.replaceChildren(empty);
       }
     }
@@ -1789,25 +1792,25 @@ if (originalCompare instanceof HTMLElement) {
       navigationPosition.textContent = `${position} / ${total}`;
     }
     if (navigationId instanceof HTMLElement) {
-      navigationId.textContent = target?.blockId || "なし";
+      navigationId.textContent = target?.blockId || _("なし");
     }
     if (navigationLocation instanceof HTMLElement) {
       navigationLocation.textContent =
-        target?.locationTemplate?.dataset.originalLocationLabel || "なし";
+        target?.locationTemplate?.dataset.originalLocationLabel || _("なし");
       navigationLocation.title = navigationLocation.textContent;
     }
     for (const opener of locationOpeners) {
       opener.disabled = !target;
       opener.setAttribute(
         "aria-label",
-        `選択位置の詳細: ${target?.locationTemplate?.dataset.originalLocationLabel || "なし"}`,
+        _("選択位置の詳細: %(context)s", { context: target?.locationTemplate?.dataset.originalLocationLabel || _("なし") }),
       );
     }
     if (navigationLive instanceof HTMLElement) {
-      const statusLabel = target ? statusLabels[target.status] || "変更" : "";
+      const statusLabel = target ? statusLabels[target.status] || _("変更") : "";
       navigationLive.textContent = target
-        ? `差分 ${position} / ${total}、${statusLabel}、${target.locationTemplate?.dataset.originalLocationLabel || "位置情報なし"}を選択中`
-        : "表示対象の差分はない。";
+        ? _("差分 %(position)s / %(total)s、%(statusLabel)s、%(context)sを選択中", { position, total, statusLabel, context: target.locationTemplate?.dataset.originalLocationLabel || _("位置情報なし") })
+        : _("表示対象の差分はない。");
     }
   }
 
@@ -1890,8 +1893,8 @@ if (originalCompare instanceof HTMLElement) {
     const status = element.dataset.adrDiffStatus || "changed";
     const side =
       frame instanceof HTMLIFrameElement && frame.dataset.originalDiffFrame === "old"
-        ? "変更前"
-        : "変更後";
+        ? _("変更前")
+        : _("変更後");
     if (reasonEmpty instanceof HTMLElement) {
       reasonEmpty.hidden = true;
     }
@@ -1899,19 +1902,19 @@ if (originalCompare instanceof HTMLElement) {
       reasonContent.hidden = false;
     }
     if (reasonCurrent instanceof HTMLElement) {
-      const targetKind = element.dataset.adrDiffGap === "true" ? "位置" : "差分";
-      reasonCurrent.textContent = `${side}の${statusLabels[status] || "変更"}${targetKind}`;
+      const targetKind = element.dataset.adrDiffGap === "true" ? _("位置") : _("差分");
+      reasonCurrent.textContent = _("%(side)sの%(status)s%(targetKind)s", { side, status: statusLabels[status] || _("変更"), targetKind });
     }
     if (reasonStatus instanceof HTMLElement) {
       reasonStatus.hidden = false;
       reasonStatus.className = `status status-${status}`;
-      reasonStatus.textContent = statusLabels[status] || "変更";
+      reasonStatus.textContent = statusLabels[status] || _("変更");
     }
     if (reasonList instanceof HTMLElement) {
       reasonList.replaceChildren();
       const visibleReasons = normalReasons.length
         ? normalReasons
-        : [{ label: `${statusLabels[status] || "変更"}された本文ブロック` }];
+        : [{ label: _("%(status)sされた本文ブロック", { status: statusLabels[status] || _("変更") }) }];
       for (const reason of visibleReasons) {
         appendReasonItem(reasonList, reason);
       }
@@ -2033,11 +2036,11 @@ if (originalCompare instanceof HTMLElement) {
       syncFrame(frame);
     }
     if (!highlightsVisible) {
-      showReasonEmpty("差分ハイライトがOFFのため、変更理由も非表示である。");
+      showReasonEmpty(_("差分ハイライトがOFFのため、変更理由も非表示である。"));
       return;
     }
     if (selectedTargetIndex === null) {
-      showReasonEmpty("表示対象の差分はない。");
+      showReasonEmpty(_("表示対象の差分はない。"));
       return;
     }
     const selectedPair = preferredTargetElement(selectedTargetIndex);
@@ -2111,7 +2114,8 @@ if (originalCompare instanceof HTMLElement) {
   function handleOriginalKeys(event) {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        moreMenu.open || locationDialog.open) return;
+        moreMenu.open || locationDialog.open ||
+        document.querySelector("dialog[data-file-switch-modal][open]")) return;
     const target = event.target;
     if ((isFrameElement(target) && (target.isContentEditable ||
         target.closest('input, textarea, select, [role="textbox"]'))) ||
@@ -2211,7 +2215,7 @@ if (originalCompare instanceof HTMLElement) {
   } else {
     updateOriginalNavigation(null);
     updateOriginalComments(null);
-    showReasonEmpty("表示対象の差分はない。");
+    showReasonEmpty(_("表示対象の差分はない。"));
   }
   updateOriginalHighlights();
   updateReviewInfoVisibility();

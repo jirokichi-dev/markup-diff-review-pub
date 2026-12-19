@@ -1,32 +1,44 @@
 {# 利用者単位の全体設定と比較対象形式を編集する専用ページである。 #}
 {% extends "base.html" %}
 {% import "diff_detection_settings.html" as detection_settings %}
-{% block title %}設定 | Markup Diff Review{% endblock %}
-{% block heading %}設定{% endblock %}
+{% block title %}{{ _("設定 | Markup Diff Review") }}{% endblock %}
+{% block heading %}{{ _("設定") }}{% endblock %}
 {% block body_class %}settings-page{% endblock %}
-{% block header_actions %}<a class="settings-link" href="{{ return_to }}">← レビュー対象へ戻る</a>{% endblock %}
+{% block header_actions %}<a class="settings-link" href="{{ return_to }}">{{ _("← レビュー対象へ戻る") }}</a>{% endblock %}
 {% block content %}
 <div class="settings-content">
-  <p class="settings-intro">すべての比較に使う設定を、このPCに保存する。コメントDBを切り替えても設定は引き継がれる。</p>
-  {% if saved %}<p class="settings-saved" role="status">設定を保存した。対象形式は次回の比較から反映される。</p>{% endif %}
+  <p class="settings-intro">{{ _("すべての比較に使う設定を、このPCに保存する。コメントDBを切り替えても設定は引き継がれる。") }}</p>
+  {% if saved %}<p class="settings-saved" role="status">{{ _("設定を保存した。対象形式は次回の比較から反映される。") }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/settings">
     <input type="hidden" name="return_to" value="{{ return_to }}">
+    <section class="settings-card language-settings">
+      <h2><label for="display-language">{{ _("表示言語") }}</label></h2>
+      <div class="settings-option">
+        <p>{{ _("画面と出力する閲覧専用ZIPの言語を選ぶ。") }}</p>
+        <select id="display-language" name="display_language">
+          <option value="auto"{% if language_preference == "auto" %} selected{% endif %}>{{ _("ブラウザの言語に従う") }}</option>
+          {% for value, label in language_names.items() %}
+          <option lang="{{ value }}" value="{{ value }}"{% if language_preference == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </section>
     <section class="settings-card">
-      <h2>比較対象の形式</h2><p>対象形式の変更は、次に開始する比較から反映する。</p>
-      <div class="settings-option"><div><label for="settings-html">HTML</label><p>.html · 生成済みサイトの比較。常に対象にする。</p></div><label class="switch-label"><input id="settings-html" type="checkbox" role="switch" aria-label="HTML" checked disabled><span>常にON</span></label></div>
+      <h2>{{ _("比較対象の形式") }}</h2><p>{{ _("対象形式の変更は、次に開始する比較から反映する。") }}</p>
+      <div class="settings-option"><div><label for="settings-html">HTML</label><p>{{ _(".html · 生成済みサイトの比較。常に対象にする。") }}</p></div><label class="switch-label"><input id="settings-html" type="checkbox" role="switch" aria-label="HTML" checked disabled><span>{{ _("常にON") }}</span></label></div>
       {% for name, label, description, enabled in [
-        ('enable_asciidoc', 'AsciiDoc', '.adoc · Git管理の文書と2リビジョンの比較に適用する。', settings.enable_asciidoc),
-        ('enable_markdown', 'Markdown', '.md / .markdown · Git管理の文書と2リビジョンの比較に適用する。', settings.enable_markdown)
+        ('enable_asciidoc', 'AsciiDoc', _('.adoc · Git管理の文書と2リビジョンの比較に適用する。'), settings.enable_asciidoc),
+        ('enable_markdown', 'Markdown', _('.md / .markdown · Git管理の文書と2リビジョンの比較に適用する。'), settings.enable_markdown)
       ] %}
         <div class="settings-option"><div><label for="{{ name }}">{{ label }}</label><p>{{ description }}</p></div><label class="switch-label"><input id="{{ name }}" name="{{ name }}" type="checkbox" role="switch" aria-label="{{ label }}" value="on" {% if enabled %}checked{% endif %}><span>{{ 'ON' if enabled else 'OFF' }}</span></label></div>
       {% endfor %}
     </section>
     <section class="settings-card">
-      <h2>差分検出設定</h2><p>すべてのページの既定値を設定する。差分詳細ではページ単位で上書きできる。</p>
+      <h2>{{ _("差分検出設定") }}</h2><p>{{ _("すべてのページの既定値を設定する。差分詳細ではページ単位で上書きできる。") }}</p>
       {{ detection_settings.fields(settings.review_settings) }}
     </section>
-    <div class="settings-footer"><p>差分検出設定は、表示中の比較結果にも反映する。<br>コメントとページ単位の設定は保持する。</p><button type="submit">設定を保存</button></div>
+    <div class="settings-footer"><p>{{ _("差分検出設定は、表示中の比較結果にも反映する。") }}<br>{{ _("コメントとページ単位の設定は保持する。") }}</p><button type="submit">{{ _("設定を保存") }}</button></div>
   </form>
 </div>
 {% endblock %}

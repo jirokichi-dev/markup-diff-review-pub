@@ -249,6 +249,7 @@ class SourceNodeDiffReason:
     old_value: str | None = None
     new_value: str | None = None
     technical: bool = False
+    reference_metadata: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -3,7 +3,9 @@
 {% import "comment_controls.html" as comment_controls with context %}
 {% import "diff_location.html" as diff_location %}
 {% block title %}{{ detail.summary.relative_path }}{% endblock %}
+{% import "file_switch.html" as file_switch with context %}
 {% block heading %}{{ detail.summary.relative_path }}{% endblock %}
+{% block heading_actions %}{{ file_switch.opener() }}{% endblock %}
 {% macro render_display_segments(segments, fallback_text) -%}
   {%- if segments -%}
     {%- for segment in segments -%}
@@ -46,18 +48,18 @@
 {%- endmacro %}
 {% macro render_reference_changes(changes) %}
   {% if changes %}
-    <section class="reference-changes" aria-label="リンク属性の変更">
-      <h3>リンク属性の変更</h3>
+    <section class="reference-changes" aria-label="{{ _("リンク属性の変更") }}">
+      <h3>{{ _("リンク属性の変更") }}</h3>
       {% for change in changes %}
         <article class="reference-change reference-change-{{ change.status }}">
           <header class="reference-change-header">
             <span class="reference-change-label">
-              {{ "添付" if change.kind == "attachment" else "リンク" }}
+              {{ _("添付") if change.kind == "attachment" else _("リンク") }}
               「<span class="inline-reference inline-reference-{{ change.kind }}">{{ change.label }}</span>」
-              {% if change.occurrence is not none %}（{{ change.occurrence }}件目）{% endif %}
+              {% if change.occurrence is not none %}{{ _("（%(occurrence)s件目）")|format(occurrence=(change.occurrence)) }}{% endif %}
             </span>
             {% if change.row_index is not none and change.cell_index is not none %}
-              <span class="reference-change-location">行 {{ change.row_index + 1 }} / 列 {{ change.cell_index + 1 }}</span>
+              <span class="reference-change-location">{{ _("行 %(value1)s / 列 %(value12)s")|format(value1=(change.row_index + 1), value12=(change.cell_index + 1)) }}</span>
             {% endif %}
             <span class="status status-{{ change.status }}">{{ change.status }}</span>
           </header>
@@ -67,18 +69,18 @@
                 <div>
                   <dt>{{ attribute.name }}</dt>
                   <dd>
-                    <code>{{ attribute.old_value if attribute.old_value is not none else "なし" }}</code>
+                    <code>{{ attribute.old_value if attribute.old_value is not none else _("なし") }}</code>
                     <span aria-hidden="true">→</span>
-                    <code>{{ attribute.new_value if attribute.new_value is not none else "なし" }}</code>
+                    <code>{{ attribute.new_value if attribute.new_value is not none else _("なし") }}</code>
                   </dd>
                 </div>
               {% endfor %}
             </dl>
           {% endif %}
           <details class="reference-technical-details">
-            <summary>技術詳細</summary>
-            {% if change.old_summary is not none %}<pre>更新前: {{ change.old_summary }}</pre>{% endif %}
-            {% if change.new_summary is not none %}<pre>更新後: {{ change.new_summary }}</pre>{% endif %}
+            <summary>{{ _("技術詳細") }}</summary>
+            {% if change.old_summary is not none %}<pre>{{ _("更新前: %(old_summary)s")|format(old_summary=(change.old_summary)) }}</pre>{% endif %}
+            {% if change.new_summary is not none %}<pre>{{ _("更新後: %(new_summary)s")|format(new_summary=(change.new_summary)) }}</pre>{% endif %}
           </details>
         </article>
       {% endfor %}
@@ -87,13 +89,13 @@
 {% endmacro %}
 {% macro render_heading_anchor_changes(changes) %}
   {% if changes %}
-    <section class="heading-anchor-changes" aria-label="見出しアンカーIDの変更">
-      <h3>見出しアンカーIDの変更</h3>
+    <section class="heading-anchor-changes" aria-label="{{ _("見出しアンカーIDの変更") }}">
+      <h3>{{ _("見出しアンカーIDの変更") }}</h3>
       {% for change in changes %}
         <div class="heading-anchor-change">
-          <code>{{ change.old_value if change.old_value is not none else "なし" }}</code>
+          <code>{{ change.old_value if change.old_value is not none else _("なし") }}</code>
           <span aria-hidden="true">→</span>
-          <code>{{ change.new_value if change.new_value is not none else "なし" }}</code>
+          <code>{{ change.new_value if change.new_value is not none else _("なし") }}</code>
         </div>
       {% endfor %}
     </section>
@@ -101,16 +103,16 @@
 {% endmacro %}
 {% macro render_structure_changes(changes, compact=false) %}
   {% if changes %}
-    <section class="structure-changes{% if compact %} structure-changes-compact{% endif %}" aria-label="構造情報の変更">
-      {% if not compact %}<h3>構造情報の変更</h3>{% endif %}
+    <section class="structure-changes{% if compact %} structure-changes-compact{% endif %}" aria-label="{{ _("構造情報の変更") }}">
+      {% if not compact %}<h3>{{ _("構造情報の変更") }}</h3>{% endif %}
       <dl class="structure-change-list">
         {% for change in changes %}
           <div class="structure-change">
             <dt>{{ change.label }}</dt>
             <dd>
-              <code>{{ change.old_value if change.old_value is not none else "なし" }}</code>
+              <code>{{ change.old_value if change.old_value is not none else _("なし") }}</code>
               <span aria-hidden="true">→</span>
-              <code>{{ change.new_value if change.new_value is not none else "なし" }}</code>
+              <code>{{ change.new_value if change.new_value is not none else _("なし") }}</code>
             </dd>
           </div>
         {% endfor %}
@@ -121,12 +123,12 @@
 {% macro render_technical_reference_changes(changes) %}
   {% if changes %}
     <details class="reference-technical-only">
-      <summary>インラインリンク属性の技術詳細</summary>
+      <summary>{{ _("インラインリンク属性の技術詳細") }}</summary>
       {% for change in changes %}
         <div class="reference-technical-item">
-          <strong>{{ "添付" if change.kind == "attachment" else "リンク" }}「{{ change.label }}」</strong>
-          {% if change.old_summary is not none %}<pre>更新前: {{ change.old_summary }}</pre>{% endif %}
-          {% if change.new_summary is not none %}<pre>更新後: {{ change.new_summary }}</pre>{% endif %}
+          <strong>{{ _("添付") if change.kind == "attachment" else _("リンク") }}「{{ change.label }}」</strong>
+          {% if change.old_summary is not none %}<pre>{{ _("更新前: %(old_summary)s")|format(old_summary=(change.old_summary)) }}</pre>{% endif %}
+          {% if change.new_summary is not none %}<pre>{{ _("更新後: %(new_summary)s")|format(new_summary=(change.new_summary)) }}</pre>{% endif %}
         </div>
       {% endfor %}
     </details>
@@ -139,7 +141,7 @@
         <img src="{{ preview.url }}" alt="{{ preview.alt }}" title="{{ preview.title or preview.caption or preview.source }}" loading="lazy">
       {% else %}
         <div class="asset-preview-placeholder">
-          <strong>画像プレビューなし</strong>
+          <strong>{{ _("画像プレビューなし") }}</strong>
           <span>{{ preview.reason }}</span>
         </div>
       {% endif %}
@@ -150,27 +152,27 @@
   <dl class="asset-preview-meta">
     <div>
       <dt>src</dt>
-      <dd>{{ preview.source or 'なし' }}</dd>
+      <dd>{{ preview.source or _('なし') }}</dd>
     </div>
     <div>
       <dt>alt</dt>
-      <dd>{{ preview.alt or 'なし' }}</dd>
+      <dd>{{ preview.alt or _('なし') }}</dd>
     </div>
     <div>
       <dt>title</dt>
-      <dd>{{ preview.title or 'なし' }}</dd>
+      <dd>{{ preview.title or _('なし') }}</dd>
     </div>
     <div>
       <dt>caption</dt>
-      <dd>{{ preview.caption or 'なし' }}</dd>
+      <dd>{{ preview.caption or _('なし') }}</dd>
     </div>
     <div>
       <dt>sha256</dt>
-      <dd>{% if preview.binary_sha256 %}<code>{{ preview.binary_sha256 }}</code>{% else %}なし{% endif %}</dd>
+      <dd>{% if preview.binary_sha256 %}<code>{{ preview.binary_sha256 }}</code>{% else %}{{ _("なし") }}{% endif %}</dd>
     </div>
     <div>
       <dt>size</dt>
-      <dd>{{ preview.binary_size ~ ' bytes' if preview.binary_size is not none else 'なし' }}</dd>
+      <dd>{{ preview.binary_size ~ ' bytes' if preview.binary_size is not none else _('なし') }}</dd>
     </div>
   </dl>
 {% endmacro %}
@@ -180,11 +182,11 @@
       {% for dependency in dependencies %}
         <dl class="image-dependency-item">
           <div>
-            <dt>参照</dt>
+            <dt>{{ _("参照") }}</dt>
             <dd><code>{{ dependency.attribute }}</code> {{ dependency.source }}</dd>
           </div>
           <div>
-            <dt>状態</dt>
+            <dt>{{ _("状態") }}</dt>
             <dd>{{ dependency.state }}</dd>
           </div>
           {% if dependency.binary_sha256 %}
@@ -201,7 +203,7 @@
           {% endif %}
           {% if dependency.reason %}
             <div>
-              <dt>理由</dt>
+              <dt>{{ _("理由") }}</dt>
               <dd>{{ dependency.reason }}</dd>
             </div>
           {% endif %}
@@ -213,7 +215,7 @@
 {% macro render_image_dependencies(dependencies, label="") %}
   {% if dependencies %}
     <details class="image-dependency-details">
-      <summary>参照画像ファイル{% if label %}（{{ label }}）{% endif %}</summary>
+      <summary>{{ _("参照画像ファイル") }}{% if label %}（{{ label }}）{% endif %}</summary>
       {{ render_image_dependency_list(dependencies) }}
     </details>
   {% endif %}
@@ -222,29 +224,29 @@
   <section class="asset-technical-side">
     {% if label %}<h3>{{ label }}</h3>{% endif %}
     {{ render_asset_metadata(block.asset_preview) }}
-    <h4>属性サマリー</h4>
+    <h4>{{ _("属性サマリー") }}</h4>
     <pre class="asset-attribute-summary">{{ block.text }}</pre>
     {% if block.image_dependencies %}
-      <h4>参照画像ファイル</h4>
+      <h4>{{ _("参照画像ファイル") }}</h4>
       {{ render_image_dependency_list(block.image_dependencies) }}
     {% endif %}
   </section>
 {% endmacro %}
 {% macro render_asset_technical_details(change) %}
   <details class="asset-technical-details">
-    <summary>技術詳細</summary>
+    <summary>{{ _("技術詳細") }}</summary>
     <div class="asset-technical-grid">
       {% if change.old_block %}
-        {{ render_asset_technical_block(change.old_block, "更新前") }}
+        {{ render_asset_technical_block(change.old_block, _("更新前")) }}
       {% endif %}
       {% if change.new_block %}
-        {{ render_asset_technical_block(change.new_block, "更新後") }}
+        {{ render_asset_technical_block(change.new_block, _("更新後")) }}
       {% endif %}
     </div>
   </details>
 {% endmacro %}
 {% macro render_asset_change(change) %}
-  <section class="asset-change-summary" aria-label="画像の変更内容">
+  <section class="asset-change-summary" aria-label="{{ _("画像の変更内容") }}">
     <p class="asset-change-message">
       <strong>{{ change.summary }}</strong>
       {% if change.source %}<code>{{ change.source }}</code>{% endif %}
@@ -255,9 +257,9 @@
           <div>
             <dt>{{ attribute.name }}</dt>
             <dd>
-              <code>{{ attribute.old_value if attribute.old_value is not none else "なし" }}</code>
+              <code>{{ attribute.old_value if attribute.old_value is not none else _("なし") }}</code>
               <span aria-hidden="true">→</span>
-              <code>{{ attribute.new_value if attribute.new_value is not none else "なし" }}</code>
+              <code>{{ attribute.new_value if attribute.new_value is not none else _("なし") }}</code>
             </dd>
           </div>
         {% endfor %}
@@ -269,18 +271,18 @@
 {% macro render_asset_context(block) %}
   {{ render_asset_preview(block.asset_preview) }}
   <p class="asset-context-summary">
-    <strong>画像</strong>
-    <code>{{ block.asset_preview.source or "なし" }}</code>
+    <strong>{{ _("画像") }}</strong>
+    <code>{{ block.asset_preview.source or _("なし") }}</code>
   </p>
   <details class="asset-technical-details">
-    <summary>技術詳細</summary>
+    <summary>{{ _("技術詳細") }}</summary>
     <div class="asset-technical-grid">
       {{ render_asset_technical_block(block) }}
     </div>
   </details>
 {% endmacro %}
 {% macro render_code_lines(block) %}
-  <div class="code-line-diff" role="table" aria-label="コード行差分（横スクロール可能）" tabindex="0">
+  <div class="code-line-diff" role="table" aria-label="{{ _("コード行差分（横スクロール可能）") }}" tabindex="0">
     {% for line in block.code_lines %}
       <div
         class="code-line code-line-{{ line.status }}"
@@ -288,9 +290,9 @@
         data-line-status="{{ line.status }}"
         {% if line.status == "placeholder" %}aria-hidden="true"{% endif %}
       >
-        <span class="code-line-number" role="rowheader"{% if line.line_number is not none %} aria-label="{{ line.line_number }}行目"{% endif %}>{{ line.line_number if line.line_number is not none else "" }}</span>
+        <span class="code-line-number" role="rowheader"{% if line.line_number is not none %} aria-label="{{ _("%(line_number)s行目")|format(line_number=(line.line_number)) }}"{% endif %}>{{ line.line_number if line.line_number is not none else "" }}</span>
         <span class="code-line-status-label" role="cell">
-          {% if line.status == "changed" %}変更{% elif line.status == "added" %}追加{% elif line.status == "deleted" %}削除{% endif %}
+          {% if line.status == "changed" %}{{ _("変更") }}{% elif line.status == "added" %}{{ _("追加") }}{% elif line.status == "deleted" %}{{ _("削除") }}{% endif %}
         </span>
         <code class="code-line-text" role="cell">{{ line.text }}</code>
       </div>
@@ -366,8 +368,8 @@
     <span class="table-cell-badge status status-{{ cell.status }}">{{ cell.status }}</span>
   {% endif %}
   {% if cell.status == "changed" and cell.old_text is not none and cell.new_text is not none %}
-    <div class="cell-diff-old"><span class="cell-diff-label">旧</span>{{ render_display_segments(cell.old_segments, cell.old_text) }}</div>
-    <div class="cell-diff-new"><span class="cell-diff-label">新</span>{{ render_display_segments(cell.new_segments, cell.new_text) }}</div>
+    <div class="cell-diff-old"><span class="cell-diff-label">{{ _("旧") }}</span>{{ render_display_segments(cell.old_segments, cell.old_text) }}</div>
+    <div class="cell-diff-new"><span class="cell-diff-label">{{ _("新") }}</span>{{ render_display_segments(cell.new_segments, cell.new_text) }}</div>
   {% else %}
     {{ render_display_segments(cell.segments, cell.text) }}
   {% endif %}
@@ -414,15 +416,15 @@
   {% if table.status == "unchanged" %}
     {{ render_image_dependencies(table.new_image_dependencies or table.old_image_dependencies) }}
   {% else %}
-    {{ render_image_dependencies(table.old_image_dependencies, "更新前") }}
-    {{ render_image_dependencies(table.new_image_dependencies, "更新後") }}
+    {{ render_image_dependencies(table.old_image_dependencies, _("更新前")) }}
+    {{ render_image_dependencies(table.new_image_dependencies, _("更新後")) }}
   {% endif %}
 {% endmacro %}
 {% macro render_comments_and_form(diff_blocks) %}
   {% for diff in diff_blocks %}
     {% set comments = detail.comments_by_block.get(diff.block_id, []) %}
     {% if comments or not export_mode %}
-    <section class="comments" aria-label="コメント">
+    <section class="comments" aria-label="{{ _("コメント") }}">
       {% if comments %}
         <div class="comment-list">
           {% for comment in comments %}
@@ -435,9 +437,9 @@
               <div data-comment-view>
                 <p><strong>{{ comment.author or 'Reviewer' }}</strong>: <span class="comment-body">{{ comment.body }}</span></p>
                 <dl class="comment-meta">
-                  <div><dt>状態</dt><dd>{{ comment_controls.render_comment_status(comment) }}</dd></div>
-                  <div><dt>作成日時</dt><dd><time datetime="{{ comment.created_at }}">{{ comment.created_at | comment_datetime }}</time></dd></div>
-                  <div><dt>更新日時</dt><dd><time datetime="{{ comment.updated_at }}">{{ comment.updated_at | comment_datetime }}</time></dd></div>
+                  <div><dt>{{ _("状態") }}</dt><dd>{{ comment_controls.render_comment_status(comment) }}</dd></div>
+                  <div><dt>{{ _("作成日時") }}</dt><dd><time datetime="{{ comment.created_at }}">{{ comment.created_at | comment_datetime }}</time></dd></div>
+                  <div><dt>{{ _("更新日時") }}</dt><dd><time datetime="{{ comment.updated_at }}">{{ comment.updated_at | comment_datetime }}</time></dd></div>
                 </dl>
               </div>
               {% if not export_mode %}
@@ -449,7 +451,7 @@
       {% endif %}
       {% if not export_mode %}
       <details class="comment-panel" data-comment-panel>
-        <summary class="comment-summary">コメントを書く</summary>
+        <summary class="comment-summary">{{ _("コメントを書く") }}</summary>
         <form class="comment-form" method="post" action="/comments">
           {% if state.comparison_mode == 'git_asciidoc' %}
             <input type="hidden" name="comparison_mode" value="git_asciidoc">
@@ -463,6 +465,7 @@
             <input type="hidden" name="new_site" value="{{ state.new_site }}">
           {% endif %}
           <input type="hidden" name="db_path" value="{{ state.db_path }}">
+          {% if state.comparison_job %}<input type="hidden" name="comparison_job" value="{{ state.comparison_job }}">{% endif %}
           <input type="hidden" name="user" value="{{ state.user }}">
           <input type="hidden" name="display_mode" value="{{ display_mode }}">
           <input type="hidden" name="review_info" value="{{ review_info }}">
@@ -475,8 +478,8 @@
           <input type="hidden" name="page_path" value="{{ detail.summary.relative_path }}">
           <input type="hidden" name="diff_block_id" value="{{ diff.block_id }}">
           <input type="hidden" name="return_fragment" value="" data-diff-return-fragment>
-          <textarea name="body" rows="3" placeholder="コメント"></textarea>
-          <button type="submit">保存</button>
+          <textarea name="body" rows="3" placeholder="{{ _("コメント") }}"></textarea>
+          <button type="submit">{{ _("保存") }}</button>
         </form>
       </details>
       {% endif %}
@@ -489,57 +492,59 @@
   {% if export_mode %}
   {% if original_compare_url %}
     <span class="original-link-group">
-      <a class="original-link original-link-primary" href="{{ original_compare_url }}" data-preserve-diff-fragment>元画面比較</a>
+      <a class="original-link original-link-primary" href="{{ original_compare_url }}" data-preserve-diff-fragment>{{ _("元画面比較") }}</a>
       <span class="original-link-sublinks">
         (
         {%- if detail.old_original_url -%}
-          <a class="original-link" href="{{ detail.old_original_url }}" target="_blank" rel="noopener">変更前の元画面</a>
+          <a class="original-link" href="{{ detail.old_original_url }}" target="_blank" rel="noopener">{{ _("変更前の元画面") }}</a>
         {%- endif -%}
         {%- if detail.old_original_url and detail.new_original_url -%}
           <span class="original-link-separator">/</span>
         {%- endif -%}
         {%- if detail.new_original_url -%}
-          <a class="original-link" href="{{ detail.new_original_url }}" target="_blank" rel="noopener">変更後の元画面</a>
+          <a class="original-link" href="{{ detail.new_original_url }}" target="_blank" rel="noopener">{{ _("変更後の元画面") }}</a>
         {%- endif -%}
         )
       </span>
     </span>
   {% endif %}
-  <a class="back-link" href="{{ index_url }}">ページ一覧</a>
+  <a class="back-link" href="{{ index_url }}">{{ _("ページ一覧") }}</a>
   {% else %}
   {% if original_compare_url %}
     <span class="original-link-group">
-      <a class="original-link original-link-primary" href="{{ original_compare_url }}" data-preserve-diff-fragment>元画面比較</a>
+      <a class="original-link original-link-primary" href="{{ original_compare_url }}" data-preserve-diff-fragment>{{ _("元画面比較") }}</a>
       <span class="original-link-sublinks">
         (
         {%- if detail.old_original_url -%}
-          <a class="original-link" href="{{ detail.old_original_url }}" target="_blank" rel="noopener">変更前の元画面</a>
+          <a class="original-link" href="{{ detail.old_original_url }}" target="_blank" rel="noopener">{{ _("変更前の元画面") }}</a>
         {%- endif -%}
         {%- if detail.old_original_url and detail.new_original_url -%}
           <span class="original-link-separator">/</span>
         {%- endif -%}
         {%- if detail.new_original_url -%}
-          <a class="original-link" href="{{ detail.new_original_url }}" target="_blank" rel="noopener">変更後の元画面</a>
+          <a class="original-link" href="{{ detail.new_original_url }}" target="_blank" rel="noopener">{{ _("変更後の元画面") }}</a>
         {%- endif -%}
         )
       </span>
     </span>
   {% endif %}
-  <a class="back-link" href="/?{{ query }}" data-japanese-inline-list-link>ページ一覧</a>
+  <a class="back-link" href="/?{{ query }}" data-japanese-inline-list-link>{{ _("ページ一覧") }}</a>
   {% endif %}
 </div>
 {% endblock %}
 {% block content %}
+{{ file_switch.dialog('/page', display_mode) }}
 <section class="section">
   <div class="detail-meta">
     <span class="status status-{{ detail.summary.status }}">{{ detail.summary.status }}</span>
     <span>{{ detail.summary.diff_count }} diffs</span>
     <span>{{ detail.summary.comment_count }} comments</span>
-    {% if detail.settings_overridden %}<span>全体設定: {{ detail.global_diff_count }} diffs</span>{% endif %}
+    {% if detail.settings_overridden %}<span>{{ _("全体設定: %(global_diff_count)s diffs")|format(global_diff_count=(detail.global_diff_count)) }}</span>{% endif %}
   </div>
   {% if not export_mode %}
   <form class="diff-detection-settings page-diff-detection-settings" method="get" action="/page">
     <input type="hidden" name="page_path" value="{{ detail.summary.relative_path }}">
+    {% if state.comparison_job %}<input type="hidden" name="comparison_job" value="{{ state.comparison_job }}">{% endif %}
     {% if state.comparison_mode == 'git_asciidoc' %}
       <input type="hidden" name="comparison_mode" value="git_asciidoc">
       <input type="hidden" name="adoc_file" value="{{ state.adoc_file or '' }}">
@@ -561,20 +566,20 @@
     {{ detection_settings.render(detail.effective_review_settings, detail.global_review_settings, detail.settings_override, settings_reset_url) }}
   </form>
   {% if detail.settings_overridden %}
-    <p class="settings-override-notice" role="status">このページのみ検出設定を変更中</p>
+    <p class="settings-override-notice" role="status">{{ _("このページのみ検出設定を変更中") }}</p>
   {% endif %}
   {% endif %}
   {% if detail.summary.diff_count == 0 and detail.canonical_diff_count > 0 %}
-    <p class="empty">現在の検出設定ではレビュー対象の差分はない。（設定適用前: {{ detail.canonical_diff_count }} diffs）</p>
+    <p class="empty">{{ _("現在の検出設定ではレビュー対象の差分はない。（設定適用前: %(canonical_diff_count)s diffs）")|format(canonical_diff_count=(detail.canonical_diff_count)) }}</p>
   {% endif %}
-  <nav class="diff-display-mode" aria-label="changed表示モード">
-    <span class="diff-display-mode-label">表示モード</span>
-    <a class="diff-display-mode-option" href="{{ side_by_side_url }}" data-preserve-diff-fragment {% if display_mode == "side-by-side" %}aria-current="page"{% endif %}>左右比較</a>
-    <a class="diff-display-mode-option" href="{{ unified_url }}" data-preserve-diff-fragment {% if display_mode == "unified" %}aria-current="page"{% endif %}>統合表示</a>
+  <nav class="diff-display-mode" aria-label="{{ _("changed表示モード") }}">
+    <span class="diff-display-mode-label">{{ _("表示モード") }}</span>
+    <a class="diff-display-mode-option" href="{{ side_by_side_url }}" data-preserve-diff-fragment {% if display_mode == "side-by-side" %}aria-current="page"{% endif %}>{{ _("左右比較") }}</a>
+    <a class="diff-display-mode-option" href="{{ unified_url }}" data-preserve-diff-fragment {% if display_mode == "unified" %}aria-current="page"{% endif %}>{{ _("統合表示") }}</a>
   </nav>
   {% if not export_mode and detail.summary.diff_count %}
     <div class="diff-display-mode">
-      <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}" data-japanese-inline-toggle data-preserve-diff-fragment>日本語の差分強調（β） {{ 'ON' if state.japanese_inline_beta else 'OFF' }}</a>
+      <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}" data-japanese-inline-toggle data-preserve-diff-fragment>{{ _("日本語の差分強調（β） %(OFF)s")|format(OFF=('ON' if state.japanese_inline_beta else 'OFF')) }}</a>
       <output role="status" data-japanese-inline-status></output>
     </div>
   {% endif %}
@@ -582,17 +587,17 @@
   <div class="diff-detail-layout">
     <nav
       class="diff-navigation"
-      aria-label="変更箇所ナビゲーション"
+      aria-label="{{ _("変更箇所ナビゲーション") }}"
       data-diff-navigation
       data-diff-total="{{ detail.summary.diff_count }}"
     >
-      <div class="diff-navigation-controls" role="group" aria-label="変更箇所の移動">
-        <button type="button" data-diff-navigation-action="first" disabled>先頭の差分</button>
-        <button type="button" data-diff-navigation-action="previous" disabled>前の差分</button>
-        <output class="diff-navigation-position" data-diff-navigation-position>{{ '0 / 0' if detail.summary.diff_count == 0 else '未選択 / ' ~ detail.summary.diff_count }}</output>
-        <button type="button" data-diff-navigation-action="next" disabled>次の差分</button>
+      <div class="diff-navigation-controls" role="group" aria-label="{{ _("変更箇所の移動") }}">
+        <button type="button" data-diff-navigation-action="first" disabled>{{ _("先頭の差分") }}</button>
+        <button type="button" data-diff-navigation-action="previous" disabled>{{ _("前の差分") }}</button>
+        <output class="diff-navigation-position" data-diff-navigation-position>{{ '0 / 0' if detail.summary.diff_count == 0 else _('未選択 / ') ~ detail.summary.diff_count }}</output>
+        <button type="button" data-diff-navigation-action="next" disabled>{{ _("次の差分") }}</button>
       </div>
-      <ol class="diff-navigation-rail" aria-label="変更位置" data-diff-navigation-rail></ol>
+      <ol class="diff-navigation-rail" aria-label="{{ _("変更位置") }}" data-diff-navigation-rail></ol>
       <p class="visually-hidden" aria-live="polite" data-diff-navigation-live></p>
     </nav>
 
@@ -615,7 +620,7 @@
             </div>
             <div class="change-single">
               <div class="change-bubble change-bubble-table">
-                <h2>表差分</h2>
+                <h2>{{ _("表差分") }}</h2>
                 {{ render_table(item.table) }}
                 {{ render_structure_changes(item.table.structure_changes) }}
                 {{ render_reference_changes(item.table.reference_changes) }}
@@ -647,25 +652,25 @@
               {% if diff.status == "changed" %}
                 <div class="change-pair">
                   <div class="change-bubble change-bubble-old">
-                    <h2>{{ "更新前（削除）" if display_mode == "unified" else "更新前" }}</h2>
+                    <h2>{{ _("更新前（削除）") if display_mode == "unified" else _("更新前") }}</h2>
                     {{ render_blocks(diff.old_blocks, asset_mode) }}
                   </div>
                   <div class="change-bubble change-bubble-new">
-                    <h2>{{ "更新後（追加）" if display_mode == "unified" else "更新後" }}</h2>
+                    <h2>{{ _("更新後（追加）") if display_mode == "unified" else _("更新後") }}</h2>
                     {{ render_blocks(diff.new_blocks, asset_mode) }}
                   </div>
                 </div>
               {% elif diff.status == "added" %}
                 <div class="change-single">
                   <div class="change-bubble change-bubble-new">
-                    <h2>追加</h2>
+                    <h2>{{ _("追加") }}</h2>
                     {{ render_blocks(diff.new_blocks, asset_mode) }}
                   </div>
                 </div>
               {% elif diff.status == "deleted" %}
                 <div class="change-single">
                   <div class="change-bubble change-bubble-old">
-                    <h2>削除</h2>
+                    <h2>{{ _("削除") }}</h2>
                     {{ render_blocks(diff.old_blocks, asset_mode) }}
                   </div>
                 </div>
@@ -684,8 +689,9 @@
       {% endfor %}
       </div>
     {% else %}
-      <p class="empty">差分はない。</p>
+      <p class="empty">{{ _("差分はない。") }}</p>
     {% endif %}
   </div>
 </section>
 {% endblock %}
+{% block extra_scripts %}{{ file_switch.script() }}{% endblock %}

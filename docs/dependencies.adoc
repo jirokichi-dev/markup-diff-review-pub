@@ -2,6 +2,10 @@
 
 既存の記録に基づく利用根拠を示す。過去の選定経緯が未記録の場合はその記載を保つ。
 
+== babel
+
+Python、Jinja、JavaScriptから翻訳対象を抽出し、gettextカタログを生成する。
+
 == beautifulsoup4
 
 Antora HTMLから本文を抽出しやすい。

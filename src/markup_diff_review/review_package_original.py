@@ -12,6 +12,7 @@ from bs4 import BeautifulSoup, Tag
 import lxml.etree as etree
 
 from markup_diff_review.extractor import _checkbox_text, annotate_original_html
+from markup_diff_review.localization import translate
 from markup_diff_review.models import SourceNodeDiffAnnotation, SourceNodeGapAnnotation
 from markup_diff_review.review_package import ReviewPackageError
 
@@ -172,7 +173,9 @@ def package_original_html(
             mark = soup.new_tag("span")
             mark["class"] = "adr-static-checkbox"
             mark["role"] = "img"
-            mark["aria-label"] = "完了" if checkbox_text == "[x]" else "未完了"
+            mark["aria-label"] = (
+                translate("完了") if checkbox_text == "[x]" else translate("未完了")
+            )
             mark.string = checkbox_text
             control.replace_with(mark)
             continue

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta, timezone
 from difflib import SequenceMatcher
 import hashlib
+import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import platform
 import re
@@ -80,6 +81,18 @@ from markup_diff_review.fingerprint import (
     image_reference_kind,
     resolve_local_image_path,
 )
+from markup_diff_review.localization import (
+    AUTOMATIC_LANGUAGE,
+    LANGUAGE_NAMES,
+    N_,
+    translate,
+    javascript_messages,
+    language,
+    ngettext,
+    pgettext,
+    resolve_language,
+    use_language,
+)
 from markup_diff_review.logging_config import get_logger
 from markup_diff_review.git_asciidoc import GitAsciidocError
 from markup_diff_review.git_capability import GitCapability, inspect_git_capability
@@ -120,6 +133,7 @@ from markup_diff_review.document_conversion import DOCUMENT_SUFFIXES
 from markup_diff_review.settings_repository import (
     ApplicationSettings,
     ApplicationSettingsRepository,
+    read_display_language,
     OriginalCompareMode,
 )
 from markup_diff_review.review_package import (
@@ -157,6 +171,15 @@ def format_comment_datetime(value: str) -> str:
 
 PACKAGE_DIR = Path(__file__).parent
 TEMPLATES = Jinja2Templates(directory=PACKAGE_DIR / "templates")
+TEMPLATES.env.add_extension("jinja2.ext.i18n")
+getattr(TEMPLATES.env, "install_gettext_callables")(
+    translate, ngettext, pgettext=pgettext
+)
+TEMPLATES.env.globals.update(
+    display_language=language,
+    javascript_messages=javascript_messages,
+    language_names=LANGUAGE_NAMES,
+)
 # 全画面で同じパッケージバージョンを表示し、テンプレートごとの重複定義を避ける。
 TEMPLATES.env.globals["app_version"] = __version__
 # コメント日時の機械可読値を維持しつつ、全表示で同じJST表記を再利用する。
@@ -164,16 +187,23 @@ TEMPLATES.env.filters["comment_datetime"] = format_comment_datetime
 # 同一バージョンの再ビルドでも変更済みstaticを取得できるよう内容をURLへ反映する。
 TEMPLATES.env.globals["static_asset_versions"] = {
     name: hashlib.sha256((PACKAGE_DIR / "static" / name).read_bytes()).hexdigest()[:12]
-    for name in ("app.css", "app.js", "original-overlay.css", "settings.js")
+    for name in (
+        "app.css",
+        "app.js",
+        "file-switch.js",
+        "i18n.js",
+        "original-overlay.css",
+        "settings.js",
+    )
 }
 DEFAULT_DB_PATH = default_db_path()
 DEFAULT_USER = "Reviewer"
 LOGGER = get_logger(__name__)
 SLOW_PAGE_SUMMARY_LOG_LIMIT = 5
-FOLDER_SELECTION_UNAVAILABLE_MESSAGE = (
+FOLDER_SELECTION_UNAVAILABLE_MESSAGE = N_(
     "フォルダー選択を開けません。パスを直接入力してください。"
 )
-FILE_SELECTION_UNAVAILABLE_MESSAGE = (
+FILE_SELECTION_UNAVAILABLE_MESSAGE = N_(
     "ファイル選択を開けません。パスを直接入力してください。"
 )
 WINDOWS_FOLDER_DIALOG_SCRIPT = """
@@ -263,7 +293,7 @@ PAGE_STATUS_LABELS: dict[PageStatus, str] = {
     "deleted": "deleted",
     "modified": "modified",
     "unchanged": "unchanged",
-    "conversion_failed": "判定不能",
+    "conversion_failed": N_("判定不能"),
 }
 DEFAULT_PAGE_STATUS_FILTER: tuple[PageStatus, ...] = (
     "added",
@@ -287,7 +317,7 @@ URL_LIKE_TEXT_PATTERN = re.compile(
     r"^(?:\.\.?/|[/#?])|(?:^|/)[a-z0-9._~%+-]+/|\?[a-z0-9._~-]+=)"
 )
 REFERENCE_DIFF_ATTRIBUTES = ("href", "title", "target", "rel", "download", "type")
-REVIEW_PACKAGE_REDACTED_LOCAL_PATH = "ローカルパス（非表示）"
+REVIEW_PACKAGE_REDACTED_LOCAL_PATH = N_("ローカルパス（非表示）")
 REVIEW_PACKAGE_URL_ATTRIBUTE_NAMES = frozenset(
     {"background", "data", "href", "poster", "src", "xlink:href"}
 )
@@ -308,23 +338,23 @@ ReviewInfoVisibility = Literal["visible", "hidden"]
 DEFAULT_REVIEW_INFO_VISIBILITY: ReviewInfoVisibility = "hidden"
 REVIEW_INFO_VISIBILITIES: tuple[ReviewInfoVisibility, ...] = ("visible", "hidden")
 STRUCTURE_METADATA_LABELS: dict[BlockStructureMetadataKey, str] = {
-    "list_kind": "リスト種別",
-    "code_title": "コードタイトル",
-    "code_language": "コード言語",
-    "table_title": "表タイトル",
-    "table_column_count": "表の列数",
-    "cell_role": "セル種別",
-    "cell_rowspan": "行結合",
-    "cell_colspan": "列結合",
-    "separator_kind": "区切り種別",
+    "list_kind": N_("リスト種別"),
+    "code_title": N_("コードタイトル"),
+    "code_language": N_("コード言語"),
+    "table_title": N_("表タイトル"),
+    "table_column_count": N_("表の列数"),
+    "cell_role": N_("セル種別"),
+    "cell_rowspan": N_("行結合"),
+    "cell_colspan": N_("列結合"),
+    "separator_kind": N_("区切り種別"),
 }
 STRUCTURE_METADATA_VALUE_LABELS: dict[tuple[BlockStructureMetadataKey, str], str] = {
-    ("list_kind", "unordered"): "箇条書き",
-    ("list_kind", "ordered"): "番号付きリスト",
-    ("cell_role", "header"): "ヘッダー",
-    ("cell_role", "data"): "データ",
-    ("separator_kind", "horizontal_rule"): "水平線",
-    ("separator_kind", "page_break"): "改ページ",
+    ("list_kind", "unordered"): N_("箇条書き"),
+    ("list_kind", "ordered"): N_("番号付きリスト"),
+    ("cell_role", "header"): N_("ヘッダー"),
+    ("cell_role", "data"): N_("データ"),
+    ("separator_kind", "horizontal_rule"): N_("水平線"),
+    ("separator_kind", "page_break"): N_("改ページ"),
 }
 ComparisonMode = Literal["generated_sites", "git_asciidoc", "git_revisions"]
 DEFAULT_COMPARISON_MODE: ComparisonMode = "generated_sites"
@@ -335,31 +365,31 @@ COMPARISON_MODES: tuple[ComparisonMode, ...] = (
 )
 COMPARISON_JOB_STEPS: dict[ComparisonMode, tuple[str, ...]] = {
     "generated_sites": (
-        "入力確認",
-        "比較対象ページの確認",
-        "ページ比較",
-        "結果準備",
+        N_("入力確認"),
+        N_("比較対象ページの確認"),
+        N_("ページ比較"),
+        N_("結果準備"),
     ),
     "git_asciidoc": (
-        "入力・Git確認",
-        "HEAD/現在版スナップショット作成",
-        "比較用HTML生成",
-        "ページ比較",
-        "結果準備",
+        N_("入力・Git確認"),
+        N_("HEAD/現在版スナップショット作成"),
+        N_("比較用HTML生成"),
+        N_("ページ比較"),
+        N_("結果準備"),
     ),
     "git_revisions": (
-        "入力・リビジョン確認",
-        "変更文書抽出",
-        "両リビジョンのスナップショット作成",
-        "比較用HTML生成",
-        "ページ比較",
-        "結果準備",
+        N_("入力・リビジョン確認"),
+        N_("変更文書抽出"),
+        N_("両リビジョンのスナップショット作成"),
+        N_("比較用HTML生成"),
+        N_("ページ比較"),
+        N_("結果準備"),
     ),
 }
 COMPARISON_MODE_LABELS: dict[ComparisonMode, str] = {
-    "generated_sites": "生成済みサイトを比較",
-    "git_asciidoc": "Git管理の文書を比較",
-    "git_revisions": "Gitの2リビジョンを比較",
+    "generated_sites": N_("生成済みサイトを比較"),
+    "git_asciidoc": N_("Git管理の文書を比較"),
+    "git_revisions": N_("Gitの2リビジョンを比較"),
 }
 
 
@@ -388,7 +418,7 @@ class ReviewState:
     page_paths: tuple[str, ...] | None = None
     git_changes: tuple[GitPageChange, ...] = ()
     conversion_reports: tuple[ConversionReport, ...] = ()
-    # OSS画面から既存の一覧へ戻るためのIDであり、比較条件とは独立する。
+    # 一覧の再表示とファイル切り替えで保持済みのページ要約を参照する。
     comparison_job: str | None = None
     # 全体設定の保存先と比較開始時の形式を、URLへ露出せず保持する。
     settings_path: Path | None = None
@@ -489,7 +519,7 @@ class ReviewPackagePageView:
     detail_url: str | None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class _ComparisonJobPayload:
     """完了した比較ジョブが結果URLの再表示に使用する内部データである。"""
 
@@ -500,6 +530,33 @@ class _ComparisonJobPayload:
     reclassified_pages: dict[ReviewSettings, tuple[PageSummary, ...]] = field(
         default_factory=dict
     )
+    reclassification_lock: threading.Lock = field(default_factory=threading.Lock)
+    list_refresh_requested: bool = False
+
+    def pages_for(
+        self, settings: ReviewSettings, *, refresh_list: bool = False
+    ) -> tuple[PageSummary, ...]:
+        """settings別の一覧を使い、refresh_list時に保留中の一覧更新を適用する。"""
+        with self.reclassification_lock:
+            if refresh_list and self.list_refresh_requested:
+                self.all_pages = build_page_summaries(
+                    self.state, review_settings=settings
+                )
+                self.review_settings = settings
+                self.reclassified_pages.clear()
+                self.list_refresh_requested = False
+            if settings == self.review_settings:
+                return self.all_pages
+            if settings not in self.reclassified_pages:
+                self.reclassified_pages[settings] = build_page_summaries(
+                    self.state, review_settings=settings
+                )
+            return self.reclassified_pages[settings]
+
+    def request_list_refresh(self) -> None:
+        """コメント操作後の一覧表示で件数とページ状態を更新できるようにする。"""
+        with self.reclassification_lock:
+            self.list_refresh_requested = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -554,12 +611,19 @@ class DetailDocumentLocation:
         if self.old_heading_paths == self.new_heading_paths:
             return _heading_range_label(self.old_heading_paths)
         if not self.old_heading_paths:
-            return f"追加後: {_heading_range_label(self.new_heading_paths)}"
+            return translate(
+                "追加後: %(new_heading_paths)s",
+                new_heading_paths=_heading_range_label(self.new_heading_paths),
+            )
         if not self.new_heading_paths:
-            return f"削除前: {_heading_range_label(self.old_heading_paths)}"
-        return (
-            f"更新前: {_heading_range_label(self.old_heading_paths)} / "
-            f"更新後: {_heading_range_label(self.new_heading_paths)}"
+            return translate(
+                "削除前: %(old_heading_paths)s",
+                old_heading_paths=_heading_range_label(self.old_heading_paths),
+            )
+        return translate(
+            "更新前: %(old_heading_paths)s / 更新後: %(new_heading_paths)s",
+            old_heading_paths=_heading_range_label(self.old_heading_paths),
+            new_heading_paths=_heading_range_label(self.new_heading_paths),
         )
 
 
@@ -769,7 +833,7 @@ class _AlignedBlock:
     new_block: ContentBlock | None
 
 
-NO_HEADING_LOCATION = "文書冒頭（見出しなし）"
+NO_HEADING_LOCATION = N_("文書冒頭（見出しなし）")
 
 
 def _detail_document_location(
@@ -887,6 +951,19 @@ def create_app(
     app = FastAPI(title="Markup Diff Review")
     settings_repository = ApplicationSettingsRepository(initial_settings_path)
     app.state.settings_repository = settings_repository
+    display_preference = read_display_language(settings_repository.db_path)
+    settings_save_lock = threading.Lock()
+
+    def save_application_settings(
+        values: ApplicationSettings, preference: str | None
+    ) -> None:
+        """valuesとpreferenceを確定した順に、実行中の全体設定へ適用する。"""
+        nonlocal display_preference
+        with settings_save_lock:
+            settings_repository.save(values, display_language=preference)
+            if preference is not None:
+                display_preference = preference
+
     session_store = comparison_store or ComparisonSessionStore()
     job_manager = comparison_job_manager or ComparisonJobManager()
     resolved_git_capability = git_capability or inspect_git_capability()
@@ -904,6 +981,22 @@ def create_app(
     static_dir = PACKAGE_DIR / "static"
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
+    # WebとZIP描画を、同時に処理されるブラウザごとの表示言語に結び付ける。
+    @app.middleware("http")
+    async def apply_display_language(request: Request, call_next) -> Response:
+        """requestの保存値とブラウザ言語を解決してcall_nextに渡す。"""
+        if request.url.path.startswith("/static/"):
+            return await call_next(request)
+        value = resolve_language(
+            display_preference, ",".join(request.headers.getlist("accept-language"))
+        )
+        with use_language(value):
+            response = await call_next(request)
+        if not request.url.path.startswith("/original/"):
+            response.headers.setdefault("Content-Language", value)
+        response.headers.add_vary_header("Accept-Language")
+        return response
+
     # 比較実行前にも、コメントDBと独立した全体設定を編集する。
     @app.get("/settings", response_class=HTMLResponse)
     def application_settings(
@@ -917,6 +1010,7 @@ def create_app(
                 "settings": settings_repository.get(),
                 "return_to": _validated_oss_return_url(return_to),
                 "saved": saved == "1",
+                "language_preference": display_preference,
                 "error": None,
             },
         )
@@ -931,9 +1025,17 @@ def create_app(
             "detect_heading_anchor_id_changes",
             "detect_link_attribute_changes",
         )
-        if any(form.get(name) not in {"on", "off"} for name in fields) or any(
-            form.get(name, "off") not in {"on", "off"}
-            for name in ("enable_asciidoc", "enable_markdown")
+        submitted_preference = form.get("display_language")
+        if (
+            (
+                submitted_preference is not None
+                and submitted_preference not in (AUTOMATIC_LANGUAGE, *LANGUAGE_NAMES)
+            )
+            or any(form.get(name) not in {"on", "off"} for name in fields)
+            or any(
+                form.get(name, "off") not in {"on", "off"}
+                for name in ("enable_asciidoc", "enable_markdown")
+            )
         ):
             return TEMPLATES.TemplateResponse(
                 request,
@@ -942,7 +1044,8 @@ def create_app(
                     "settings": settings_repository.get(),
                     "return_to": return_to,
                     "saved": False,
-                    "error": "設定の値が正しくない。選択し直して保存する。",
+                    "language_preference": display_preference,
+                    "error": translate("設定の値が正しくない。選択し直して保存する。"),
                 },
                 status_code=400,
             )
@@ -953,7 +1056,7 @@ def create_app(
                 **{name: form[name] == "on" for name in fields}
             ),
         )
-        await run_in_threadpool(settings_repository.save, values)
+        await run_in_threadpool(save_application_settings, values, submitted_preference)
         return RedirectResponse(
             "/settings?" + urlencode({"return_to": return_to, "saved": "1"}),
             status_code=303,
@@ -963,7 +1066,9 @@ def create_app(
     def save_original_compare_mode(mode: OriginalCompareMode) -> Response:
         """modeだけを全体設定に保存し、比較の再実行や遷移を伴わず応答する。"""
         if not settings_repository.save_original_compare_mode(mode):
-            raise HTTPException(503, "元画面比較の表示モードを保存できない。")
+            raise HTTPException(
+                503, translate("元画面比較の表示モードを保存できない。")
+            )
         return Response(status_code=204)
 
     # 比較前でも同梱したOSS通知を確認できる入口を提供する。
@@ -974,7 +1079,7 @@ def create_app(
         try:
             notices, error = load_oss_notices(PACKAGE_DIR), None
         except (OSError, ValueError, KeyError):
-            notices, error = [], "OSSのライセンス情報を読み込めない。"
+            notices, error = [], translate("OSSのライセンス情報を読み込めない。")
         return TEMPLATES.TemplateResponse(
             request,
             "oss_licenses.html",
@@ -1092,9 +1197,8 @@ def create_app(
         if comparison_job:
             completed_result = job_manager.get_result(comparison_job)
             if completed_result is None:
-                error = (
-                    "この比較ジョブは存在しないか期限切れです。"
-                    "比較条件を入力して再度実行してください。"
+                error = translate(
+                    "この比較ジョブは存在しないか期限切れです。比較条件を入力して再度実行してください。"
                 )
             else:
                 _, payload = completed_result
@@ -1115,28 +1219,21 @@ def create_app(
                     all_pages = payload.all_pages
                     error = None
                     try:
-                        if effective_review_settings != payload.review_settings:
-                            # 保持したHTMLを再分類し、Git変換や比較対象選定は再実行しない。
-                            if (
-                                effective_review_settings
-                                not in payload.reclassified_pages
-                            ):
-                                payload.reclassified_pages[
-                                    effective_review_settings
-                                ] = build_page_summaries(
-                                    state, review_settings=effective_review_settings
-                                )
-                            all_pages = payload.reclassified_pages[
-                                effective_review_settings
-                            ]
+                        all_pages = payload.pages_for(
+                            effective_review_settings, refresh_list=True
+                        )
                     except (OSError, ValueError, ComparisonOperationError):
                         # 設定変更時にも、失われた比較HTMLを500応答へ漏らさない。
-                        error = "保持した比較結果を読み取れない。比較条件を確認して再度比較する。"
+                        error = translate(
+                            "保持した比較結果を読み取れない。比較条件を確認して再度比較する。"
+                        )
                     pages = _filter_page_summaries(all_pages, status_filter)
                     comparison_requested = True
                     stored_result = True
                 else:
-                    error = "比較結果を読み取れません。比較を再度実行してください。"
+                    error = translate(
+                        "比較結果を読み取れません。比較を再度実行してください。"
+                    )
         elif restore_only is None:
             comparison_requested = _comparison_requested(
                 old_site=old_site,
@@ -1183,12 +1280,12 @@ def create_app(
             and (state.old_site is None or state.new_site is None)
         ):
             error = (
-                "文書ファイルを指定してください。"
+                translate("文書ファイルを指定してください。")
                 if selected_mode == "git_asciidoc"
                 else (
-                    "Gitリポジトリ、比較元、比較先を指定してください。"
+                    translate("Gitリポジトリ、比較元、比較先を指定してください。")
                     if selected_mode == "git_revisions"
-                    else "old-siteとnew-siteを指定してください。"
+                    else translate("old-siteとnew-siteを指定してください。")
                 )
             )
         elif (
@@ -1208,21 +1305,22 @@ def create_app(
                 pages = _filter_page_summaries(all_pages, status_filter)
                 if comparison_requested and not all_pages:
                     error = (
-                        "比較対象のHTMLファイルが見つからない。"
+                        translate("比較対象のHTMLファイルが見つからない。")
                         if selected_mode == "git_asciidoc"
                         else (
                             None
                             if selected_mode == "git_revisions"
                             else (
-                                "HTMLファイルが見つかりません。"
-                                "Antoraで生成済みのHTML出力フォルダーを指定してください。"
+                                translate(
+                                    "HTMLファイルが見つかりません。Antoraで生成済みのHTML出力フォルダーを指定してください。"
+                                )
                             )
                         )
                     )
             except (FileNotFoundError, NotADirectoryError) as exc:
-                error = f"フォルダーを読み取れません: {exc}"
+                error = translate("フォルダーを読み取れません: %(exc)s", exc=exc)
             except OSError as exc:
-                error = f"比較中にエラーが発生しました: {exc}"
+                error = translate("比較中にエラーが発生しました: %(exc)s", exc=exc)
 
         # CLI初期値・従来URLの同期比較も、OSSとの往復で再計算しない結果として保持する。
         if comparison_requested and error is None:
@@ -1248,7 +1346,7 @@ def create_app(
                 retained, _ = job_manager.start(
                     secrets.token_urlsafe(24),
                     selected_mode,
-                    ("結果準備",),
+                    (translate("結果準備"),),
                     retain_result,
                     retry_url=_comparison_retry_url(state, diff_display_mode),
                     run_inline=True,
@@ -1376,7 +1474,7 @@ def create_app(
                 state,
                 display_mode,
                 resolved_git_capability.error_message
-                or "Gitを使用する比較を利用できません。",
+                or translate("Gitを使用する比較を利用できません。"),
             )
         validation_error = _comparison_job_input_error(state)
         if validation_error is not None:
@@ -1468,8 +1566,9 @@ def create_app(
             return JSONResponse(
                 {
                     "error": (
-                        "この比較ジョブは存在しないか期限切れです。"
-                        "比較条件を入力して再度実行してください。"
+                        translate(
+                            "この比較ジョブは存在しないか期限切れです。比較条件を入力して再度実行してください。"
+                        )
                     )
                 },
                 status_code=404,
@@ -1489,7 +1588,7 @@ def create_app(
         snapshot = job_manager.cancel(job_id)
         if snapshot is None:
             return JSONResponse(
-                {"error": "中止する比較ジョブが存在しないか期限切れです。"},
+                {"error": translate("中止する比較ジョブが存在しないか期限切れです。")},
                 status_code=404,
             )
         return JSONResponse(_comparison_job_json(snapshot))
@@ -1573,6 +1672,9 @@ def create_app(
             {
                 "state": state,
                 "detail": detail,
+                "file_switch_entries": _file_switch_entries(
+                    job_manager, state, status_filter, detail
+                ),
                 "oss_return_url": _oss_return_url(
                     state, status_filter, diff_display_mode, review_info_visibility
                 ),
@@ -1701,17 +1803,25 @@ def create_app(
         )
         detail = build_page_detail(state, page_path, settings_override)
         original_diff_targets = _original_diff_targets(detail)
+        requested_mode = request.query_params.get("original_mode")
         return TEMPLATES.TemplateResponse(
             request,
             "original_compare.html",
             {
                 "state": state,
                 "detail": detail,
+                "file_switch_entries": _file_switch_entries(
+                    job_manager, state, status_filter, detail
+                ),
                 "oss_return_url": _oss_return_url(
                     state, status_filter, diff_display_mode, review_info_visibility
                 ),
                 "original_diff_targets": original_diff_targets,
-                "original_mode": settings_repository.get_original_compare_mode(),
+                "original_mode": (
+                    requested_mode
+                    if requested_mode in {"focus", "standard"}
+                    else settings_repository.get_original_compare_mode()
+                ),
                 "page_detail_url": _page_url(
                     page_path,
                     state,
@@ -1851,7 +1961,9 @@ def create_app(
         diff_block_id = _required_comment_form_value(form, "diff_block_id")
         body = form.get("body")
         if body is None:
-            raise HTTPException(status_code=400, detail="コメント本文が必要です。")
+            raise HTTPException(
+                status_code=400, detail=translate("コメント本文が必要です。")
+            )
         state = _request_review_state(
             old_site=form.get("old_site"),
             new_site=form.get("new_site"),
@@ -1874,10 +1986,10 @@ def create_app(
             )
         except ValueError as exc:
             raise HTTPException(
-                status_code=400, detail="コメント本文が必要です。"
+                status_code=400, detail=translate("コメント本文が必要です。")
             ) from exc
         return RedirectResponse(
-            _comment_return_url(form, state),
+            _comment_return_url(form, state, job_manager),
             status_code=303,
         )
 
@@ -1895,7 +2007,9 @@ def create_app(
         form = await _read_urlencoded_form(request)
         body = form.get("body")
         if body is None:
-            raise HTTPException(status_code=400, detail="コメント本文が必要です。")
+            raise HTTPException(
+                status_code=400, detail=translate("コメント本文が必要です。")
+            )
         state = _request_review_state(
             old_site=form.get("old_site"),
             new_site=form.get("new_site"),
@@ -1914,13 +2028,15 @@ def create_app(
             repository.update_comment(comment_id, body)
         except ValueError as exc:
             raise HTTPException(
-                status_code=400, detail="コメント本文が必要です。"
+                status_code=400, detail=translate("コメント本文が必要です。")
             ) from exc
         except KeyError as exc:
             raise HTTPException(
-                status_code=404, detail="コメントが見つかりません。"
+                status_code=404, detail=translate("コメントが見つかりません。")
             ) from exc
-        return RedirectResponse(_comment_return_url(form, state), status_code=303)
+        return RedirectResponse(
+            _comment_return_url(form, state, job_manager), status_code=303
+        )
 
     @app.post("/comments/{comment_id}/status")
     async def change_comment_status(
@@ -1940,7 +2056,9 @@ def create_app(
         if status not in {"open", "resolved"}:
             raise HTTPException(
                 status_code=400,
-                detail="コメント状態はopenまたはresolvedで指定してください。",
+                detail=translate(
+                    "コメント状態はopenまたはresolvedで指定してください。"
+                ),
             )
         state = _request_review_state(
             old_site=form.get("old_site"),
@@ -1960,9 +2078,11 @@ def create_app(
             repository.resolve_comment(comment_id, resolved=status == "resolved")
         except KeyError as exc:
             raise HTTPException(
-                status_code=404, detail="コメントが見つかりません。"
+                status_code=404, detail=translate("コメントが見つかりません。")
             ) from exc
-        return RedirectResponse(_comment_return_url(form, state), status_code=303)
+        return RedirectResponse(
+            _comment_return_url(form, state, job_manager), status_code=303
+        )
 
     @app.post("/comments/{comment_id}/delete")
     async def delete_comment(comment_id: int, request: Request) -> RedirectResponse:
@@ -1994,9 +2114,11 @@ def create_app(
             repository.delete_comment(comment_id)
         except KeyError as exc:
             raise HTTPException(
-                status_code=404, detail="コメントが見つかりません。"
+                status_code=404, detail=translate("コメントが見つかりません。")
             ) from exc
-        return RedirectResponse(_comment_return_url(form, state), status_code=303)
+        return RedirectResponse(
+            _comment_return_url(form, state, job_manager), status_code=303
+        )
 
     @app.post("/review-package")
     async def export_review_package(request: Request) -> FileResponse:
@@ -2048,7 +2170,7 @@ def create_app(
             )
             raise HTTPException(
                 status_code=500,
-                detail="閲覧専用ZIPを作成できませんでした。",
+                detail=translate("閲覧専用ZIPを作成できませんでした。"),
             ) from exc
 
         return FileResponse(
@@ -2173,22 +2295,24 @@ def _comparison_job_input_error(state: ReviewState) -> str | None:
         state.comparison_mode in {"git_asciidoc", "git_revisions"}
         and not state.document_suffixes
     ):
-        return "文書比較は設定で無効になっている。設定でAsciiDocまたはMarkdownを有効にする。"
+        return translate(
+            "文書比較は設定で無効になっている。設定でAsciiDocまたはMarkdownを有効にする。"
+        )
     if state.comparison_mode == "git_asciidoc":
         if state.adoc_file is None:
-            return "文書ファイルを指定してください。"
+            return translate("文書ファイルを指定してください。")
         suffix = state.adoc_file.suffix.lower()
         if suffix in DOCUMENT_SUFFIXES and suffix not in state.document_suffixes:
-            return (
+            return translate(
                 "この文書形式は設定で無効になっている。比較対象の形式を設定で変更する。"
             )
         return None
     if state.comparison_mode == "git_revisions":
         if state.git_repository is None or not state.before_ref or not state.after_ref:
-            return "Gitリポジトリ、比較元、比較先を指定してください。"
+            return translate("Gitリポジトリ、比較元、比較先を指定してください。")
         return None
     if state.old_site is None or state.new_site is None:
-        return "old-siteとnew-siteを指定してください。"
+        return translate("old-siteとnew-siteを指定してください。")
     return None
 
 
@@ -2360,7 +2484,7 @@ def _run_comparison_job(
                 validation_exception = ValueError(validation_error)
                 raise ComparisonOperationError(
                     "input",
-                    "比較条件の確認",
+                    N_("比較条件の確認"),
                     validation_exception,
                 ) from validation_exception
             assert state.old_site is not None
@@ -2369,12 +2493,13 @@ def _run_comparison_job(
             site_pages = _scan_sites_for_comparison_job(state)
             if not site_pages:
                 no_pages_exception = ValueError(
-                    "HTMLファイルが見つかりません。"
-                    "Antoraで生成済みのHTML出力フォルダーを指定してください。"
+                    N_(
+                        "HTMLファイルが見つかりません。Antoraで生成済みのHTML出力フォルダーを指定してください。"
+                    )
                 )
                 raise ComparisonOperationError(
                     "target_scan",
-                    "比較対象ページの列挙",
+                    N_("比較対象ページの列挙"),
                     no_pages_exception,
                 ) from no_pages_exception
             context.begin_step(3, total_units=len(site_pages))
@@ -2385,21 +2510,21 @@ def _run_comparison_job(
             except AsciidoctorRuntimeError as exc:
                 raise ComparisonOperationError(
                     "asciidoc",
-                    "文書変換",
+                    N_("文書変換"),
                     exc,
                 ) from exc
             except GitAsciidocError as exc:
-                raise ComparisonOperationError("git", "Git処理", exc) from exc
+                raise ComparisonOperationError("git", N_("Git処理"), exc) from exc
             except OSError as exc:
                 raise ComparisonOperationError(
                     "file_io",
-                    "比較用ファイルの読み取り",
+                    N_("比較用ファイルの読み取り"),
                     exc,
                 ) from exc
             except ValueError as exc:
                 raise ComparisonOperationError(
                     "input",
-                    "比較条件の確認",
+                    N_("比較条件の確認"),
                     exc,
                 ) from exc
             created_session_id = state.comparison_session
@@ -2411,20 +2536,20 @@ def _run_comparison_job(
             site_pages = _scan_sites_for_comparison_job(state)
             if len(site_pages) != expected_page_count:
                 incomplete_html_exception = ValueError(
-                    "比較用HTMLを読み取れません。比較を再度実行してください。"
+                    N_("比較用HTMLを読み取れません。比較を再度実行してください。")
                 )
                 raise ComparisonOperationError(
                     "file_io",
-                    "比較用HTMLの読み取り",
+                    N_("比較用HTMLの読み取り"),
                     incomplete_html_exception,
                 ) from incomplete_html_exception
             if state.comparison_mode == "git_asciidoc" and not site_pages:
                 missing_html_exception = ValueError(
-                    "比較対象のHTMLファイルが見つからない。"
+                    N_("比較対象のHTMLファイルが見つからない。")
                 )
                 raise ComparisonOperationError(
                     "file_io",
-                    "比較用HTMLの読み取り",
+                    N_("比較用HTMLの読み取り"),
                     missing_html_exception,
                 ) from missing_html_exception
             result_step = 5 if state.comparison_mode == "git_asciidoc" else 6
@@ -2480,7 +2605,7 @@ def _scan_sites_for_comparison_job(state: ReviewState) -> tuple[SitePage, ...]:
     for comparison_side, site_root in comparison_roots:
         with _comparison_operation(
             "target_scan",
-            "比較フォルダーの確認",
+            N_("比較フォルダーの確認"),
             comparison_side=comparison_side,
         ):
             if not site_root.exists():
@@ -2488,7 +2613,7 @@ def _scan_sites_for_comparison_job(state: ReviewState) -> tuple[SitePage, ...]:
             if not site_root.is_dir():
                 raise NotADirectoryError(site_root)
 
-    with _comparison_operation("target_scan", "比較対象ページの列挙"):
+    with _comparison_operation("target_scan", N_("比較対象ページの列挙")):
         return scan_sites(
             state.old_site,
             state.new_site,
@@ -2545,11 +2670,13 @@ def _comparison_job_json(snapshot: ComparisonJobSnapshot) -> dict[str, object]:
         "job_id": snapshot.job_id,
         "status": snapshot.status,
         "comparison_mode": snapshot.comparison_mode,
-        "comparison_mode_label": COMPARISON_MODE_LABELS[snapshot.comparison_mode],
+        "comparison_mode_label": translate(
+            COMPARISON_MODE_LABELS[snapshot.comparison_mode]
+        ),
         "step_number": snapshot.step_number,
         "total_steps": snapshot.total_steps,
-        "step_name": snapshot.step_name,
-        "step_names": list(snapshot.step_names),
+        "step_name": translate(snapshot.step_name),
+        "step_names": [translate(name) for name in snapshot.step_names],
         "completed_units": snapshot.completed_units,
         "total_units": snapshot.total_units,
         "started_at": snapshot.started_at.isoformat(),
@@ -2561,7 +2688,7 @@ def _comparison_job_json(snapshot: ComparisonJobSnapshot) -> dict[str, object]:
             if failure is not None
             else snapshot.retry_url
         ),
-        "error": snapshot.error,
+        "error": translate(snapshot.error) if snapshot.error is not None else None,
         "failure": _comparison_failure_json(failure),
         "cancel_requested": snapshot.cancel_requested,
     }
@@ -2581,12 +2708,12 @@ def _comparison_failure_json(
     if failure is None:
         return None
     side_labels: dict[ComparisonSide, str] = {
-        "old": "変更前",
-        "new": "変更後",
+        "old": translate("変更前"),
+        "new": translate("変更後"),
     }
     return {
-        "summary": failure.summary,
-        "step_name": failure.step_name,
+        "summary": translate(failure.summary),
+        "step_name": translate(failure.step_name),
         "target_page": failure.target_page,
         "comparison_side": failure.comparison_side,
         "comparison_side_label": (
@@ -2594,9 +2721,9 @@ def _comparison_failure_json(
             if failure.comparison_side is not None
             else None
         ),
-        "operation": failure.operation,
-        "cause": failure.cause,
-        "action": failure.action,
+        "operation": translate(failure.operation),
+        "cause": translate(failure.cause),
+        "action": translate(failure.action),
         "error_id": failure.error_id,
     }
 
@@ -2620,12 +2747,17 @@ def _comparison_failure_retry_url(
         for key, value in parse_qsl(split_url.query, keep_blank_values=True)
         if key != "comparison_error"
     ]
-    target = failure.target_page or "特定前"
+    target = failure.target_page or translate("特定前")
     query_items.append(
         (
             "comparison_error",
-            f"{failure.summary} 対象: {target}。"
-            f"処理: {failure.operation}。エラーID: {failure.error_id}",
+            translate(
+                "%(summary)s 対象: %(target)s。処理: %(operation)s。エラーID: %(error_id)s",
+                summary=translate(failure.summary),
+                target=target,
+                operation=translate(failure.operation),
+                error_id=failure.error_id,
+            ),
         )
     )
     return urlunsplit(
@@ -2677,7 +2809,7 @@ def build_page_summaries(
         state.new_site,
         state.db_path,
     )
-    with _comparison_operation("comment_database", "コメントDBの準備"):
+    with _comparison_operation("comment_database", N_("コメントDBの準備")):
         repository = CommentRepository(state.db_path)
         review_settings = (
             review_settings
@@ -2872,6 +3004,54 @@ def _filter_page_summaries(
     """
     selected = set(status_filter.statuses)
     return tuple(page for page in pages if page.status in selected)
+
+
+def _matching_comparison_payload(
+    jobs: ComparisonJobManager, state: ReviewState
+) -> _ComparisonJobPayload | None:
+    """jobsからstateと同じサイト・セッション・コメントDBの完了結果を取得する。"""
+    result = jobs.get_result(state.comparison_job) if state.comparison_job else None
+    if result is None or not isinstance(payload := result[1], _ComparisonJobPayload):
+        return None
+    saved = payload.state
+    if (
+        saved.comparison_mode != state.comparison_mode
+        or saved.comparison_session != state.comparison_session
+        or (saved.old_site, saved.new_site) != (state.old_site, state.new_site)
+        or saved.db_path != state.db_path
+    ):
+        return None
+    return payload
+
+
+def _file_switch_entries(
+    jobs: ComparisonJobManager,
+    state: ReviewState,
+    status_filter: PageStatusFilter,
+    detail: PageDetail,
+) -> list[tuple[str, PageStatus, int]]:
+    """現在の比較で開ける別ページの相対パス、状態、差分件数を返す。
+
+    Args:
+        jobs: 完了した比較結果のストア。
+        state: 現在の詳細画面の比較条件。
+        status_filter: 一覧で有効な状態フィルター。
+        detail: 現在のページと全体の検出設定。
+    """
+    payload = _matching_comparison_payload(jobs, state)
+    if payload is None:
+        return []
+    try:
+        pages = payload.pages_for(detail.global_review_settings)
+    except (OSError, ValueError, ComparisonOperationError):
+        # 詳細を表示できる場合は、候補一覧の再分類に失敗しても詳細表示を継続する。
+        return []
+    return [
+        (page.relative_path, page.status, page.diff_count)
+        for page in _filter_page_summaries(pages, status_filter)
+        if page.status != "conversion_failed"
+        and page.relative_path != detail.summary.relative_path
+    ]
 
 
 def _review_setting_override(value: str | None) -> ReviewSettingOverride:
@@ -3160,9 +3340,11 @@ def export_review_package_to_path(
             state, review_settings=review_settings
         )
     except OSError as exc:
-        raise ReviewPackageInputError(f"比較結果を読み取れません: {exc}") from exc
+        raise ReviewPackageInputError(
+            translate("比較結果を読み取れません: %(exc)s", exc=exc)
+        ) from exc
     if not pages and not allow_empty:
-        raise ReviewPackageInputError("出力できる比較結果がありません。")
+        raise ReviewPackageInputError(translate("出力できる比較結果がありません。"))
 
     comparison_id = comparison_id or f"cmp_{secrets.token_hex(16)}"
     created_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -3204,23 +3386,45 @@ def _write_review_package_archive(
         created_at: UTCのISO 8601作成日時。
         review_settings: 一覧・詳細・manifestで共有する検出設定。
     """
-    # 共通headのfaviconをZIP内からも相対参照できるよう同梱する。
+    # 同梱ページの候補一覧を共通資産に1回だけ持たせる。
+    page_stems = {
+        page.relative_path: _review_package_page_stem(index, page.relative_path)
+        for index, page in enumerate(pages, start=1)
+        if page.status != "conversion_failed"
+    }
+    switch_entries = [
+        (
+            page.relative_path,
+            page.status,
+            page.diff_count,
+            page_stems[page.relative_path],
+        )
+        for page in pages
+        if page.relative_path in page_stems
+    ]
+    static = PACKAGE_DIR / "static"
     files: dict[str, bytes] = {
         "assets/favicon.png": (PACKAGE_DIR / "static" / "favicon.png").read_bytes(),
         "assets/app.css": (PACKAGE_DIR / "static" / "app.css").read_bytes(),
         "assets/original-overlay.css": (
             PACKAGE_DIR / "static" / "original-overlay.css"
         ).read_bytes(),
-        "assets/review-package.js": (
-            PACKAGE_DIR / "static" / "review-package.js"
-        ).read_bytes(),
+        "assets/review-package.js": b"\n".join(
+            (
+                f"globalThis.markupDiffMessages = {json.dumps(javascript_messages(language()))};".encode(),
+                (static / "i18n.js").read_bytes(),
+                f"const reviewPackageSwitchEntries = {json.dumps(switch_entries)};".encode(),
+                (static / "review-package.js").read_bytes(),
+                (static / "file-switch.js").read_bytes(),
+            )
+        ),
         "assets/review-package-original.js": (_review_package_original_javascript()),
     }
     manifest_pages: list[dict[str, object]] = []
     page_views: list[ReviewPackagePageView] = []
     site_pages_by_path = {page.relative_path: page for page in site_pages}
 
-    for page_index, summary in enumerate(pages, start=1):
+    for summary in pages:
         detail_url: str | None = None
         manifest_page: dict[str, object] = {
             "page_path": summary.relative_path,
@@ -3245,10 +3449,7 @@ def _write_review_package_archive(
                 site_page=site_page,
                 review_settings=review_settings,
             )
-            page_stem = _review_package_page_stem(
-                page_index,
-                summary.relative_path,
-            )
+            page_stem = page_stems[summary.relative_path]
             side_by_side_path = f"pages/{page_stem}-side-by-side.html"
             unified_path = f"pages/{page_stem}-unified.html"
             original_compare_path = f"pages/{page_stem}-original-compare.html"
@@ -3303,7 +3504,12 @@ def _write_review_package_archive(
                     status_filter=PageStatusFilter(statuses=()),
                     display_mode=display_mode,
                     review_info=DEFAULT_REVIEW_INFO_VISIBILITY,
-                    original_compare_url=Path(original_compare_path).name,
+                    file_switch_entries=len(switch_entries) > 1,
+                    original_compare_url=(
+                        f"{Path(original_compare_path).name}?display_mode=unified"
+                        if display_mode == "unified"
+                        else Path(original_compare_path).name
+                    ),
                     side_by_side_url=Path(side_by_side_path).name,
                     unified_url=Path(unified_path).name,
                     settings_reset_url="",
@@ -3324,6 +3530,7 @@ def _write_review_package_archive(
                 query="",
                 status_filter=PageStatusFilter(statuses=()),
                 display_mode="side-by-side",
+                file_switch_entries=len(switch_entries) > 1,
                 review_info=DEFAULT_REVIEW_INFO_VISIBILITY,
                 original_mode="standard",
                 old_original_overlay_srcdoc=_review_package_original_srcdoc(
@@ -3377,7 +3584,7 @@ def _write_review_package_archive(
         asset_prefix="assets",
         comparison_id=comparison_id,
         created_at=created_at,
-        comparison_mode_label=COMPARISON_MODE_LABELS[state.comparison_mode],
+        comparison_mode_label=translate(COMPARISON_MODE_LABELS[state.comparison_mode]),
         comparison_metadata_items=comparison_metadata_items,
         format_version=REVIEW_PACKAGE_FORMAT_VERSION,
         pages=tuple(page_views),
@@ -3538,20 +3745,8 @@ def _review_package_original_reason(
     Returns:
         本文理由は維持し、参照情報だけを正規化した変更理由。
     """
-    label = reason.label
-    attribute_name = label.rsplit("の", 1)[-1]
-    contains_reference_metadata = (
-        attribute_name in REVIEW_PACKAGE_URL_ATTRIBUTE_NAMES
-        or "参照先（src/data）" in label
-        or "完全な属性" in label
-        or "完全な比較用属性" in label
-        or label
-        in {
-            "画像参照、状態、SHA-256、バイトサイズ",
-            "画像を確認できない理由",
-        }
-    )
-    if not contains_reference_metadata:
+    # URL属性の判定は訳文から独立させ、ZIPでは参照値を常に正規化する。
+    if not reason.reference_metadata:
         return reason
     return replace(
         reason,
@@ -3617,8 +3812,8 @@ def _review_package_comparison_metadata(
     display_items: list[tuple[str, str]] = []
     if state.comparison_mode == "git_revisions":
         revision_sides = (
-            ("before", "比較元", state.before_ref, state.before_commit),
-            ("after", "比較先", state.after_ref, state.after_commit),
+            ("before", translate("比較元"), state.before_ref, state.before_commit),
+            ("after", translate("比較先"), state.after_ref, state.after_commit),
         )
         for side, label, ref, commit in revision_sides:
             if ref:
@@ -4068,7 +4263,7 @@ def _review_package_reason_text(value: str | None) -> str | None:
     if value is None:
         return None
     if REVIEW_PACKAGE_EMBEDDED_LOCAL_PATH_PATTERN.search(value):
-        return "ローカルパスを含む診断は非表示である"
+        return translate("ローカルパスを含む診断は非表示である")
     return value
 
 
@@ -4173,8 +4368,8 @@ def _validate_git_revision_html(
         else None
     )
     roots: tuple[tuple[ComparisonSide, str, Path], ...] = (
-        ("old", "比較元", state.old_site),
-        ("new", "比較先", state.new_site),
+        ("old", translate("比較元"), state.old_site),
+        ("new", translate("比較先"), state.new_site),
     )
     for relative_path in state.page_paths:
         job_context = current_job_context()
@@ -4188,13 +4383,15 @@ def _validate_git_revision_html(
                 continue
             with _comparison_operation(
                 "file_io",
-                "比較用HTMLの確認",
+                N_("比較用HTMLの確認"),
                 target_page=relative_path,
                 comparison_side=side,
             ):
                 # 一時絶対パスを画面へ出さず、欠落・確認失敗を送出する。
-                message = (
-                    f"比較用HTMLを読み取れない: {label} {relative_path}。再度比較する。"
+                message = translate(
+                    "比較用HTMLを読み取れない: %(label)s %(relative_path)s。再度比較する。",
+                    label=label,
+                    relative_path=relative_path,
                 )
                 try:
                     exists = (root / relative_path).is_file()
@@ -4236,19 +4433,25 @@ def _git_comparison_state(
     if state.comparison_session:
         session = session_store.get(state.comparison_session)
         if session is None:
-            raise ValueError("比較セッションの有効期限が切れた。文書を再度比較する。")
+            raise ValueError(
+                translate("比較セッションの有効期限が切れた。文書を再度比較する。")
+            )
         if session.mode != state.comparison_mode:
-            raise ValueError("比較方法と比較セッションが一致しない。再度比較する。")
+            raise ValueError(
+                translate("比較方法と比較セッションが一致しない。再度比較する。")
+            )
     elif state.comparison_mode == "git_asciidoc":
         if state.adoc_file is None:
-            raise ValueError("文書ファイルを指定してください。")
+            raise ValueError(translate("文書ファイルを指定してください。"))
         error = _comparison_job_input_error(state)
         if error:
             raise ValueError(error)
         session = prepare_git_comparison(state.adoc_file, session_store)
     else:
         if state.git_repository is None or not state.before_ref or not state.after_ref:
-            raise ValueError("Gitリポジトリ、比較元、比較先を指定してください。")
+            raise ValueError(
+                translate("Gitリポジトリ、比較元、比較先を指定してください。")
+            )
         # 形式制限がある場合だけ、型付けした追加オプションを渡す。
         format_options: _RevisionFormatOptions = {}
         if state.document_suffixes != DOCUMENT_SUFFIXES:
@@ -4323,7 +4526,7 @@ def _request_review_state(
         raise HTTPException(
             status_code=404,
             detail=git_capability.error_message
-            or "Gitを使用する比較を利用できません。",
+            or translate("Gitを使用する比較を利用できません。"),
         )
     state = ReviewState(
         old_site=_optional_path(old_site),
@@ -4342,7 +4545,7 @@ def _request_review_state(
         if mode in {"git_asciidoc", "git_revisions"}:
             return _git_comparison_state(state, session_store)
         if state.old_site is None or state.new_site is None:
-            raise ValueError("old-siteとnew-siteを指定してください。")
+            raise ValueError(translate("old-siteとnew-siteを指定してください。"))
         return state
     except (GitAsciidocError, AsciidoctorRuntimeError, OSError, ValueError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -4536,7 +4739,7 @@ def _timed_page_summary(
     assert state.new_site is not None
     with _comparison_operation(
         "image_inspection",
-        "HTML・参照画像の事前確認",
+        N_("HTML・参照画像の事前確認"),
         target_page=page.relative_path,
     ):
         fingerprint = compare_page_fingerprints(
@@ -4572,7 +4775,7 @@ def _timed_page_summary(
         diff_started_at = perf_counter()
         with _comparison_operation(
             "diff_calculation",
-            "本文ブロックの差分計算",
+            N_("本文ブロックの差分計算"),
             target_page=page.relative_path,
         ):
             blocks = _diff_for_blocks(page.relative_path, old_blocks, new_blocks)
@@ -4581,7 +4784,7 @@ def _timed_page_summary(
     comments_started_at = perf_counter()
     with _comparison_operation(
         "comment_database",
-        "ページコメントの取得",
+        N_("ページコメントの取得"),
         target_page=page.relative_path,
     ):
         comment_count = _current_diff_comment_count(
@@ -5546,7 +5749,7 @@ def _structure_metadata_changes(
             continue
         changes.append(
             DetailStructureChange(
-                label=STRUCTURE_METADATA_LABELS[key],
+                label=translate(STRUCTURE_METADATA_LABELS[key]),
                 old_value=_structure_metadata_display_value(key, old_value),
                 new_value=_structure_metadata_display_value(key, new_value),
             )
@@ -5558,18 +5761,19 @@ def _structure_metadata_display_value(
     key: BlockStructureMetadataKey,
     value: str | None,
 ) -> str | None:
-    """構造メタデータ値を差分詳細用の日本語表示へ変換する。
+    """構造メタデータの固定ラベルを差分詳細用に翻訳する。
 
     Args:
         key: 固定の構造メタデータキー。
         value: 正規化済み値。欠落側はNone。
 
     Returns:
-        固定マッピングがあれば日本語値、それ以外は元の正規化値。
+        固定マッピングがあれば翻訳した値、それ以外は元の正規化値。
     """
     if value is None:
         return None
-    return STRUCTURE_METADATA_VALUE_LABELS.get((key, value), value)
+    label = STRUCTURE_METADATA_VALUE_LABELS.get((key, value))
+    return translate(label) if label is not None else value
 
 
 def _detail_asset_changes(
@@ -5652,7 +5856,7 @@ def _detail_asset_change(
     new_source_value = new_preview.source if new_preview is not None else ""
     if status == "added":
         return DetailAssetChange(
-            summary="追加された画像",
+            summary=translate("追加された画像"),
             source=new_source_value,
             attributes=(),
             old_block=None,
@@ -5660,7 +5864,7 @@ def _detail_asset_change(
         )
     if status == "deleted":
         return DetailAssetChange(
-            summary="削除された画像",
+            summary=translate("削除された画像"),
             source=old_source_value,
             attributes=(),
             old_block=old_detail,
@@ -5670,17 +5874,17 @@ def _detail_asset_change(
     attributes = _detail_asset_attribute_changes(old_preview, new_preview)
     binary_changed = _asset_binary_changed(old_preview, new_preview)
     if binary_changed:
-        summary = "画像ファイルの内容が変更された"
+        summary = translate("画像ファイルの内容が変更された")
     elif attributes:
-        summary = "画像の属性が変更された"
+        summary = translate("画像の属性が変更された")
     elif (
         old_source is not None
         and new_source is not None
         and old_source.image_dependencies != new_source.image_dependencies
     ):
-        summary = "画像の参照情報が変更された"
+        summary = translate("画像の参照情報が変更された")
     else:
-        summary = "画像が変更された"
+        summary = translate("画像が変更された")
     return DetailAssetChange(
         summary=summary,
         source=old_source_value if old_source_value == new_source_value else "",
@@ -6339,7 +6543,7 @@ def _reference_changes_for_aligned_block(
             DetailReferenceChange(
                 status=status,
                 kind=reference.kind,
-                label=reference.text or "（表示文字列なし）",
+                label=reference.text or translate("（表示文字列なし）"),
                 occurrence=_reference_occurrence(
                     old_reference,
                     new_reference,
@@ -6751,17 +6955,17 @@ def _resolve_image_preview_path(
         サイトルートからの正規化済み相対パス。
     """
     if site_root is None:
-        raise ValueError("サイトルートが未指定である")
+        raise ValueError(translate("サイトルートが未指定である"))
     if not source.strip():
-        raise ValueError("画像srcが空である")
+        raise ValueError(translate("画像srcが空である"))
 
     split_source = urlsplit(source)
     if split_source.scheme or split_source.netloc:
-        raise ValueError("外部画像はプレビュー対象外である")
+        raise ValueError(translate("外部画像はプレビュー対象外である"))
 
     decoded_path = unquote(split_source.path)
     if not decoded_path.strip():
-        raise ValueError("画像srcが空である")
+        raise ValueError(translate("画像srcが空である"))
 
     source_path = Path(decoded_path)
     if source_path.is_absolute():
@@ -6770,17 +6974,17 @@ def _resolve_image_preview_path(
         relative_path = Path(page_path).parent / source_path
 
     if relative_path.suffix.lower() not in IMAGE_PREVIEW_SUFFIXES:
-        raise ValueError("プレビュー対象外の画像形式である")
+        raise ValueError(translate("プレビュー対象外の画像形式である"))
 
     root = site_root.resolve()
     resolved_path = (root / relative_path).resolve()
     try:
         safe_relative_path = resolved_path.relative_to(root)
     except ValueError as exc:
-        raise ValueError("ローカルサイト配下の画像ではない") from exc
+        raise ValueError(translate("ローカルサイト配下の画像ではない")) from exc
 
     if not resolved_path.is_file():
-        raise ValueError("画像ファイルが見つからない")
+        raise ValueError(translate("画像ファイルが見つからない"))
 
     return safe_relative_path.as_posix()
 
@@ -6832,7 +7036,7 @@ def _text_diff_segments(
         old_text: 変更前テキスト。
         new_text: 変更後テキスト。
         side: 変更前または変更後の表示側。
-        word_diffs: βの表示用語句比較結果。未指定なら標準の表示を返す。
+        word_diffs: βの表示用比較結果。未指定なら標準の表示を返す。
     """
     segments: list[DetailTextSegment] = []
     for tag, before, after in _inline_token_operations(old_text, new_text):
@@ -7639,14 +7843,14 @@ def _blocks_from_path(
         return ()
     with _comparison_operation(
         "file_io",
-        "HTMLファイルの読み取り",
+        N_("HTMLファイルの読み取り"),
         target_page=page_path,
         comparison_side=comparison_side,
     ):
         html = path.read_text(encoding="utf-8", errors="replace")
     with _comparison_operation(
         "html_extraction",
-        "HTML本文の抽出",
+        N_("HTML本文の抽出"),
         target_page=page_path,
         comparison_side=comparison_side,
     ):
@@ -7656,7 +7860,7 @@ def _blocks_from_path(
     active_cache = fingerprint_cache or FileFingerprintCache()
     with _comparison_operation(
         "image_inspection",
-        "参照画像の確認",
+        N_("参照画像の確認"),
         target_page=page_path,
         comparison_side=comparison_side,
     ):
@@ -7757,13 +7961,13 @@ def _resolve_image_dependency(
         return replace(
             dependency,
             state="external",
-            reason="外部画像は内容比較対象外である",
+            reason=N_("外部画像は内容比較対象外である"),
         )
     if reference_kind == "embedded":
         return replace(
             dependency,
             state="embedded",
-            reason="data URLはHTMLハッシュで比較する",
+            reason=N_("data URLはHTMLハッシュで比較する"),
         )
 
     try:
@@ -7780,7 +7984,7 @@ def _resolve_image_dependency(
         return replace(
             dependency,
             state="missing",
-            reason="画像ファイルが見つからない",
+            reason=N_("画像ファイルが見つからない"),
         )
     return replace(
         dependency,
@@ -7913,7 +8117,9 @@ def _required_comment_form_value(form: dict[str, str], name: str) -> str:
     """
     value = form.get(name)
     if value is None or not value:
-        raise HTTPException(status_code=400, detail=f"{name}が必要です。")
+        raise HTTPException(
+            status_code=400, detail=translate("%(name)sが必要です。", name=name)
+        )
     return value
 
 
@@ -7941,22 +8147,25 @@ def _comment_for_mutation(
         comment = repository.get_comment(comment_id)
     except KeyError as exc:
         raise HTTPException(
-            status_code=404, detail="コメントが見つかりません。"
+            status_code=404, detail=translate("コメントが見つかりません。")
         ) from exc
     if comment.page_path != page_path or comment.diff_block_id != diff_block_id:
         raise HTTPException(
             status_code=409,
-            detail="コメントのページまたは差分ブロックが一致しません。",
+            detail=translate("コメントのページまたは差分ブロックが一致しません。"),
         )
     return comment
 
 
-def _comment_return_url(form: dict[str, str], state: ReviewState) -> str:
+def _comment_return_url(
+    form: dict[str, str], state: ReviewState, jobs: ComparisonJobManager
+) -> str:
     """コメント操作前の画面状態を維持した復帰URLを生成する。
 
     Args:
         form: 表示状態と復帰先を含むフォーム値。
         state: 検証済みの比較状態。
+        jobs: 保存済み結果の一覧を更新するためのジョブストア。
 
     Returns:
         安全なfragmentを必要に応じて含む復帰URL。
@@ -7973,7 +8182,14 @@ def _comment_return_url(form: dict[str, str], state: ReviewState) -> str:
         form.get("link_attribute_detection"),
         form.get("heading_number_detection"),
     )
-    state = replace(state, japanese_inline_beta=form.get("japanese_inline") == "beta")
+    state = replace(
+        state,
+        comparison_job=form.get("comparison_job") or None,
+        japanese_inline_beta=form.get("japanese_inline") == "beta",
+    )
+    if payload := _matching_comparison_payload(jobs, state):
+        # 詳細のファイル切り替えは保持結果を使い、一覧を開くとコメント件数を更新する。
+        payload.request_list_refresh()
     if form.get("return_view") == "original_compare":
         return_url = _original_compare_url(
             page_path,
@@ -8365,7 +8581,11 @@ def _original_diff_reasons(
         single_block_status: Literal["added", "deleted"] = (
             "added" if block.status == "added" else "deleted"
         )
-        action = "追加された" if single_block_status == "added" else "削除された"
+        action = (
+            translate("追加された")
+            if single_block_status == "added"
+            else translate("削除された")
+        )
         reasons = [SourceNodeDiffReason(label=f"{action}{block_label}")]
         if review_settings.detect_link_attribute_changes:
             _append_original_reference_reasons(reasons, block)
@@ -8383,7 +8603,7 @@ def _original_diff_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="見出しレベル",
+                label=translate("見出しレベル"),
                 old_value=_heading_level_reason_value(old_block.heading_level),
                 new_value=_heading_level_reason_value(new_block.heading_level),
             ),
@@ -8395,7 +8615,7 @@ def _original_diff_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="見出しアンカーID",
+                label=translate("見出しアンカーID"),
                 old_value=old_block.heading_anchor_id,
                 new_value=new_block.heading_anchor_id,
             ),
@@ -8419,7 +8639,7 @@ def _original_diff_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="リスト階層または項目位置",
+                label=translate("リスト階層または項目位置"),
                 old_value=_list_position_reason_value(old_block),
                 new_value=_list_position_reason_value(new_block),
             ),
@@ -8438,7 +8658,7 @@ def _original_diff_reasons(
             _append_original_diff_reason(
                 reasons,
                 SourceNodeDiffReason(
-                    label=f"{block_label}の本文",
+                    label=translate("%(block_label)sの本文", block_label=block_label),
                     old_value=old_display,
                     new_value=new_display,
                 ),
@@ -8459,7 +8679,7 @@ def _original_diff_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="注意ブロックの種別、タイトル、または内容",
+                label=translate("注意ブロックの種別、タイトル、または内容"),
                 old_value=old_block.text,
                 new_value=new_block.text,
             ),
@@ -8467,7 +8687,9 @@ def _original_diff_reasons(
     if not _has_normal_original_reason(reasons):
         _append_original_diff_reason(
             reasons,
-            SourceNodeDiffReason(label=f"{block_label}が変更された"),
+            SourceNodeDiffReason(
+                label=translate("%(block_label)sが変更された", block_label=block_label)
+            ),
         )
     return tuple(reasons)
 
@@ -8509,22 +8731,22 @@ def _original_block_reason_label(block: ContentBlock) -> str:
     """
     if block.kind == "asset":
         return {
-            "image": "画像",
-            "video": "動画",
-            "audio": "音声",
-            "embed": "埋め込みコンテンツ",
-            "asset": "非テキスト要素",
-        }.get(block.asset_kind or "asset", "非テキスト要素")
+            "image": translate("画像"),
+            "video": translate("動画"),
+            "audio": translate("音声"),
+            "embed": translate("埋め込みコンテンツ"),
+            "asset": translate("非テキスト要素"),
+        }.get(block.asset_kind or "asset", translate("非テキスト要素"))
     return {
-        "heading": "見出し",
-        "paragraph": "文章",
-        "list_item": "リスト項目",
-        "table_row": "表の行",
-        "code": "コードブロック",
-        "reference": "参照",
-        "admonition": "注意ブロック",
-        "separator": "区切り",
-    }.get(block.kind, "本文ブロック")
+        "heading": translate("見出し"),
+        "paragraph": translate("文章"),
+        "list_item": translate("リスト項目"),
+        "table_row": translate("表の行"),
+        "code": translate("コードブロック"),
+        "reference": translate("参照"),
+        "admonition": translate("注意ブロック"),
+        "separator": translate("区切り"),
+    }.get(block.kind, translate("本文ブロック"))
 
 
 def _heading_level_reason_value(level: HeadingLevel | None) -> str | None:
@@ -8551,7 +8773,11 @@ def _list_position_reason_value(block: ContentBlock) -> str | None:
     if block.list_depth is None:
         return None
     path = ".".join(str(position) for position in block.list_path)
-    return f"深さ {block.list_depth}、位置 {path or '-'}"
+    return translate(
+        "深さ %(list_depth)s、位置 %(value)s",
+        list_depth=block.list_depth,
+        value=path or "-",
+    )
 
 
 def _original_reason_display_text(block: ContentBlock) -> str:
@@ -8591,16 +8817,24 @@ def _append_original_table_reasons(
         if cell.status == "unchanged":
             continue
         location = (
-            f"表セル（行 {row_number}、列 {display_index}）"
+            translate(
+                "表セル（行 %(row_number)s、列 %(display_index)s）",
+                row_number=row_number,
+                display_index=display_index,
+            )
             if row_number is not None
-            else f"表セル（列 {display_index}）"
+            else translate(
+                "表セル（列 %(display_index)s）", display_index=display_index
+            )
         )
         if cell.status == "added":
-            label = f"{location}が追加された"
+            label = translate("%(location)sが追加された", location=location)
         elif cell.status == "deleted":
-            label = f"{location}が削除された"
+            label = translate("%(location)sが削除された", location=location)
         else:
-            label = f"{location}の本文またはインライン構造"
+            label = translate(
+                "%(location)sの本文またはインライン構造", location=location
+            )
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
@@ -8613,7 +8847,9 @@ def _append_original_table_reasons(
             _append_original_diff_reason(
                 reasons,
                 SourceNodeDiffReason(
-                    label=f"{location}の{change.label}",
+                    label=translate(
+                        "%(location)sの%(label)s", location=location, label=change.label
+                    ),
                     old_value=change.old_value,
                     new_value=change.new_value,
                 ),
@@ -8652,25 +8888,28 @@ def _original_inline_structure_reasons(
     ):
         return ()
     families: tuple[tuple[str, frozenset[str]], ...] = (
-        ("strongの範囲または位置", frozenset(("strong_start", "strong_end"))),
         (
-            "emの範囲または位置",
+            translate("strongの範囲または位置"),
+            frozenset(("strong_start", "strong_end")),
+        ),
+        (
+            translate("emの範囲または位置"),
             frozenset(("emphasis_start", "emphasis_end")),
         ),
         # 取り消し線は文書形式共通の意味変更として表示する。
         (
-            "取り消し線の範囲または位置",
+            translate("取り消し線の範囲または位置"),
             frozenset(("strikethrough_start", "strikethrough_end")),
         ),
-        ("強制改行の位置", frozenset(("line_break",))),
+        (translate("強制改行の位置"), frozenset(("line_break",))),
         (
-            "インラインリンクの境界または位置",
+            translate("インラインリンクの境界または位置"),
             frozenset(("reference_start", "reference_end")),
         ),
-        ("インラインメディアの内容または位置", frozenset(("media",))),
-        ("アイコンの内容または位置", frozenset(("icon",))),
+        (translate("インラインメディアの内容または位置"), frozenset(("media",))),
+        (translate("アイコンの内容または位置"), frozenset(("icon",))),
         (
-            "セル内の段落またはリスト構造",
+            translate("セル内の段落またはリスト構造"),
             frozenset(
                 (
                     "paragraph_start",
@@ -8693,7 +8932,7 @@ def _original_inline_structure_reasons(
     if reasons:
         reasons.append(
             SourceNodeDiffReason(
-                label="インライン意味セグメント",
+                label=translate("インライン意味セグメント"),
                 old_value=_inline_structure_summary(old_segments),
                 new_value=_inline_structure_summary(new_segments),
                 technical=True,
@@ -8770,34 +9009,47 @@ def _append_original_reference_reasons(
         block: 対応付け済み本文ブロック。
     """
     for change in _reference_changes_for_aligned_block(block):
-        kind_label = "添付リンク" if change.kind == "attachment" else "リンク"
+        kind_label = (
+            translate("添付リンク")
+            if change.kind == "attachment"
+            else translate("リンク")
+        )
         location = _original_reference_location(change)
         subject = f"{location}{kind_label}「{change.label}」"
         if change.status == "added":
             _append_original_diff_reason(
                 reasons,
-                SourceNodeDiffReason(label=f"{subject}が追加された"),
+                SourceNodeDiffReason(
+                    label=translate("%(subject)sが追加された", subject=subject)
+                ),
             )
         elif change.status == "deleted":
             _append_original_diff_reason(
                 reasons,
-                SourceNodeDiffReason(label=f"{subject}が削除された"),
+                SourceNodeDiffReason(
+                    label=translate("%(subject)sが削除された", subject=subject)
+                ),
             )
         for attribute in change.attributes:
             _append_original_diff_reason(
                 reasons,
                 SourceNodeDiffReason(
-                    label=f"{subject}の{attribute.name}",
+                    label=translate(
+                        "%(subject)sの%(name)s", subject=subject, name=attribute.name
+                    ),
                     old_value=attribute.old_value,
                     new_value=attribute.new_value,
+                    reference_metadata=attribute.name
+                    in REVIEW_PACKAGE_URL_ATTRIBUTE_NAMES,
                 ),
             )
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{subject}の完全な属性",
+                label=translate("%(subject)sの完全な属性", subject=subject),
                 old_value=change.old_summary,
                 new_value=change.new_summary,
+                reference_metadata=True,
                 technical=True,
             ),
         )
@@ -8814,7 +9066,11 @@ def _original_reference_location(change: DetailReferenceChange) -> str:
     """
     if change.row_index is None or change.cell_index is None:
         return ""
-    return f"表の行 {change.row_index + 1}、列 {change.cell_index + 1}の"
+    return translate(
+        "表の行 %(row_index)s、列 %(cell_index)sの",
+        row_index=change.row_index + 1,
+        cell_index=change.cell_index + 1,
+    )
 
 
 def _append_original_asset_reasons(
@@ -8837,16 +9093,16 @@ def _append_original_asset_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="非テキスト要素の種別",
+                label=translate("非テキスト要素の種別"),
                 old_value=old_label,
                 new_value=new_label,
             ),
         )
     for attribute, label in (
-        ("asset_src", "参照先（src/data）"),
-        ("asset_alt", "代替テキスト（alt）"),
-        ("asset_title", "タイトル"),
-        ("asset_caption", "キャプション"),
+        ("asset_src", translate("参照先（src/data）")),
+        ("asset_alt", translate("代替テキスト（alt）")),
+        ("asset_title", translate("タイトル")),
+        ("asset_caption", translate("キャプション")),
     ):
         old_value = getattr(old_block, attribute)
         new_value = getattr(new_block, attribute)
@@ -8855,9 +9111,12 @@ def _append_original_asset_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{new_label}の{label}",
+                label=translate(
+                    "%(new_label)sの%(label)s", new_label=new_label, label=label
+                ),
                 old_value=old_value,
                 new_value=new_value,
+                reference_metadata=attribute == "asset_src",
             ),
         )
     binary_changed = (
@@ -8877,20 +9136,29 @@ def _append_original_asset_reasons(
     if binary_changed:
         _append_original_diff_reason(
             reasons,
-            SourceNodeDiffReason(label=f"{new_label}ファイルの内容が変更された"),
+            SourceNodeDiffReason(
+                label=translate(
+                    "%(new_label)sファイルの内容が変更された", new_label=new_label
+                )
+            ),
         )
     if old_block.text != new_block.text:
         if not _has_normal_original_reason(reasons):
             _append_original_diff_reason(
                 reasons,
-                SourceNodeDiffReason(label=f"{new_label}の属性または内容が変更された"),
+                SourceNodeDiffReason(
+                    label=translate(
+                        "%(new_label)sの属性または内容が変更された", new_label=new_label
+                    )
+                ),
             )
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{new_label}の完全な比較用属性",
+                label=translate("%(new_label)sの完全な比較用属性", new_label=new_label),
                 old_value=old_block.text,
                 new_value=new_block.text,
+                reference_metadata=True,
                 technical=True,
             ),
         )
@@ -8898,7 +9166,7 @@ def _append_original_asset_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{new_label}ファイルのSHA-256",
+                label=translate("%(new_label)sファイルのSHA-256", new_label=new_label),
                 old_value=old_block.asset_binary_sha256,
                 new_value=new_block.asset_binary_sha256,
                 technical=True,
@@ -8907,7 +9175,9 @@ def _append_original_asset_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{new_label}ファイルのバイトサイズ",
+                label=translate(
+                    "%(new_label)sファイルのバイトサイズ", new_label=new_label
+                ),
                 old_value=_optional_integer_string(old_block.asset_binary_size),
                 new_value=_optional_integer_string(new_block.asset_binary_size),
                 technical=True,
@@ -8935,9 +9205,10 @@ def _append_original_single_block_technical_reasons(
     _append_original_diff_reason(
         reasons,
         SourceNodeDiffReason(
-            label=f"{label}の完全な比較用属性",
+            label=translate("%(label)sの完全な比較用属性", label=label),
             old_value=old_value,
             new_value=new_value,
+            reference_metadata=True,
             technical=True,
         ),
     )
@@ -8945,7 +9216,7 @@ def _append_original_single_block_technical_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{label}ファイルのSHA-256",
+                label=translate("%(label)sファイルのSHA-256", label=label),
                 old_value=(block.asset_binary_sha256 if status == "deleted" else None),
                 new_value=(block.asset_binary_sha256 if status == "added" else None),
                 technical=True,
@@ -8956,7 +9227,7 @@ def _append_original_single_block_technical_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label=f"{label}ファイルのバイトサイズ",
+                label=translate("%(label)sファイルのバイトサイズ", label=label),
                 old_value=size if status == "deleted" else None,
                 new_value=size if status == "added" else None,
                 technical=True,
@@ -8967,9 +9238,10 @@ def _append_original_single_block_technical_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="画像参照、状態、SHA-256、バイトサイズ",
+                label=translate("画像参照、状態、SHA-256、バイトサイズ"),
                 old_value=dependency_summary if status == "deleted" else None,
                 new_value=dependency_summary if status == "added" else None,
+                reference_metadata=True,
                 technical=True,
             ),
         )
@@ -8978,9 +9250,10 @@ def _append_original_single_block_technical_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="画像を確認できない理由",
+                label=translate("画像を確認できない理由"),
                 old_value=unavailable_reason if status == "deleted" else None,
                 new_value=unavailable_reason if status == "added" else None,
+                reference_metadata=True,
             ),
         )
 
@@ -9003,25 +9276,29 @@ def _append_original_image_dependency_reasons(
         _append_original_diff_reason(
             reasons,
             SourceNodeDiffReason(
-                label="画像を確認できない理由",
+                label=translate("画像を確認できない理由"),
                 old_value=old_reason,
                 new_value=new_reason,
+                reference_metadata=True,
             ),
         )
     if old_block.image_dependencies == new_block.image_dependencies:
         return
     _append_original_diff_reason(
         reasons,
-        SourceNodeDiffReason(label="画像の参照情報またはファイル内容が変更された"),
+        SourceNodeDiffReason(
+            label=translate("画像の参照情報またはファイル内容が変更された")
+        ),
     )
     old_summary = _original_image_dependency_summary(old_block.image_dependencies)
     new_summary = _original_image_dependency_summary(new_block.image_dependencies)
     _append_original_diff_reason(
         reasons,
         SourceNodeDiffReason(
-            label="画像参照、状態、SHA-256、バイトサイズ",
+            label=translate("画像参照、状態、SHA-256、バイトサイズ"),
             old_value=old_summary,
             new_value=new_summary,
+            reference_metadata=True,
             technical=True,
         ),
     )
@@ -9366,11 +9643,11 @@ def _select_file_with_osascript() -> _FolderSelectionResult:
         )
     except Exception:
         LOGGER.exception("osascript file dialog failed")
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     if result.returncode != 0:
         if _osascript_dialog_was_cancelled(result.stderr):
             return _FolderSelectionResult("")
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     return _FolderSelectionResult(result.stdout.rstrip("\r\n"))
 
 
@@ -9402,9 +9679,9 @@ def _select_file_with_powershell() -> _FolderSelectionResult:
         )
     except Exception:
         LOGGER.exception("PowerShell file dialog failed")
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     if result.returncode != 0:
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     return _FolderSelectionResult(result.stdout.rstrip("\r\n"))
 
 
@@ -9418,23 +9695,26 @@ def _select_file_with_tkinter() -> _FolderSelectionResult:
         選択されたファイルパス、キャンセル、または手入力案内。
     """
     if threading.current_thread() is not threading.main_thread():
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     try:
         from tkinter import Tk, filedialog
     except Exception:
         LOGGER.exception("tkinter is unavailable")
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     root = None
     try:
         root = Tk()
         root.withdraw()
         selected = filedialog.askopenfilename(
             parent=root,
-            filetypes=(("文書", "*.adoc *.md *.markdown"), ("All files", "*.*")),
+            filetypes=(
+                (translate("文書"), "*.adoc *.md *.markdown"),
+                ("All files", "*.*"),
+            ),
         )
     except Exception:
         LOGGER.exception("File dialog failed")
-        return _FolderSelectionResult("", FILE_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult("", translate(FILE_SELECTION_UNAVAILABLE_MESSAGE))
     finally:
         if root is not None:
             try:
@@ -9474,7 +9754,9 @@ def _select_folder_with_osascript() -> _FolderSelectionResult:
         )
     except Exception:
         LOGGER.exception("osascript folder dialog failed")
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
 
     if result.returncode != 0:
         LOGGER.warning(
@@ -9484,7 +9766,9 @@ def _select_folder_with_osascript() -> _FolderSelectionResult:
         )
         if _osascript_dialog_was_cancelled(result.stderr):
             return _FolderSelectionResult("")
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
 
     selected = result.stdout.rstrip("\r\n")
     LOGGER.info("Folder dialog returned path=%s", selected)
@@ -9532,7 +9816,9 @@ def _select_folder_with_powershell() -> _FolderSelectionResult:
         )
     except Exception:
         LOGGER.exception("PowerShell folder dialog failed")
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
 
     if result.returncode != 0:
         LOGGER.warning(
@@ -9540,7 +9826,9 @@ def _select_folder_with_powershell() -> _FolderSelectionResult:
             result.returncode,
             result.stderr.strip(),
         )
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
 
     selected = result.stdout.rstrip("\r\n")
     LOGGER.info("Folder dialog returned path=%s", selected)
@@ -9575,13 +9863,17 @@ def _select_folder_with_tkinter() -> _FolderSelectionResult:
     )
     if _current_thread is not _main_thread:
         LOGGER.warning("Skip tkinter folder dialog outside main thread")
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
 
     try:
         from tkinter import Tk, filedialog
     except Exception:
         LOGGER.exception("tkinter is unavailable")
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
 
     root = None
     try:
@@ -9593,7 +9885,9 @@ def _select_folder_with_tkinter() -> _FolderSelectionResult:
         LOGGER.info("Folder dialog returned path=%s", selected)
     except Exception:
         LOGGER.exception("Folder dialog failed")
-        return _FolderSelectionResult("", FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        return _FolderSelectionResult(
+            "", translate(FOLDER_SELECTION_UNAVAILABLE_MESSAGE)
+        )
     finally:
         if root is not None:
             try:

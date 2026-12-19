@@ -35,6 +35,13 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "[OK] Pyright チェック成功" -ForegroundColor Green
 
+# 翻訳カタログと実行用翻訳資産の同期を検証する。
+uv run python bin/update_localization.py --check
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[NG] 翻訳カタログを更新する必要がある" -ForegroundColor Red
+    exit 1
+}
+
 # 依存追加・更新時に利用OSS一覧の再生成漏れを検出する。
 uv run python bin/update_oss_inventory.py --check
 if ($LASTEXITCODE -ne 0) {

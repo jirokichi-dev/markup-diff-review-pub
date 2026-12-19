@@ -1,0 +1,42 @@
+{# 両方の比較画面でファイル選択と未保存入力の確認を共用する。 #}
+{% macro opener(class_name='') -%}
+  {% if file_switch_entries %}
+  <button type="button" class="secondary file-switch-button {{ class_name }}" data-file-switch-open aria-haspopup="dialog" aria-controls="file-switch-dialog" hidden>{{ _("ファイルを切り替え") }}</button>
+  {% endif %}
+{%- endmacro %}
+
+{% macro dialog(view, export_view) -%}
+  {% if file_switch_entries %}
+  <dialog id="file-switch-dialog" class="original-location-dialog file-switch-dialog" aria-labelledby="file-switch-heading" data-file-switch-modal data-file-switch
+          data-path="{{ detail.summary.relative_path }}"
+          {% if export_mode %}data-export-view="{{ export_view }}"{% else %}data-target-url="{{ view }}?{{ query }}"{% endif %}>
+    <div class="original-location-dialog-header">
+      <h2 id="file-switch-heading">{{ _("ファイルを切り替え") }}</h2>
+      <button type="button" class="secondary" data-file-switch-close>{{ _("閉じる") }}</button>
+    </div>
+    <p class="file-switch-current">{{ _("表示中") }} <code>{{ detail.summary.relative_path }}</code></p>
+    <label for="file-switch-search">{{ _("ファイル名・相対パスで検索") }}</label>
+    <input id="file-switch-search" type="search" autocomplete="off" autofocus data-file-switch-search>
+    <output class="file-switch-count" aria-live="polite" data-file-switch-count></output>
+    <ul class="file-switch-list" aria-label="{{ _("移動先ファイル") }}" data-file-switch-list></ul>
+    <p class="empty" data-file-switch-empty hidden>{{ _("一致するファイルはない。") }}</p>
+  </dialog>
+  {% if not export_mode %}
+  <script type="application/json" data-file-switch-entries>{{ file_switch_entries | tojson }}</script>
+  <dialog class="original-location-dialog" aria-labelledby="file-switch-confirm-heading" data-file-switch-modal data-file-switch-confirm>
+    <div class="original-location-dialog-header"><h2 id="file-switch-confirm-heading">{{ _("未保存のコメントがある") }}</h2></div>
+    <p>{{ _("入力中のコメントを破棄して、別のファイルを開く。") }}</p>
+    <div class="file-switch-confirm-actions">
+      <button type="button" class="secondary" data-file-switch-keep autofocus>{{ _("キャンセル") }}</button>
+      <button type="button" data-file-switch-discard>{{ _("破棄して切り替え") }}</button>
+    </div>
+  </dialog>
+  {% endif %}
+  {% endif %}
+{%- endmacro %}
+
+{% macro script() -%}
+  {% if file_switch_entries and not export_mode %}
+  <script src="{{ url_for('static', path='/file-switch.js') }}?v={{ static_asset_versions['file-switch.js'] }}"></script>
+  {% endif %}
+{%- endmacro %}

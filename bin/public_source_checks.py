@@ -218,10 +218,11 @@ def check_git_content(
 
 
 def check_links(root: Path, names: Iterable[str]) -> None:
-    """rootの公開用READMEとdocsのnamesから、ローカル文書参照の欠落を検出する。"""
+    """rootの公開用README（日英）とdocsのnamesから、ローカル文書参照の欠落を検出する。"""
+    root_readmes = {"README.adoc", "README.en.adoc"}
     for name in names:
-        if not (name == "README.adoc" or name.startswith("docs/")) or not name.endswith(
-            (".md", ".adoc")
+        if not name.endswith((".md", ".adoc")) or (
+            name not in root_readmes and not name.startswith("docs/")
         ):
             continue
         text = (root / name).read_text()

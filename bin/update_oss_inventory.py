@@ -50,6 +50,7 @@ PURPOSES = {
     "mdit-py-plugins": "脚注・数式・タスクリストなど",
     "typer": "CLI",
     "uvicorn": "Webサーバー",
+    "babel": "翻訳文言の抽出・カタログ生成",
     "black": "コード整形",
     "pyinstaller": "配布用実行ファイルの生成",
     "pyright": "型検査",

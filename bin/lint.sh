@@ -34,6 +34,13 @@ if [ $? -ne 0 ]; then
 fi
 echo "[OK] Pyright チェック成功"
 
+# 翻訳カタログと実行用翻訳資産の同期を検証する。
+uv run python bin/update_localization.py --check
+if [ $? -ne 0 ]; then
+    echo "[NG] 翻訳カタログを更新する必要がある"
+    exit 1
+fi
+
 # 依存追加・更新時に利用OSS一覧の再生成漏れを検出する。
 uv run python bin/update_oss_inventory.py --check
 if [ $? -ne 0 ]; then

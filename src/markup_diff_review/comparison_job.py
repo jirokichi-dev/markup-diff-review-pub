@@ -16,6 +16,7 @@ from time import monotonic
 import traceback
 from typing import Any, Callable, Literal, Sequence
 
+from markup_diff_review.localization import N_
 from markup_diff_review.logging_config import get_logger
 
 DEFAULT_ORPHAN_TIMEOUT_SECONDS = 5 * 60
@@ -212,7 +213,7 @@ class ComparisonCancellationToken:
         Args:
             reason: ジョブ終了状態へ保持する利用者向け理由。
         """
-        normalized_reason = reason.strip() or "比較を中止した。"
+        normalized_reason = reason.strip() or N_("比較を中止した。")
         with self._lock:
             if not self._event.is_set():
                 self._reason = normalized_reason
@@ -513,7 +514,7 @@ class ComparisonJobManager:
                 step_names=normalized_steps,
                 status="queued",
                 step_number=0,
-                step_name="開始待ち",
+                step_name=N_("開始待ち"),
                 completed_units=None,
                 total_units=None,
                 started_at=wall_now,
@@ -590,7 +591,7 @@ class ComparisonJobManager:
             return self._snapshot_locked(record), record.result_payload
 
     def cancel(
-        self, job_id: str, *, reason: str = "比較を中止した。"
+        self, job_id: str, *, reason: str = N_("比較を中止した。")
     ) -> ComparisonJobSnapshot | None:
         """ジョブへ冪等な中止要求を設定する。
 
@@ -621,7 +622,9 @@ class ComparisonJobManager:
         self._stop_maintenance.set()
         for record in records:
             if record.status not in TERMINAL_JOB_STATUSES:
-                record.cancellation.cancel("アプリケーション終了のため比較を中止した。")
+                record.cancellation.cancel(
+                    N_("アプリケーション終了のため比較を中止した。")
+                )
         maintenance_thread = self._maintenance_thread
         if maintenance_thread is not None:
             maintenance_thread.join(timeout=self._shutdown_timeout_seconds)
@@ -835,7 +838,7 @@ class ComparisonJobManager:
                     expired_count += 1
         for cancellation in cancellations:
             cancellation.cancel(
-                "状態取得が5分間なかったため、比較を中止して一時資源を削除した。"
+                N_("状態取得が5分間なかったため、比較を中止して一時資源を削除した。")
             )
         if cancellations:
             LOGGER.info("Orphan comparison jobs cancelled count=%d", len(cancellations))
@@ -877,7 +880,7 @@ def _comparison_job_failure(
         comparison_side = exception.comparison_side
     else:
         kind = _inferred_failure_kind(exception)
-        operation = step_name or "比較処理"
+        operation = step_name or N_("比較処理")
         target_page = None
         comparison_side = None
 
@@ -889,10 +892,10 @@ def _comparison_job_failure(
         safe_comparison_side = "new"
     return ComparisonJobFailure(
         summary=summary,
-        step_name=step_name or "比較処理",
+        step_name=step_name or N_("比較処理"),
         target_page=target_page,
         comparison_side=safe_comparison_side,
-        operation=operation or "比較処理",
+        operation=operation or N_("比較処理"),
         cause=cause,
         action=action,
         error_id=f"ERR-{token_hex(6)}",
@@ -930,54 +933,60 @@ def _failure_presentation(
     """
     presentations: dict[ComparisonFailureKind, tuple[str, str, str]] = {
         "target_scan": (
-            "比較対象ページを確認できなかった。",
-            "比較フォルダーが見つからないか、内容を読み取れなかった。",
-            "変更前・変更後のサイトを再生成し、フォルダーを変更せずに再実行する。",
+            N_("比較対象ページを確認できなかった。"),
+            N_("比較フォルダーが見つからないか、内容を読み取れなかった。"),
+            N_("変更前・変更後のサイトを再生成し、フォルダーを変更せずに再実行する。"),
         ),
         "file_io": (
-            "比較対象のファイルを読み取れなかった。",
-            "ファイルが見つからないか、読み取り権限がない。",
-            "比較対象を再生成し、ファイルとアクセス権を確認してから再実行する。",
+            N_("比較対象のファイルを読み取れなかった。"),
+            N_("ファイルが見つからないか、読み取り権限がない。"),
+            N_("比較対象を再生成し、ファイルとアクセス権を確認してから再実行する。"),
         ),
         "html_extraction": (
-            "ページの本文を抽出できなかった。",
-            "HTMLの内容または構造を解析できなかった。",
-            "対象ページをブラウザで開けることを確認し、サイトを再生成してから再実行する。",
+            N_("ページの本文を抽出できなかった。"),
+            N_("HTMLの内容または構造を解析できなかった。"),
+            N_(
+                "対象ページをブラウザで開けることを確認し、サイトを再生成してから再実行する。"
+            ),
         ),
         "image_inspection": (
-            "ページから参照される画像を確認できなかった。",
-            "画像参照または画像ファイルの内容を確認できなかった。",
-            "サイト内の画像参照とファイルを確認し、サイトを再生成してから再実行する。",
+            N_("ページから参照される画像を確認できなかった。"),
+            N_("画像参照または画像ファイルの内容を確認できなかった。"),
+            N_(
+                "サイト内の画像参照とファイルを確認し、サイトを再生成してから再実行する。"
+            ),
         ),
         "diff_calculation": (
-            "ページの差分を計算できなかった。",
-            "変更前後の本文を比較できなかった。",
-            "対象ページを再生成し、比較フォルダーを変更せずに再実行する。",
+            N_("ページの差分を計算できなかった。"),
+            N_("変更前後の本文を比較できなかった。"),
+            N_("対象ページを再生成し、比較フォルダーを変更せずに再実行する。"),
         ),
         "comment_database": (
-            "コメントDBを読み取れなかった。",
-            "コメントDBを開けないか、保存内容を読み取れなかった。",
-            "コメントDBの保存先とアクセス権を確認してから再実行する。",
+            N_("コメントDBを読み取れなかった。"),
+            N_("コメントDBを開けないか、保存内容を読み取れなかった。"),
+            N_("コメントDBの保存先とアクセス権を確認してから再実行する。"),
         ),
         "git": (
-            "Gitの比較情報を準備できなかった。",
-            "Gitリポジトリまたは指定したリビジョンを確認できなかった。",
-            "Git 2.30.0以上、リポジトリ、および比較元・比較先を確認してから再実行する。",
+            N_("Gitの比較情報を準備できなかった。"),
+            N_("Gitリポジトリまたは指定したリビジョンを確認できなかった。"),
+            N_(
+                "Git 2.30.0以上、リポジトリ、および比較元・比較先を確認してから再実行する。"
+            ),
         ),
         "asciidoc": (
-            "文書から比較用HTMLを生成できなかった。",
-            "文書変換または変換結果の読み取りを完了できなかった。",
-            "対象文書と参照ファイルを確認し、問題を修正してから再実行する。",
+            N_("文書から比較用HTMLを生成できなかった。"),
+            N_("文書変換または変換結果の読み取りを完了できなかった。"),
+            N_("対象文書と参照ファイルを確認し、問題を修正してから再実行する。"),
         ),
         "input": (
-            "比較条件または比較結果を確認できなかった。",
-            "比較に必要な入力または生成結果が有効でなかった。",
-            "比較条件と生成済みファイルを確認してから再実行する。",
+            N_("比較条件または比較結果を確認できなかった。"),
+            N_("比較に必要な入力または生成結果が有効でなかった。"),
+            N_("比較条件と生成済みファイルを確認してから再実行する。"),
         ),
         "unknown": (
-            "比較中に予期しないエラーが発生した。",
-            "比較処理を完了できなかった。",
-            "エラーIDでログを確認し、同じ条件で再実行する。",
+            N_("比較中に予期しないエラーが発生した。"),
+            N_("比較処理を完了できなかった。"),
+            N_("エラーIDでログを確認し、同じ条件で再実行する。"),
         ),
     }
     return presentations[kind]

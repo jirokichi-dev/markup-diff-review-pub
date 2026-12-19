@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="{{ display_language() }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="{% block viewport %}width=device-width, initial-scale=1{% endblock %}">
@@ -24,19 +24,22 @@
         Markup Diff Review
         <span class="app-version">v{{ app_version }}</span>
       </p>
-      <h1>{% block heading %}Markup Diff Review{% endblock %}</h1>
+      <div class="app-page-heading">
+        <h1>{% block heading %}Markup Diff Review{% endblock %}</h1>
+        {% block heading_actions %}{% endblock %}
+      </div>
     </div>
     {# OSSの共通入口を右上へまとめ、ZIPのヘッダー構造は維持する。 #}
     {% if not export_mode %}<div class="app-header-controls">{% endif %}
     {% block header_actions %}{% endblock %}
     {% if not export_mode %}
       {# 構築済み結果のURLを明示的に渡し、OSS画面との往復で比較を再実行しない。 #}
-      <a class="oss-license-link" href="{{ url_for('oss_licenses') }}{% if oss_return_url %}?return_to={{ oss_return_url | urlencode }}{% endif %}" aria-label="OSSライセンス">
+      <a class="oss-license-link" href="{{ url_for('oss_licenses') }}{% if oss_return_url %}?return_to={{ oss_return_url | urlencode }}{% endif %}" aria-label="{{ _("OSSライセンス") }}">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="5" y="3" width="14" height="18" rx="2" />
           <path d="M9 8h6M9 12h6M9 16h4" />
         </svg>
-        <span class="oss-license-tooltip" aria-hidden="true">OSSライセンス</span>
+        <span class="oss-license-tooltip" aria-hidden="true">{{ _("OSSライセンス") }}</span>
       </a>
     </div>
     {% endif %}
@@ -48,6 +51,8 @@
   {% if export_mode %}
   <script src="{{ asset_prefix }}/review-package.js"></script>
   {% else %}
+  <script type="application/json" data-i18n>{{ javascript_messages(display_language()) | tojson }}</script>
+  <script src="{{ url_for('static', path='/i18n.js') }}?v={{ static_asset_versions['i18n.js'] }}"></script>
   <script src="{{ url_for('static', path='/app.js') }}?v={{ static_asset_versions['app.js'] }}"></script>
   {% endif %}
   {% block extra_scripts %}{% endblock %}

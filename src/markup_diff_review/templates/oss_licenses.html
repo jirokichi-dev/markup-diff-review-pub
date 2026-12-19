@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}OSSライセンス - Markup Diff Review{% endblock %}
-{% block heading %}OSSライセンス{% endblock %}
-{% block header_actions %}<a href="{{ oss_return_url }}">比較画面へ</a>{% endblock %}
+{% block title %}{{ _("OSSライセンス - Markup Diff Review") }}{% endblock %}
+{% block heading %}{{ _("OSSライセンス") }}{% endblock %}
+{% block header_actions %}<a href="{{ oss_return_url }}">{{ _("比較画面へ") }}</a>{% endblock %}
 {% block content %}
-<section class="panel oss-licenses" data-screen-id="ADR-UI-007" aria-label="OSSライセンス">
-  <p>アプリに含めるOSSの通知である。対象OSにより使用するOSSは異なる。各項目を開くと著作権表示とライセンス本文を確認できる。</p>
+<section class="panel oss-licenses" data-screen-id="ADR-UI-007" aria-label="{{ _("OSSライセンス") }}">
+  <p>{{ _("アプリに含めるOSSの通知である。対象OSにより使用するOSSは異なる。各項目を開くと著作権表示とライセンス本文を確認できる。") }}</p>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% for item in notices %}
   <details class="oss-notice">
     <summary><strong>{{ item.name }}</strong> {{ item.version }} <span>{{ item.license }}</span></summary>
-    <p>対象OS: {{ item.platforms }} · <a href="{{ item.official_url }}" target="_blank" rel="noopener noreferrer">{{ item.name }}の公式情報</a></p>
+    <p>{{ _("対象OS: %(platforms)s ·")|format(platforms=(item.platforms)) }} <a href="{{ item.official_url }}" target="_blank" rel="noopener noreferrer">{{ _("%(name)sの公式情報")|format(name=(item.name)) }}</a></p>
     {% for notice in item.notices %}
     <h2>{{ notice.name }}</h2>
     <pre class="oss-license-text">{{ notice.text }}</pre>

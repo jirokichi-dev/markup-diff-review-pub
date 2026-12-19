@@ -1,0 +1,2114 @@
+# Markup Diff Review message catalog.
+# This file is distributed under the MIT License.
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2000-01-01 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: server.py
+#, python-format
+msgid "%(block_label)sが変更された"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(block_label)sの本文"
+msgstr ""
+
+#: static/file-switch.js
+#, python-format
+msgid "%(count)s件"
+msgstr ""
+
+#: templates/comparison_progress.html
+#, python-format
+msgid "%(elapsed_seconds)s秒"
+msgstr ""
+
+#: templates/diff_location.html
+#, python-format
+msgid "%(first)s ～ %(last)s（%(count)s箇所）"
+msgid_plural "%(first)s ～ %(last)s（%(count)s箇所）"
+msgstr[0] ""
+msgstr[1] ""
+
+#: server.py
+#, python-format
+msgid "%(label)sの完全な比較用属性"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(label)sファイルのSHA-256"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(label)sファイルのバイトサイズ"
+msgstr ""
+
+#: templates/diff_location.html
+#, python-format
+msgid "%(label)s範囲"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "%(line_number)s行目"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(location)sが削除された"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(location)sが追加された"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(location)sの%(label)s"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(location)sの本文またはインライン構造"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(name)sが必要です。"
+msgstr ""
+
+#: templates/oss_licenses.html
+#, python-format
+msgid "%(name)sの公式情報"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(new_label)sの%(label)s"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(new_label)sの完全な比較用属性"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(new_label)sの属性または内容が変更された"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(new_label)sファイルのSHA-256"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(new_label)sファイルのバイトサイズ"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(new_label)sファイルの内容が変更された"
+msgstr ""
+
+#: static/app.js static/review-package.js
+#, python-format
+msgid "%(position)s / %(total)s、%(label)s差分、%(context)s、コメント%(value5)s件へ移動"
+msgstr ""
+
+#: static/app.js static/review-package.js
+#, python-format
+msgid "%(position)s / %(total)s、%(value3)s差分、%(context)s、コメント%(comments)s件を選択"
+msgstr ""
+
+#: static/app.js static/review-package.js
+#, python-format
+msgid "%(position)s件目の%(status)s差分、%(context)s、コメント%(comments)s件"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "%(seconds)s秒"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "%(side)sの%(status)s%(targetKind)s"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "%(status)sされた本文ブロック"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "%(statusLabel)s差分を選択中"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(subject)sが削除された"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(subject)sが追加された"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(subject)sの%(name)s"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(subject)sの完全な属性"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "%(summary)s 対象: %(target)s。処理: %(operation)s。エラーID: %(error_id)s"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "%(total)s工程中%(position)s工程目"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "%(total)s工程中%(position)s工程目、%(title)s"
+msgstr ""
+
+#: templates/comparison_progress.html
+#, python-format
+msgid "%(total_steps)s工程中%(step_number)s工程目"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+#, python-format
+msgid "%(全体)sの差分検出設定"
+msgstr ""
+
+#: cli.py
+msgid "--langには対応言語を指定し、--export-zipと一緒に使う。"
+msgstr ""
+
+#: templates/settings.html
+msgid ".adoc · Git管理の文書と2リビジョンの比較に適用する。"
+msgstr ""
+
+#: templates/settings.html
+msgid ".html · 生成済みサイトの比較。常に対象にする。"
+msgstr ""
+
+#: templates/settings.html
+msgid ".md / .markdown · Git管理の文書と2リビジョンの比較に適用する。"
+msgstr ""
+
+#: static/app.js
+msgid "0 / 0（対象なし）"
+msgstr ""
+
+#: cli.py
+msgid "2リビジョン比較のGitリポジトリフォルダー"
+msgstr ""
+
+#: templates/index.html
+msgid "AsciiDocとMarkdownの比較は設定で無効になっている。設定から比較対象を変更できる。"
+msgstr ""
+
+#: templates/index.html
+msgid "ERROR診断があるため、変換されなかった内容が差分に表示されていない可能性がある。診断を確認し、必要に応じて生成済みサイトを比較する。"
+msgstr ""
+
+#: git_capability.py
+#, python-format
+msgid ""
+"Git "
+"%(detected)sが検出されましたが、Gitを使用する比較には%(MINIMUM_GIT_VERSION_TEXT)s以上が必要です。現在は生成済みサイトの比較のみ利用できます。Gitを更新し、アプリケーションを再起動してください。"
+msgstr ""
+
+#: comparison_job.py
+msgid "Git 2.30.0以上、リポジトリ、および比較元・比較先を確認してから再実行する。"
+msgstr ""
+
+#: git_capability.py
+msgid "Git CLIが見つからないため、現在は生成済みサイトの比較のみ利用できます。Gitを使用する比較には、GitをインストールしてPATHを設定し、アプリケーションを再起動してください。"
+msgstr ""
+
+#: git_capability.py
+msgid "Git CLIのバージョンを確認できないため、現在は生成済みサイトの比較のみ利用できます。GitをPATHから実行できることを確認し、アプリケーションを再起動してください。"
+msgstr ""
+
+#: server.py templates/index.html
+msgid "Gitの2リビジョンを比較"
+msgstr ""
+
+#: comparison_job.py
+msgid "Gitの比較情報を準備できなかった。"
+msgstr ""
+
+#: git_capability.py server.py
+msgid "Gitを使用する比較を利用できません。"
+msgstr ""
+
+#: git_capability.py
+#, python-format
+msgid "Gitを使用する比較を利用できません。%(notice)s"
+msgstr ""
+
+#: templates/index.html
+msgid "Gitリポジトリ"
+msgstr ""
+
+#: server.py
+msgid "Gitリポジトリ、比較元、比較先を指定してください。"
+msgstr ""
+
+#: comparison_job.py
+msgid "Gitリポジトリまたは指定したリビジョンを確認できなかった。"
+msgstr ""
+
+#: server.py
+msgid "Git処理"
+msgstr ""
+
+#: templates/index.html templates/review_package_index.html
+msgid "Git変更"
+msgstr ""
+
+#: templates/index.html
+msgid "Git機能の利用条件"
+msgstr ""
+
+#: cli.py
+msgid "Git管理された比較対象文書（.adoc/.md/.markdown）"
+msgstr ""
+
+#: server.py templates/index.html
+msgid "Git管理の文書を比較"
+msgstr ""
+
+#: server.py
+msgid "HEAD/現在版スナップショット作成"
+msgstr ""
+
+#: templates/index.html
+msgid "HEADと、staged・unstaged・非ignoreの未追跡ファイルを含む現在版を比較する。"
+msgstr ""
+
+#: comparison_job.py
+msgid "HTMLの内容または構造を解析できなかった。"
+msgstr ""
+
+#: server.py
+msgid "HTMLファイルが見つかりません。Antoraで生成済みのHTML出力フォルダーを指定してください。"
+msgstr ""
+
+#: server.py
+msgid "HTMLファイルの読み取り"
+msgstr ""
+
+#: server.py
+msgid "HTML・参照画像の事前確認"
+msgstr ""
+
+#: server.py
+msgid "HTML本文の抽出"
+msgstr ""
+
+#: templates/index.html templates/review_package_index.html
+msgid "HTML状態"
+msgstr ""
+
+#: cli.py
+msgid "Markup Diff Reviewはすでに起動中です。新しいWebサービスの起動を中止します。"
+msgstr ""
+
+#: server.py
+msgid "OSSのライセンス情報を読み込めない。"
+msgstr ""
+
+#: templates/base.html templates/original_compare.html templates/oss_licenses.html
+msgid "OSSライセンス"
+msgstr ""
+
+#: templates/oss_licenses.html
+msgid "OSSライセンス - Markup Diff Review"
+msgstr ""
+
+#: cli.py
+msgid "Web UIをbindするホスト。Wi-Fi内へ公開する場合は0.0.0.0"
+msgstr ""
+
+#: win32_tray.py
+msgid "Web UIを開く"
+msgstr ""
+
+#: cli.py
+msgid "ZIP出力の表示言語（jaまたはen）"
+msgstr ""
+
+#: templates/page.html
+msgid "changed表示モード"
+msgstr ""
+
+#: server.py
+msgid "data URLはHTMLハッシュで比較する"
+msgstr ""
+
+#: server.py
+msgid "emの範囲または位置"
+msgstr ""
+
+#: templates/index.html
+msgid "localのbranch、tag、commit ID、完全修飾ref、またはHEADを指定する。"
+msgstr ""
+
+#: server.py
+msgid "old-siteとnew-siteを指定してください。"
+msgstr ""
+
+#: server.py
+msgid "strongの範囲または位置"
+msgstr ""
+
+#: templates/settings.html
+msgid "← レビュー対象へ戻る"
+msgstr ""
+
+#: static/app.js
+msgid "このコメントを削除する。よろしいですか？"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "このページ"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "このページに適用"
+msgstr ""
+
+#: templates/page.html
+msgid "このページのみ検出設定を変更中"
+msgstr ""
+
+#: templates/review_package_index.html
+msgid "このレビューはエクスポート時点で固定された閲覧専用パッケージである。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "この差分のコメントはない。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "この差分の詳細を開く"
+msgstr ""
+
+#: server.py
+msgid "この文書形式は設定で無効になっている。比較対象の形式を設定で変更する。"
+msgstr ""
+
+#: server.py static/app.js
+msgid "この比較ジョブは存在しないか期限切れです。比較条件を入力して再度実行してください。"
+msgstr ""
+
+#: templates/settings.html
+msgid "すべてのページの既定値を設定する。差分詳細ではページ単位で上書きできる。"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "すべてのページへ適用"
+msgstr ""
+
+#: templates/settings.html
+msgid "すべての比較に使う設定を、このPCに保存する。コメントDBを切り替えても設定は引き継がれる。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "その他"
+msgstr ""
+
+#: static/app.js templates/original_compare.html templates/page.html
+msgid "なし"
+msgstr ""
+
+#: templates/review_package_index.html
+msgid "を同梱）"
+msgstr ""
+
+#: server.py
+msgid "アイコンの内容または位置"
+msgstr ""
+
+#: templates/oss_licenses.html
+msgid "アプリに含めるOSSの通知である。対象OSにより使用するOSSは異なる。各項目を開くと著作権表示とライセンス本文を確認できる。"
+msgstr ""
+
+#: comparison_job.py
+msgid "アプリケーション終了のため比較を中止した。"
+msgstr ""
+
+#: server.py
+msgid "インラインメディアの内容または位置"
+msgstr ""
+
+#: server.py
+msgid "インラインリンクの境界または位置"
+msgstr ""
+
+#: templates/page.html
+msgid "インラインリンク属性の技術詳細"
+msgstr ""
+
+#: server.py
+msgid "インライン意味セグメント"
+msgstr ""
+
+#: static/app.js
+msgid "エラーID"
+msgstr ""
+
+#: comparison_job.py
+msgid "エラーIDでログを確認し、同じ条件で再実行する。"
+msgstr ""
+
+#: static/app.js
+msgid "エラーIDでログを確認してから再実行してください。"
+msgstr ""
+
+#: server.py
+msgid "キャプション"
+msgstr ""
+
+#: templates/comment_controls.html templates/file_switch.html
+msgid "キャンセル"
+msgstr ""
+
+#: templates/index.html templates/original_compare.html templates/page.html
+#: templates/review_package_index.html
+msgid "コメント"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "コメント ("
+msgstr ""
+
+#: templates/index.html
+msgid "コメントDB"
+msgstr ""
+
+#: cli.py
+msgid "コメントDBのSQLiteファイルパス"
+msgstr ""
+
+#: comparison_job.py
+msgid "コメントDBの保存先とアクセス権を確認してから再実行する。"
+msgstr ""
+
+#: server.py
+msgid "コメントDBの準備"
+msgstr ""
+
+#: comparison_job.py
+msgid "コメントDBを読み取れなかった。"
+msgstr ""
+
+#: comparison_job.py
+msgid "コメントDBを開けないか、保存内容を読み取れなかった。"
+msgstr ""
+
+#: server.py
+msgid "コメントが見つかりません。"
+msgstr ""
+
+#: templates/settings.html
+msgid "コメントとページ単位の設定は保持する。"
+msgstr ""
+
+#: server.py
+msgid "コメントのページまたは差分ブロックが一致しません。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "コメントを保存"
+msgstr ""
+
+#: templates/page.html
+msgid "コメントを書く"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "コメントを追加"
+msgstr ""
+
+#: templates/comment_controls.html
+msgid "コメント本文"
+msgstr ""
+
+#: server.py
+msgid "コメント本文が必要です。"
+msgstr ""
+
+#: server.py
+msgid "コメント状態はopenまたはresolvedで指定してください。"
+msgstr ""
+
+#: server.py
+msgid "コードタイトル"
+msgstr ""
+
+#: server.py
+msgid "コードブロック"
+msgstr ""
+
+#: templates/page.html
+msgid "コード行差分（横スクロール可能）"
+msgstr ""
+
+#: server.py
+msgid "コード言語"
+msgstr ""
+
+#: server.py
+msgid "サイトルートが未指定である"
+msgstr ""
+
+#: comparison_job.py
+msgid "サイト内の画像参照とファイルを確認し、サイトを再生成してから再実行する。"
+msgstr ""
+
+#: cli.py
+msgid "システムGitの利用可否を自己診断して終了する"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "ジョブを確認しています"
+msgstr ""
+
+#: server.py
+msgid "セル内の段落またはリスト構造"
+msgstr ""
+
+#: server.py
+msgid "セル種別"
+msgstr ""
+
+#: server.py
+msgid "タイトル"
+msgstr ""
+
+#: server.py
+msgid "データ"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "ハイライト"
+msgstr ""
+
+#: templates/diff_location.html templates/original_compare.html
+msgid "ファイル"
+msgstr ""
+
+#: comparison_job.py
+msgid "ファイルが見つからないか、読み取り権限がない。"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "ファイルを切り替え"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "ファイル名・相対パスで検索"
+msgstr ""
+
+#: static/app.js
+msgid "ファイル選択でエラーが発生しました。パスを直接入力してください。"
+msgstr ""
+
+#: static/app.js
+msgid "ファイル選択を開いています。"
+msgstr ""
+
+#: server.py
+msgid "ファイル選択を開けません。パスを直接入力してください。"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "フォルダーを読み取れません: %(exc)s"
+msgstr ""
+
+#: static/app.js
+msgid "フォルダー選択でエラーが発生しました。パスを直接入力してください。"
+msgstr ""
+
+#: static/app.js
+msgid "フォルダー選択を開いています。"
+msgstr ""
+
+#: server.py
+msgid "フォルダー選択を開けません。パスを直接入力してください。"
+msgstr ""
+
+#: templates/settings.html
+msgid "ブラウザの言語に従う"
+msgstr ""
+
+#: cli.py
+msgid "ブラウザを起動せず閲覧専用ZIPを保存して終了"
+msgstr ""
+
+#: server.py
+msgid "プレビュー対象外の画像形式である"
+msgstr ""
+
+#: server.py
+msgid "ヘッダー"
+msgstr ""
+
+#: templates/index.html templates/review_package_index.html
+msgid "ページ"
+msgstr ""
+
+#: comparison_job.py
+msgid "ページから参照される画像を確認できなかった。"
+msgstr ""
+
+#: comparison_job.py
+msgid "ページの差分を計算できなかった。"
+msgstr ""
+
+#: comparison_job.py
+msgid "ページの本文を抽出できなかった。"
+msgstr ""
+
+#: server.py
+msgid "ページコメントの取得"
+msgstr ""
+
+#: templates/index.html templates/original_compare.html templates/page.html
+#: templates/review_package_index.html
+msgid "ページ一覧"
+msgstr ""
+
+#: server.py
+msgid "ページ比較"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "ページ状態"
+msgstr ""
+
+#: server.py
+msgid "リスト種別"
+msgstr ""
+
+#: server.py
+msgid "リスト階層または項目位置"
+msgstr ""
+
+#: server.py
+msgid "リスト項目"
+msgstr ""
+
+#: server.py templates/page.html
+msgid "リンク"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "リンクの行き先や開き方など。"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "リンク先・属性"
+msgstr ""
+
+#: templates/page.html
+msgid "リンク属性の変更"
+msgstr ""
+
+#: templates/index.html
+msgid "レビュー対象"
+msgstr ""
+
+#: cli.py
+msgid "レビュー担当者名"
+msgstr ""
+
+#: win32_tray.py
+msgid "ログを開く"
+msgstr ""
+
+#: cli.py
+msgid "ログファイルの出力先"
+msgstr ""
+
+#: cli.py
+msgid "ローカルWeb UIのポート番号"
+msgstr ""
+
+#: server.py
+msgid "ローカルサイト配下の画像ではない"
+msgstr ""
+
+#: server.py
+msgid "ローカルパスを含む診断は非表示である"
+msgstr ""
+
+#: server.py
+msgid "ローカルパス（非表示）"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "一致するファイルはない。"
+msgstr ""
+
+#: templates/index.html
+msgid "不完全な文書変換"
+msgstr ""
+
+#: git_capability.py
+msgid "不明"
+msgstr ""
+
+#: server.py
+msgid "両リビジョンのスナップショット作成"
+msgstr ""
+
+#: server.py
+msgid "中止する比較ジョブが存在しないか期限切れです。"
+msgstr ""
+
+#: server.py
+msgid "代替テキスト（alt）"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "件数"
+msgstr ""
+
+#: static/app.js
+msgid "位置"
+msgstr ""
+
+#: static/app.js static/review-package.js
+msgid "位置情報なし"
+msgstr ""
+
+#: templates/original_compare.html templates/page.html templates/review_package_index.html
+msgid "作成日時"
+msgstr ""
+
+#: templates/comment_controls.html templates/page.html
+msgid "保存"
+msgstr ""
+
+#: templates/review_package_index.html
+msgid "保存形式"
+msgstr ""
+
+#: server.py
+msgid "保持した比較結果を読み取れない。比較条件を確認して再度比較する。"
+msgstr ""
+
+#: static/app.js templates/original_compare.html
+msgid "元画面のレビュー操作"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "元画面の差分ナビゲーション"
+msgstr ""
+
+#: static/app.js
+msgid "元画面を読み込み中、または対象DOMへ対応できないため差分詳細を利用する"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "元画面を読み込んでいる。"
+msgstr ""
+
+#: templates/page.html
+msgid "元画面比較"
+msgstr ""
+
+#: templates/original_compare.html
+#, python-format
+msgid "元画面比較 - %(relative_path)s"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "元画面比較:"
+msgstr ""
+
+#: server.py
+msgid "元画面比較の表示モードを保存できない。"
+msgstr ""
+
+#: static/app.js
+msgid "元画面比較の表示モードを保存できなかった。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "先頭"
+msgstr ""
+
+#: templates/page.html
+msgid "先頭の差分"
+msgstr ""
+
+#: server.py
+msgid "入力・Git確認"
+msgstr ""
+
+#: server.py
+msgid "入力・リビジョン確認"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "入力中のコメントを破棄して、別のファイルを開く。"
+msgstr ""
+
+#: server.py
+msgid "入力確認"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "全体"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "全体設定"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "全体設定: %(global_diff_count)s diffs"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+#, python-format
+msgid "全体設定に従う（%(無視)s）"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "全体設定に戻す"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "全体設定を保存"
+msgstr ""
+
+#: static/app.js
+msgid "処理"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "処理件数を確認しています。"
+msgstr ""
+
+#: server.py
+msgid "出力できる比較結果がありません。"
+msgstr ""
+
+#: cli.py
+msgid "出力先にはログとDBとは別のパスを指定する。"
+msgstr ""
+
+#: server.py
+msgid "列結合"
+msgstr ""
+
+#: static/app.js
+msgid "初期進捗を読み取れなかったため、状態を再取得します。"
+msgstr ""
+
+#: server.py
+msgid "判定不能"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "別タブで開く"
+msgstr ""
+
+#: static/app.js static/file-switch.js static/review-package.js templates/comment_controls.html
+#: templates/original_compare.html templates/page.html
+msgid "削除"
+msgstr ""
+
+#: server.py
+msgid "削除された"
+msgstr ""
+
+#: server.py
+msgid "削除された画像"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "削除前: %(old_heading_paths)s"
+msgstr ""
+
+#: templates/page.html
+msgid "前の差分"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "前へ"
+msgstr ""
+
+#: server.py
+msgid "動画"
+msgstr ""
+
+#: server.py
+msgid "区切り"
+msgstr ""
+
+#: server.py
+msgid "区切り種別"
+msgstr ""
+
+#: static/app.js
+msgid "原因"
+msgstr ""
+
+#: server.py templates/page.html
+msgid "参照"
+msgstr ""
+
+#: server.py
+msgid "参照先（src/data）"
+msgstr ""
+
+#: server.py
+msgid "参照画像の確認"
+msgstr ""
+
+#: templates/page.html
+msgid "参照画像ファイル"
+msgstr ""
+
+#: server.py
+msgid "取り消し線の範囲または位置"
+msgstr ""
+
+#: cli.py
+msgid "同梱Node.jsとAsciidoctor.jsの固定バージョンを自己診断して終了する"
+msgstr ""
+
+#: server.py
+msgid "埋め込みコンテンツ"
+msgstr ""
+
+#: templates/index.html
+msgid "変換できない文書がある"
+msgstr ""
+
+#: templates/index.html
+msgid "変換に失敗した文書を除き、残りの文書だけを比較した。失敗理由を確認して文書を修正するか、必要に応じて生成済みサイトを比較する。"
+msgstr ""
+
+#: templates/index.html
+msgid "変換警告"
+msgstr ""
+
+#: static/app.js static/file-switch.js static/review-package.js templates/page.html
+msgid "変更"
+msgstr ""
+
+#: templates/original_compare.html
+msgctxt "diff-status"
+msgid "変更"
+msgstr ""
+
+#: static/file-switch.js
+msgid "変更なし"
+msgstr ""
+
+#: templates/page.html
+msgid "変更位置"
+msgstr ""
+
+#: server.py static/app.js templates/original_compare.html
+msgid "変更前"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "変更前: %(value)s"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "変更前のページは存在しない。"
+msgstr ""
+
+#: templates/original_compare.html templates/page.html
+msgid "変更前の元画面"
+msgstr ""
+
+#: templates/index.html
+msgid "変更前サイト"
+msgstr ""
+
+#: comparison_job.py
+msgid "変更前・変更後のサイトを再生成し、フォルダーを変更せずに再実行する。"
+msgstr ""
+
+#: comparison_job.py
+msgid "変更前後の本文を比較できなかった。"
+msgstr ""
+
+#: server.py static/app.js templates/original_compare.html
+msgid "変更後"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "変更後: %(value)s"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "変更後のページは存在しない。"
+msgstr ""
+
+#: templates/original_compare.html templates/page.html
+msgid "変更後の元画面"
+msgstr ""
+
+#: templates/index.html
+msgid "変更後サイト"
+msgstr ""
+
+#: server.py
+msgid "変更文書抽出"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "変更理由"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "変更理由・コメント"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "変更理由・コメントを表示する"
+msgstr ""
+
+#: templates/page.html
+msgid "変更箇所の移動"
+msgstr ""
+
+#: templates/page.html
+msgid "変更箇所ナビゲーション"
+msgstr ""
+
+#: server.py
+msgid "外部画像はプレビュー対象外である"
+msgstr ""
+
+#: server.py
+msgid "外部画像は内容比較対象外である"
+msgstr ""
+
+#: static/app.js
+msgid "失敗工程"
+msgstr ""
+
+#: review_package_original.py static/app.js
+msgid "完了"
+msgstr ""
+
+#: static/app.js
+msgid "実行中"
+msgstr ""
+
+#: templates/oss_licenses.html
+#, python-format
+msgid "対象OS: %(platforms)s ·"
+msgstr ""
+
+#: static/app.js
+msgid "対象ページ"
+msgstr ""
+
+#: comparison_job.py
+msgid "対象ページをブラウザで開けることを確認し、サイトを再生成してから再実行する。"
+msgstr ""
+
+#: comparison_job.py
+msgid "対象ページを再生成し、比較フォルダーを変更せずに再実行する。"
+msgstr ""
+
+#: templates/settings.html
+msgid "対象形式の変更は、次に開始する比較から反映する。"
+msgstr ""
+
+#: comparison_job.py
+msgid "対象文書と参照ファイルを確認し、問題を修正してから再実行する。"
+msgstr ""
+
+#: templates/index.html
+msgid "対象文書に差分はない。"
+msgstr ""
+
+#: templates/page.html
+msgid "属性サマリー"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "工程内進捗"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "工程内進捗 %(completed)s / %(total)s"
+msgstr ""
+
+#: static/app.js
+msgid "工程内進捗 対象なし"
+msgstr ""
+
+#: templates/page.html
+msgid "左右比較"
+msgstr ""
+
+#: static/app.js templates/index.html templates/review_package_index.html
+msgid "差分"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "差分 %(position)s / %(total)s、%(statusLabel)s、%(context)sを選択中"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "差分 %(position)s・%(status)s"
+msgstr ""
+
+#: templates/diff_location.html templates/original_compare.html
+msgid "差分ID"
+msgstr ""
+
+#: templates/page.html
+msgid "差分はない。"
+msgstr ""
+
+#: static/app.js
+msgid "差分ハイライトがOFFのため、変更理由も非表示である。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "差分ハイライトを表示する"
+msgstr ""
+
+#: templates/diff_location.html
+msgid "差分位置"
+msgstr ""
+
+#: templates/diff_detection_settings.html templates/index.html templates/settings.html
+msgid "差分検出設定"
+msgstr ""
+
+#: templates/settings.html
+msgid "差分検出設定は、表示中の比較結果にも反映する。"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "差分状態の凡例"
+msgstr ""
+
+#: templates/index.html
+msgid "差分表示"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "差分詳細"
+msgstr ""
+
+#: templates/settings.html
+msgid "常にON"
+msgstr ""
+
+#: server.py
+msgid "強制改行の位置"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "強調"
+msgstr ""
+
+#: static/app.js
+msgid "強調範囲を切り替えられなかった。"
+msgstr ""
+
+#: static/app.js
+msgid "強調範囲を計算中"
+msgstr ""
+
+#: templates/original_compare.html templates/page.html
+msgid "技術詳細"
+msgstr ""
+
+#: templates/index.html
+msgid "担当者"
+msgstr ""
+
+#: templates/index.html
+msgid "指定したリビジョン間に対象の文書変更はない。"
+msgstr ""
+
+#: static/app.js
+msgid "接続を確認しています。比較処理は中止されていません。"
+msgstr ""
+
+#: static/app.js
+msgid "推奨操作"
+msgstr ""
+
+#: server.py
+msgid "改ページ"
+msgstr ""
+
+#: server.py
+msgid "文書"
+msgstr ""
+
+#: comparison_job.py
+msgid "文書から比較用HTMLを生成できなかった。"
+msgstr ""
+
+#: templates/index.html
+msgid "文書ファイル"
+msgstr ""
+
+#: server.py
+msgid "文書ファイルを指定してください。"
+msgstr ""
+
+#: server.py templates/diff_location.html
+msgid "文書冒頭（見出しなし）"
+msgstr ""
+
+#: server.py
+msgid "文書変換"
+msgstr ""
+
+#: comparison_job.py
+msgid "文書変換または変換結果の読み取りを完了できなかった。"
+msgstr ""
+
+#: server.py
+msgid "文書比較は設定で無効になっている。設定でAsciiDocまたはMarkdownを有効にする。"
+msgstr ""
+
+#: server.py
+msgid "文章"
+msgstr ""
+
+#: templates/page.html
+msgid "新"
+msgstr ""
+
+#: templates/index.html templates/page.html
+#, python-format
+msgid "日本語の差分強調（β） %(OFF)s"
+msgstr ""
+
+#: templates/page.html
+msgid "旧"
+msgstr ""
+
+#: templates/page.html
+msgid "更新前"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "更新前: %(old_heading_paths)s / 更新後: %(new_heading_paths)s"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "更新前: %(old_summary)s"
+msgstr ""
+
+#: templates/diff_location.html
+msgid "更新前の見出し"
+msgstr ""
+
+#: templates/page.html
+msgid "更新前（削除）"
+msgstr ""
+
+#: templates/page.html
+msgid "更新後"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "更新後: %(new_summary)s"
+msgstr ""
+
+#: templates/diff_location.html
+msgid "更新後の見出し"
+msgstr ""
+
+#: templates/page.html
+msgid "更新後（追加）"
+msgstr ""
+
+#: templates/original_compare.html templates/page.html
+msgid "更新日時"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "未保存のコメントがある"
+msgstr ""
+
+#: review_package_original.py
+msgid "未完了"
+msgstr ""
+
+#: templates/comment_controls.html
+msgid "未解決へ戻す"
+msgstr ""
+
+#: templates/comment_controls.html
+msgid "未解決（open）"
+msgstr ""
+
+#: templates/page.html
+msgid "未選択 / "
+msgstr ""
+
+#: static/app.js static/review-package.js
+#, python-format
+msgid "未選択 / %(total)s"
+msgstr ""
+
+#: static/app.js
+msgid "未開始"
+msgstr ""
+
+#: server.py
+msgid "本文ブロック"
+msgstr ""
+
+#: server.py
+msgid "本文ブロックの差分計算"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "本文・見出し階層の変更、章の追加・削除は常に検出する。"
+msgstr ""
+
+#: templates/index.html
+msgid "条件に一致するページはない。"
+msgstr ""
+
+#: templates/diff_detection_settings.html templates/index.html
+msgid "検出"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "検出する"
+msgstr ""
+
+#: templates/page.html
+msgid "構造情報の変更"
+msgstr ""
+
+#: templates/page.html
+msgid "次の差分"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "次へ"
+msgstr ""
+
+#: static/app.js templates/index.html
+msgid "比較"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較に必要な入力または生成結果が有効でなかった。"
+msgstr ""
+
+#: static/app.js
+msgid "比較の中止を確認できませんでした。もう一度実行してください。"
+msgstr ""
+
+#: static/app.js templates/comparison_progress.html
+msgid "比較を中止"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較を中止した。"
+msgstr ""
+
+#: static/app.js
+msgid "比較を中止しています"
+msgstr ""
+
+#: static/app.js
+msgid "比較を中止しました。"
+msgstr ""
+
+#: static/app.js
+msgid "比較を実行しています。"
+msgstr ""
+
+#: static/app.js templates/comparison_progress.html
+msgid "比較ジョブ"
+msgstr ""
+
+#: static/app.js
+msgid "比較ジョブの開始を確認できませんでした。同じ条件で再度「比較」を実行してください。"
+msgstr ""
+
+#: static/app.js
+msgid "比較ジョブを確認できません"
+msgstr ""
+
+#: static/app.js templates/index.html
+msgid "比較ジョブを開始しています。"
+msgstr ""
+
+#: static/app.js
+msgid "比較ジョブを開始できませんでした。"
+msgstr ""
+
+#: server.py
+msgid "比較セッションの有効期限が切れた。文書を再度比較する。"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較フォルダーが見つからないか、内容を読み取れなかった。"
+msgstr ""
+
+#: server.py
+msgid "比較フォルダーの確認"
+msgstr ""
+
+#: static/app.js templates/index.html
+msgid "比較中"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "比較中にエラーが発生しました: %(exc)s"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較中に予期しないエラーが発生した。"
+msgstr ""
+
+#: static/app.js
+msgid "比較中に予期しないエラーが発生しました。"
+msgstr ""
+
+#: static/app.js
+msgid "比較側"
+msgstr ""
+
+#: server.py templates/index.html
+msgid "比較元"
+msgstr ""
+
+#: cli.py
+msgid "比較元のAntora出力フォルダー"
+msgstr ""
+
+#: cli.py
+msgid "比較元のbranch、tag、またはcommit ID"
+msgstr ""
+
+#: templates/index.html
+msgid "比較元リビジョン"
+msgstr ""
+
+#: server.py templates/index.html
+msgid "比較先"
+msgstr ""
+
+#: cli.py
+msgid "比較先のAntora出力フォルダー"
+msgstr ""
+
+#: cli.py
+msgid "比較先のbranch、tag、またはcommit ID"
+msgstr ""
+
+#: templates/index.html
+msgid "比較先リビジョン"
+msgstr ""
+
+#: comparison_job.py static/app.js
+msgid "比較処理"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較処理を完了できなかった。"
+msgstr ""
+
+#: static/app.js
+msgid "比較処理を完了できませんでした。"
+msgstr ""
+
+#: templates/index.html
+msgid "比較対象"
+msgstr ""
+
+#: server.py
+msgid "比較対象のHTMLファイルが見つからない。"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較対象のファイルを読み取れなかった。"
+msgstr ""
+
+#: templates/settings.html
+msgid "比較対象の形式"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較対象を再生成し、ファイルとアクセス権を確認してから再実行する。"
+msgstr ""
+
+#: server.py
+msgid "比較対象ページの列挙"
+msgstr ""
+
+#: server.py
+msgid "比較対象ページの確認"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較対象ページを確認できなかった。"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "比較工程"
+msgstr ""
+
+#: templates/review_package_index.html
+msgid "比較方式"
+msgstr ""
+
+#: server.py
+msgid "比較方法と比較セッションが一致しない。再度比較する。"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較条件と生成済みファイルを確認してから再実行する。"
+msgstr ""
+
+#: server.py
+msgid "比較条件の確認"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "比較条件へ戻る"
+msgstr ""
+
+#: comparison_job.py
+msgid "比較条件または比較結果を確認できなかった。"
+msgstr ""
+
+#: server.py
+msgid "比較用HTMLの確認"
+msgstr ""
+
+#: server.py
+msgid "比較用HTMLの読み取り"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "比較用HTMLを読み取れない: %(label)s %(relative_path)s。再度比較する。"
+msgstr ""
+
+#: server.py
+msgid "比較用HTMLを読み取れません。比較を再度実行してください。"
+msgstr ""
+
+#: server.py
+msgid "比較用HTML生成"
+msgstr ""
+
+#: server.py
+msgid "比較用ファイルの読み取り"
+msgstr ""
+
+#: templates/oss_licenses.html
+msgid "比較画面へ"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "比較結果の画面遷移"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "比較結果を読み取れません: %(exc)s"
+msgstr ""
+
+#: server.py
+msgid "比較結果を読み取れません。比較を再度実行してください。"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "比較進捗"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "比較進捗 | Markup Diff Review"
+msgstr ""
+
+#: static/app.js
+msgid "比較進捗画面を開けませんでした。"
+msgstr ""
+
+#: server.py
+msgid "水平線"
+msgstr ""
+
+#: server.py
+msgid "注意ブロック"
+msgstr ""
+
+#: server.py
+msgid "注意ブロックの種別、タイトル、または内容"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "深さ %(list_depth)s、位置 %(value)s"
+msgstr ""
+
+#: templates/page.html
+msgid "添付"
+msgstr ""
+
+#: server.py
+msgid "添付リンク"
+msgstr ""
+
+#: templates/diff_detection_settings.html templates/index.html
+msgid "無視"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "無視する"
+msgstr ""
+
+#: static/app.js
+msgid "特定できない"
+msgstr ""
+
+#: server.py static/app.js
+msgid "特定前"
+msgstr ""
+
+#: templates/page.html
+msgid "状態"
+msgstr ""
+
+#: templates/index.html
+msgid "状態フィルター"
+msgstr ""
+
+#: comparison_job.py
+msgid "状態取得が5分間なかったため、比較を中止して一時資源を削除した。"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "現在の検出設定ではレビュー対象の差分はない。（設定適用前: %(canonical_diff_count)s diffs）"
+msgstr ""
+
+#: templates/page.html
+msgid "理由"
+msgstr ""
+
+#: server.py templates/index.html
+msgid "生成済みサイトを比較"
+msgstr ""
+
+#: server.py templates/page.html
+msgid "画像"
+msgstr ""
+
+#: server.py
+msgid "画像srcが空である"
+msgstr ""
+
+#: server.py
+msgid "画像が変更された"
+msgstr ""
+
+#: server.py
+msgid "画像の参照情報が変更された"
+msgstr ""
+
+#: server.py
+msgid "画像の参照情報またはファイル内容が変更された"
+msgstr ""
+
+#: templates/page.html
+msgid "画像の変更内容"
+msgstr ""
+
+#: server.py
+msgid "画像の属性が変更された"
+msgstr ""
+
+#: server.py
+msgid "画像を確認できない理由"
+msgstr ""
+
+#: server.py
+msgid "画像ファイルが見つからない"
+msgstr ""
+
+#: server.py
+msgid "画像ファイルの内容が変更された"
+msgstr ""
+
+#: templates/page.html
+msgid "画像プレビューなし"
+msgstr ""
+
+#: server.py
+msgid "画像参照、状態、SHA-256、バイトサイズ"
+msgstr ""
+
+#: comparison_job.py
+msgid "画像参照または画像ファイルの内容を確認できなかった。"
+msgstr ""
+
+#: templates/settings.html
+msgid "画面と出力する閲覧専用ZIPの言語を選ぶ。"
+msgstr ""
+
+#: server.py
+msgid "番号付きリスト"
+msgstr ""
+
+#: templates/diff_detection_settings.html templates/index.html
+#, python-format
+msgid "番号：%(無視)s · 見出しID：%(無視2)s · リンク：%(無視3)s"
+msgstr ""
+
+#: static/app.js
+msgid "発行されていません"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "破棄して切り替え"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "移動先ファイル"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "章・節番号"
+msgstr ""
+
+#: server.py
+msgid "箇条書き"
+msgstr ""
+
+#: templates/original_compare.html win32_tray.py
+msgid "終了"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "経過時間"
+msgstr ""
+
+#: server.py
+msgid "結果準備"
+msgstr ""
+
+#: templates/page.html
+msgid "統合表示"
+msgstr ""
+
+#: templates/comment_controls.html
+msgid "編集"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "行 %(value1)s / 列 %(value12)s"
+msgstr ""
+
+#: server.py
+msgid "行結合"
+msgstr ""
+
+#: server.py
+msgid "表の列数"
+msgstr ""
+
+#: server.py
+msgid "表の行"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "表の行 %(row_index)s、列 %(cell_index)sの"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "表セル（列 %(display_index)s）"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "表セル（行 %(row_number)s、列 %(display_index)s）"
+msgstr ""
+
+#: server.py
+msgid "表タイトル"
+msgstr ""
+
+#: templates/page.html
+msgid "表差分"
+msgstr ""
+
+#: templates/page.html
+msgid "表示モード"
+msgstr ""
+
+#: templates/file_switch.html
+msgid "表示中"
+msgstr ""
+
+#: static/app.js templates/original_compare.html
+msgid "表示対象の差分はない。"
+msgstr ""
+
+#: templates/settings.html
+msgid "表示言語"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "製品"
+msgstr ""
+
+#: server.py templates/diff_location.html
+msgid "見出し"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "見出しのアンカーID"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "見出しへのリンクに使うID。"
+msgstr ""
+
+#: server.py
+msgid "見出しアンカーID"
+msgstr ""
+
+#: templates/page.html
+msgid "見出しアンカーIDの変更"
+msgstr ""
+
+#: server.py
+msgid "見出しレベル"
+msgstr ""
+
+#: templates/diff_detection_settings.html
+msgid "見出し先頭の番号。すべての階層が対象。"
+msgstr ""
+
+#: templates/comment_controls.html
+msgid "解決済みにする"
+msgstr ""
+
+#: templates/comment_controls.html
+msgid "解決済み（resolved）"
+msgstr ""
+
+#: templates/index.html templates/settings.html
+msgid "設定"
+msgstr ""
+
+#: templates/settings.html
+msgid "設定 | Markup Diff Review"
+msgstr ""
+
+#: server.py
+msgid "設定の値が正しくない。選択し直して保存する。"
+msgstr ""
+
+#: templates/settings.html
+msgid "設定を保存"
+msgstr ""
+
+#: templates/settings.html
+msgid "設定を保存した。対象形式は次回の比較から反映される。"
+msgstr ""
+
+#: templates/index.html
+msgid "設定を開く"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "詳細"
+msgstr ""
+
+#: cli.py
+msgid "起動時にブラウザを自動で開くかどうか"
+msgstr ""
+
+#: static/app.js static/file-switch.js static/review-package.js templates/original_compare.html
+#: templates/page.html
+msgid "追加"
+msgstr ""
+
+#: server.py
+msgid "追加された"
+msgstr ""
+
+#: server.py
+msgid "追加された画像"
+msgstr ""
+
+#: server.py
+#, python-format
+msgid "追加後: %(new_heading_paths)s"
+msgstr ""
+
+#: templates/comparison_progress.html
+msgid "進捗の自動更新にはJavaScriptが必要です。この画面を再読み込みして状態を確認してください。"
+msgstr ""
+
+#: templates/index.html
+msgid "適用"
+msgstr ""
+
+#: templates/index.html
+msgid "選択"
+msgstr ""
+
+#: static/app.js static/review-package.js
+msgid "選択中"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "選択中:"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "選択位置の詳細"
+msgstr ""
+
+#: templates/original_compare.html
+#, python-format
+msgid "選択位置の詳細%(else)s"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "選択位置の詳細: %(context)s"
+msgstr ""
+
+#: cli.py
+msgid "配布成果物のGit 2リビジョン比較を検査して終了する"
+msgstr ""
+
+#: cli.py
+msgid "配布成果物のGit管理AsciiDoc比較を検査して終了する"
+msgstr ""
+
+#: templates/file_switch.html templates/original_compare.html
+msgid "閉じる"
+msgstr ""
+
+#: static/app.js
+msgid "開始を待っています"
+msgstr ""
+
+#: comparison_job.py static/app.js templates/comparison_progress.html
+msgid "開始待ち"
+msgstr ""
+
+#: cli.py
+#, python-format
+msgid "閲覧専用ZIPを作成できない: %(error)s"
+msgstr ""
+
+#: server.py
+msgid "閲覧専用ZIPを作成できませんでした。"
+msgstr ""
+
+#: templates/index.html
+msgid "閲覧専用ZIPを出力"
+msgstr ""
+
+#: templates/review_package_index.html
+msgid "閲覧専用レビュー"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "集中"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "集中モード"
+msgstr ""
+
+#: static/app.js
+msgid "集中モードの操作"
+msgstr ""
+
+#: templates/original_compare.html
+msgid "集中モードを終了"
+msgstr ""
+
+#: server.py
+msgid "非テキスト要素"
+msgstr ""
+
+#: server.py
+msgid "非テキスト要素の種別"
+msgstr ""
+
+#: server.py
+msgid "音声"
+msgstr ""
+
+#: templates/page.html
+#, python-format
+msgid "（%(occurrence)s件目）"
+msgstr ""
+
+#: server.py
+msgid "（表示文字列なし）"
+msgstr ""

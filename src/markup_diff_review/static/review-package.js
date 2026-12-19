@@ -32,9 +32,9 @@ if (diffNavigation instanceof HTMLElement) {
     }
   }
   const statusLabels = {
-    added: "追加",
-    deleted: "削除",
-    changed: "変更",
+    added: _("追加"),
+    deleted: _("削除"),
+    changed: _("変更"),
   };
   const seenDiffIds = new Set();
   const targets = [];
@@ -56,7 +56,7 @@ if (diffNavigation instanceof HTMLElement) {
     candidate.dataset.diffPosition = String(position);
     candidate.setAttribute(
       "aria-label",
-      `${position}件目の${statusLabels[candidate.dataset.diffStatus] || "変更"}差分、${contextLabel(candidate)}、コメント${commentCount(candidate)}件`,
+      _("%(position)s件目の%(status)s差分、%(context)s、コメント%(comments)s件", { position, status: statusLabels[candidate.dataset.diffStatus] || _("変更"), context: contextLabel(candidate), comments: commentCount(candidate) }),
     );
     targets.push(candidate);
   }
@@ -65,11 +65,11 @@ if (diffNavigation instanceof HTMLElement) {
   let currentIndex = -1;
 
   function statusLabel(target) {
-    return statusLabels[target.dataset.diffStatus] || "変更";
+    return statusLabels[target.dataset.diffStatus] || _("変更");
   }
 
   function contextLabel(target) {
-    return target.dataset.diffContext || "位置情報なし";
+    return target.dataset.diffContext || _("位置情報なし");
   }
 
   // 固定HTMLに埋め込まれた件数だけを受け入れ、不正値は安全な0件表示へ戻す。
@@ -91,7 +91,7 @@ if (diffNavigation instanceof HTMLElement) {
         total === 0
           ? "0 / 0"
           : currentIndex < 0
-            ? `未選択 / ${total}`
+            ? _("未選択 / %(total)s", { total })
             : `${currentIndex + 1} / ${total}`;
     }
     if (firstButton instanceof HTMLButtonElement) {
@@ -111,7 +111,7 @@ if (diffNavigation instanceof HTMLElement) {
     });
     const label = document.createElement("span");
     label.className = "diff-navigation-selected-label";
-    label.textContent = "選択中";
+    label.textContent = _("選択中");
     const host =
       target instanceof HTMLTableRowElement
         ? target.querySelector(".content-table-cell")
@@ -153,7 +153,7 @@ if (diffNavigation instanceof HTMLElement) {
     }
     updateFragmentLinks(target.id);
     if (liveRegion instanceof HTMLElement) {
-      liveRegion.textContent = `${index + 1} / ${targets.length}、${statusLabel(target)}差分、${contextLabel(target)}、コメント${commentCount(target)}件を選択`;
+      liveRegion.textContent = _("%(position)s / %(total)s、%(value3)s差分、%(context)s、コメント%(comments)s件を選択", { position: index + 1, total: targets.length, value3: statusLabel(target), context: contextLabel(target), comments: commentCount(target) });
     }
   }
 
@@ -170,7 +170,7 @@ if (diffNavigation instanceof HTMLElement) {
       button.className = `diff-navigation-marker diff-navigation-marker-${target.dataset.diffStatus || "changed"}`;
       button.setAttribute(
         "aria-label",
-        `${position} / ${targets.length}、${label}差分、${contextLabel(target)}、コメント${count}件へ移動`,
+        _("%(position)s / %(total)s、%(label)s差分、%(context)s、コメント%(value5)s件へ移動", { position, total: targets.length, label, context: contextLabel(target), value5: count }),
       );
       const symbol = document.createElement("span");
       symbol.className = "diff-navigation-marker-symbol";
