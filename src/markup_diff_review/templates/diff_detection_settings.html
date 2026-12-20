@@ -1,11 +1,11 @@
 {# 専用設定ページとページ単位設定で説明・選択肢を共用する。 #}
 {% macro fields(global_settings, settings_override=none) %}
   {% set page_scope = settings_override is not none %}
-      <fieldset aria-label="{{ 'このページ' if page_scope else '全体' }}の差分検出設定">
+      <fieldset aria-label="{{ _("%(全体)sの差分検出設定")|format(全体=(_('このページ') if page_scope else _('全体'))) }}">
         {% for label, description, global_name, page_name, global_value, override in [
-          ('章・節番号', '見出し先頭の番号。すべての階層が対象。', 'detect_heading_number_changes', 'heading_number_detection', global_settings.detect_heading_number_changes, settings_override.heading_numbers if page_scope else none),
-          ('見出しのアンカーID', '見出しへのリンクに使うID。', 'detect_heading_anchor_id_changes', 'heading_anchor_detection', global_settings.detect_heading_anchor_id_changes, settings_override.heading_anchor_id if page_scope else none),
-          ('リンク先・属性', 'リンクの行き先や開き方など。', 'detect_link_attribute_changes', 'link_attribute_detection', global_settings.detect_link_attribute_changes, settings_override.link_attributes if page_scope else none)
+          (_('章・節番号'), _('見出し先頭の番号。すべての階層が対象。'), 'detect_heading_number_changes', 'heading_number_detection', global_settings.detect_heading_number_changes, settings_override.heading_numbers if page_scope else none),
+          (_('見出しのアンカーID'), _('見出しへのリンクに使うID。'), 'detect_heading_anchor_id_changes', 'heading_anchor_detection', global_settings.detect_heading_anchor_id_changes, settings_override.heading_anchor_id if page_scope else none),
+          (_('リンク先・属性'), _('リンクの行き先や開き方など。'), 'detect_link_attribute_changes', 'link_attribute_detection', global_settings.detect_link_attribute_changes, settings_override.link_attributes if page_scope else none)
         ] %}
           {% set name = page_name if page_scope else global_name %}
           {% set selected = override if page_scope else ('on' if global_value else 'off') %}
@@ -16,15 +16,15 @@
             </div>
             <select id="{{ name }}" name="{{ name }}" aria-describedby="{{ name }}-help">
               {% if page_scope %}
-                <option value="inherit" {% if selected == 'inherit' %}selected{% endif %}>全体設定に従う（{{ '検出' if global_value else '無視' }}）</option>
+                <option value="inherit" {% if selected == 'inherit' %}selected{% endif %}>{{ _("全体設定に従う（%(無視)s）")|format(無視=(_('検出') if global_value else _('無視'))) }}</option>
               {% endif %}
-              <option value="on" {% if selected == 'on' %}selected{% endif %}>検出する</option>
-              <option value="off" {% if selected == 'off' %}selected{% endif %}>無視する</option>
+              <option value="on" {% if selected == 'on' %}selected{% endif %}>{{ _("検出する") }}</option>
+              <option value="off" {% if selected == 'off' %}selected{% endif %}>{{ _("無視する") }}</option>
             </select>
           </div>
         {% endfor %}
       </fieldset>
-      <p class="detection-settings-help">本文・見出し階層の変更、章の追加・削除は常に検出する。</p>
+      <p class="detection-settings-help">{{ _("本文・見出し階層の変更、章の追加・削除は常に検出する。") }}</p>
 {% endmacro %}
 
 {# 全体・ページ設定を共通の行配置と、適用済み設定の要約で描画する。
@@ -34,18 +34,18 @@
   {% set page_scope = settings_override is not none %}
   <details class="detection-settings-panel">
     <summary class="detection-settings-summary">
-      <span class="detection-settings-title">差分検出設定</span>
-      <span class="detection-settings-scope">{{ 'このページ' if page_scope else '全体設定' }}</span>
-      <span class="detection-settings-values">番号：{{ '検出' if settings.detect_heading_number_changes else '無視' }} · 見出しID：{{ '検出' if settings.detect_heading_anchor_id_changes else '無視' }} · リンク：{{ '検出' if settings.detect_link_attribute_changes else '無視' }}</span>
+      <span class="detection-settings-title">{{ _("差分検出設定") }}</span>
+      <span class="detection-settings-scope">{{ _('このページ') if page_scope else _('全体設定') }}</span>
+      <span class="detection-settings-values">{{ _("番号：%(無視)s · 見出しID：%(無視2)s · リンク：%(無視3)s")|format(無視=(_('検出') if settings.detect_heading_number_changes else _('無視')), 無視2=(_('検出') if settings.detect_heading_anchor_id_changes else _('無視')), 無視3=(_('検出') if settings.detect_link_attribute_changes else _('無視'))) }}</span>
     </summary>
     <div class="detection-settings-body">
       {{ fields(global_settings, settings_override) }}
       <div class="detection-settings-actions">
-        {% if not page_scope %}<span class="detection-settings-apply-scope">すべてのページへ適用</span>{% endif %}
+        {% if not page_scope %}<span class="detection-settings-apply-scope">{{ _("すべてのページへ適用") }}</span>{% endif %}
         {% if page_scope and (settings_override.heading_numbers != 'inherit' or settings_override.heading_anchor_id != 'inherit' or settings_override.link_attributes != 'inherit') %}
-          <a href="{{ reset_url }}">全体設定に戻す</a>
+          <a href="{{ reset_url }}">{{ _("全体設定に戻す") }}</a>
         {% endif %}
-        <button type="submit">{{ 'このページに適用' if page_scope else '全体設定を保存' }}</button>
+        <button type="submit">{{ _('このページに適用') if page_scope else _('全体設定を保存') }}</button>
       </div>
     </div>
   </details>

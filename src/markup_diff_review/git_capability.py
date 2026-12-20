@@ -8,6 +8,7 @@ import re
 import subprocess
 from typing import Literal
 
+from markup_diff_review.localization import translate
 from markup_diff_review.logging_config import get_logger
 from markup_diff_review.subprocess_config import subprocess_creation_flags
 
@@ -42,23 +43,18 @@ class GitCapability:
         if self.status == "available":
             return None
         if self.status == "unsupported":
-            detected = self.version_text or "不明"
-            return (
-                f"Git {detected}が検出されましたが、Gitを使用する比較には"
-                f"{MINIMUM_GIT_VERSION_TEXT}以上が必要です。現在は生成済みサイトの"
-                "比較のみ利用できます。Gitを更新し、アプリケーションを再起動して"
-                "ください。"
+            detected = self.version_text or translate("不明")
+            return translate(
+                "Git %(detected)sが検出されましたが、Gitを使用する比較には%(MINIMUM_GIT_VERSION_TEXT)s以上が必要です。現在は生成済みサイトの比較のみ利用できます。Gitを更新し、アプリケーションを再起動してください。",
+                detected=detected,
+                MINIMUM_GIT_VERSION_TEXT=MINIMUM_GIT_VERSION_TEXT,
             )
         if self.status == "missing":
-            return (
-                "Git CLIが見つからないため、現在は生成済みサイトの比較のみ利用でき"
-                "ます。Gitを使用する比較には、GitをインストールしてPATHを設定し、"
-                "アプリケーションを再起動してください。"
+            return translate(
+                "Git CLIが見つからないため、現在は生成済みサイトの比較のみ利用できます。Gitを使用する比較には、GitをインストールしてPATHを設定し、アプリケーションを再起動してください。"
             )
-        return (
-            "Git CLIのバージョンを確認できないため、現在は生成済みサイトの比較のみ"
-            "利用できます。GitをPATHから実行できることを確認し、アプリケーションを"
-            "再起動してください。"
+        return translate(
+            "Git CLIのバージョンを確認できないため、現在は生成済みサイトの比較のみ利用できます。GitをPATHから実行できることを確認し、アプリケーションを再起動してください。"
         )
 
     @property
@@ -67,7 +63,7 @@ class GitCapability:
         notice = self.notice_message
         if notice is None:
             return None
-        return f"Gitを使用する比較を利用できません。{notice}"
+        return translate("Gitを使用する比較を利用できません。%(notice)s", notice=notice)
 
 
 GitVersionRunner = Callable[..., subprocess.CompletedProcess[bytes]]
@@ -130,7 +126,7 @@ def require_git_capability(capability: GitCapability) -> None:
     if capability.available:
         return
     raise RuntimeError(
-        capability.error_message or "Gitを使用する比較を利用できません。"
+        capability.error_message or translate("Gitを使用する比較を利用できません。")
     )
 
 

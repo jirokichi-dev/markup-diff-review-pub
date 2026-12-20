@@ -1,0 +1,122 @@
+= Markup Diff Review
+:toc: left
+:sectnums:
+
+link:README.adoc[日本語]
+
+Markup Diff Review shows two versions of a document or documentation site side by side in your browser so you can see what changed in the text and tables. It compares generated HTML sites and Git-tracked AsciiDoc and Markdown files, and lets you leave comments on individual changes. Comparison and comment storage happen on your computer. You can share the results as a read-only ZIP.
+
+image::docs/images/markup-diff-review-demo.gif[Demo showing a comparison, a comment on a change, and sharing the review as a read-only ZIP]
+
+<<try-sample,Try the sample used in the demo>>
+
+[[try-sample]]
+== Try the included sample
+
+Download and extract the *Source code (zip)* archive from https://github.com/jirokichi-dev/markup-diff-review-pub/releases[GitHub Releases]. With Python 3.12 or later and uv installed, run this command from the folder containing ``pyproject.toml``.
+
+[source,bash]
+----
+uv run --locked --no-dev markup-diff-review sample/example01/old-site sample/example01/new-site
+----
+
+Open ``example/1.0/setup.html`` from the page list and select *Compare original views* to see the change to step 2. If the browser does not open automatically, go to ``http://localhost:8765``. Return to *Diff details* to leave a comment on a change.
+
+== Releases and support
+
+Source distributions are available through GitHub Releases, starting with v1.0.0. Use this repository's GitHub Issues for questions and bug reports. ``jirokichi`` handles updates, support, and release decisions. Published source archives and their release records are generally retained as issued.
+
+== Start the app
+
+Download and extract the source ZIP from GitHub Releases. With Python 3.12 or later and uv installed, run this command from the folder containing ``pyproject.toml``.
+
+[source,bash]
+----
+uv run --locked --no-dev markup-diff-review
+----
+
+Open ``http://localhost:8765`` in your browser. Documents, the comment database, and local paths stay on your computer. Run one instance per operating system user on each device. Press Ctrl+C in the terminal that started the app to stop it.
+
+== Display language
+
+In *Settings*, choose *Follow browser language*, *日本語*, or *English* under *Display language*. Select *Save settings* to apply the language on the next screen. Read-only ZIPs retain the display language used when they were exported.
+
+== Compare and review
+
+*Japanese diff highlights (beta)* in the page list uses the installed Node.js runtime to find Japanese word boundaries. The standard highlighting is the default. Selecting word-level highlighting applies it to both *Diff details* and *Compare original views* for the current comparison. You can also change it from *Diff details*.
+
+Use *Switch file* in *Diff details* or *Compare original views* to find another file in the same comparison. In *Focus mode* and on narrow screens in the original views, open it from *More*. You can also switch between included files in a read-only ZIP.
+
+* *Generated sites.* Select the HTML output folders for the before and after versions.
+* *Git-tracked documents.* Compare uncommitted changes in ``.adoc``, ``.md``, or ``.markdown`` files against ``HEAD``.
+* *Two Git revisions.* Compare documents changed directly between branches, tags, or commits.
+
+Git comparisons require Git 2.30.0 or later and locally available commits. You can compare generated HTML without Git. To compare AsciiDoc source files, install Node.js and npm, then prepare the document conversion runtime before starting the app.
+
+[source,bash]
+----
+# macOS
+./bin/prepare-asciidoctor-runtime.sh
+# Windows PowerShell
+.\bin\prepare-asciidoctor-runtime.ps1
+----
+
+Select what to compare and which comment database to use. Start the comparison, then open a diff from the results list to leave comments. Use *Global settings* to choose document formats and diff detection settings. To share a result, select *Export read-only ZIP*. Recipients can extract the ZIP and open ``index.html`` without installing the app. The package is self-contained and read-only.
+
+=== Export a read-only ZIP from the command line
+
+[source,bash]
+----
+uv run markup-diff-review old-site new-site --db review.sqlite3 --export-zip sites.zip
+uv run markup-diff-review --document-file docs/guide.adoc --export-zip document.zip
+uv run markup-diff-review --git-repository . --before-ref before-review --after-ref HEAD --export-zip revisions.zip
+----
+
+These commands compare and save the results without starting the web server or browser. To include saved comments, pass the same database to ``--db`` that you used in the web UI. If the output file already exists, the command returns an error.
+
+Standalone conversion of AsciiDoc files does not reproduce the Antora UI or resolve Antora resource IDs. A two-revision comparison detects direct changes to documents. Changes limited to included files or images do not automatically flag the documents that reference them. Conversion errors are reported separately from unchanged documents. See the link:docs/specs.adoc[supported inputs and limitations (Japanese)].
+
+=== Review document changes in VS Code (prototype)
+
+In desktop VS Code, you can compare a saved Git-tracked document against ``HEAD``, switch between *Diff details* and *Compare original views*, and save comments on the selected change. See the link:extensions/vscode/README.md[VS Code extension setup guide (Japanese)] to build a local VSIX and install it in a regular VS Code window. See the link:docs/distribution/vscode-vsix.md[VSIX contents and redistribution terms (Japanese)] for bundled components and their terms.
+
+=== Preview public pull request document changes on GitHub Pages
+
+Add the included *PR document previews* workflow to the public repository's default branch. In *Settings → Pages → Build and deployment*, set *Source* to *GitHub Actions* and enable HTTPS. Allow the default branch to deploy to the ``github-pages`` environment. If the repository already has a site, pass its trusted build output to the workflow's assembly step so the workflow can publish the site and previews together. By default the workflow reads the static site from ``pages-site/`` on the default branch and reserves ``pr/`` for previews.
+
+When a pull request opens or changes, the Actions run summary shows the base and head SHAs used for the comparison and the HTTPS preview URL. If GitHub requires approval for a run from a fork, a user with permission must approve *Request PR document previews*. Open ``pr/<PR number>/`` to see the diff list, diff details, and original views. The top of the list links to the original pull request. After a merge, the same URL keeps working with the comparison SHAs saved by GitHub. Closing a pull request without merging removes its preview on the next successful deploy. Run *PR document previews* manually to reconcile the site with the set of eligible pull requests.
+
+To verify the deployment, start with an existing site. Open one pull request where the base branch also has independent changes and another from a fork. While signed out, open the existing site and both previews. Verify the SHAs, view switching, and images. Merge one pull request and make a subsequent change to the public ``main`` branch, then verify the same preview URL still shows the original SHAs and diffs. Close the other pull request without merging and verify its preview is removed while the merged preview and existing site remain available. In a private repository, check that the Actions run skipped generation and deployment.
+
+[[bundled-content]]
+== Licenses and notices
+
+``jirokichi`` is the author and copyright holder. The project code is licensed under the MIT License. See ``LICENSE`` for the license text and ``src/markup_diff_review/licenses/`` for third-party notices.
+
+Python and its dependencies are downloaded from their respective distributors. Select *Open source licenses* in the upper-right corner of the app to see the names, versions, and original notices for the components included locally.
+
+See the link:docs/distribution/recipient-guide.md[distribution guide (Japanese)] and link:docs/distribution/recipient-terms.md[terms of use (Japanese)] for information about obtaining and licensing the source. See the link:docs/distribution/rebuild-windows.md[Windows rebuild instructions (Japanese)] to build the EXE yourself.
+
+== Development checks and optional builds
+
+Install the development dependencies before running these tests or builds, even if you already run the app from source. To stop the Windows EXE, choose *Exit* from its system tray menu.
+
+[source,bash]
+----
+uv sync --locked --dev
+uv run playwright install chromium
+./bin/lint.sh
+# On Windows, use .\bin\lint.ps1
+uv run pytest
+uv build
+./bin/build-exe.sh
+# On Windows, use .\bin\build-exe.ps1
+----
+
+See the link:docs/design/markup-diff-review-test-plan.adoc[functional test plan (Japanese)], the link:docs/oss-inventory.adoc[open-source inventory (Japanese)], and the link:docs/dependencies.adoc[dependency rationale (Japanese)]. Verify native Windows tray operations on Windows using the actual built executable.
+
+Run ``uv run python bin/public_source_checks.py`` to verify the published file list, hashes, and Git metadata. For a GitHub checkout, pass its actual repository URL as ``--repository-url https://github.com/<owner>/<repository>``. Configure the public checkout with the public account's actual GitHub noreply address.
+
+The manually triggered CI workflows sync dependencies, lint, test, and build on Windows and macOS. On Windows, CI also extracts a ZIP of the target commit and verifies that the app starts before development dependencies are installed. CI checks the build outputs.
+
+When running the Windows workflow manually in a private repository, select ``collect_distribution_candidate`` to retain the executable, bundle and relinking evidence, and supporting materials in a single ZIP for one day. After downloading it, verify the hashes against the candidate's manifest.

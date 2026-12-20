@@ -1,10 +1,10 @@
-"""ビルド済み配布物の日本語差分表示をブラウザーで確認する。"""
+"""ビルド済み配布物の日本語差分表示と英語UIをブラウザーで確認する。"""
 
 from pathlib import Path
 from typing import Protocol
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 
 class _LiveServer(Protocol):
@@ -64,7 +64,39 @@ def test_adr_sc_055_packaged_japanese_inline_highlighting(
     expect(new_frame.locator('[data-adr-inline-diff-status="added"]')).to_have_text(
         ["使用者", "非"]
     )
-    page.get_by_role("link", name="差分詳細", exact=True).click()
+    detail_link = page.get_by_role("link", name="差分詳細", exact=True)
+    if not detail_link.is_visible():
+        # macOSの配布物は起動前に保存されていた集中モードを引き継ぐ。
+        page.get_by_role("button", name="その他", exact=True).click()
+    detail_link.click()
     beta.click()
     expect(additions).to_have_text(["使", "非"])
     expect(standard).to_be_visible()
+
+
+@pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-057")
+def test_adr_sc_057_packaged_loads_english_catalog(
+    browser: Browser,
+    packaged_japanese_server: _LiveServer,
+) -> None:
+    """ADR-SC-057: 配布物のWeb UIでbrowserから英語カタログを読み込む。
+
+    Args:
+        browser: 英国英語のコンテキストを作るChromium。
+        packaged_japanese_server: 配布実行ファイルの待受URL。
+    """
+    context = browser.new_context(
+        locale="en-GB", viewport={"width": 390, "height": 900}
+    )
+    try:
+        page = context.new_page()
+        page.goto(packaged_japanese_server.url)
+        expect(page.locator("html")).to_have_attribute("lang", "en")
+        page.get_by_role("link", name="Settings", exact=True).click()
+        expect(
+            page.get_by_role("button", name="Save settings", exact=True)
+        ).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    finally:
+        context.close()

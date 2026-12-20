@@ -2,11 +2,35 @@
 
 既存の機能テストとシナリオIDの対応を記録する。
 
+== ADR-SC-056: test_adr_sc_056_switches_files_inside_the_active_review_screen
+
+ADR-SC-056: pageで検索、表示・選択位置、未保存コメント、集中モードを確認する。
+
+実装: link:../../tests/e2e/test_file_switch.py[tests/e2e/test_file_switch.py] `test_adr_sc_056_switches_files_inside_the_active_review_screen`
+
+== ADR-SC-056: test_adr_sc_056_switches_files_in_an_extracted_review_zip
+
+ADR-SC-056: ZIPを取得・展開し、file URL上の両比較画面を検証する。
+
+実装: link:../../tests/e2e/test_file_switch.py[tests/e2e/test_file_switch.py] `test_adr_sc_056_switches_files_in_an_extracted_review_zip`
+
 == ADR-SC-050: test_adr_sc_050_e2e_number_settings_and_review_zip
 
 ADR-SC-050: 全階層の番号無視、設定の配置・維持とZIPの操作を確認する。
 
 実装: link:../../tests/e2e/test_heading_number_ui.py[tests/e2e/test_heading_number_ui.py] `test_adr_sc_050_e2e_number_settings_and_review_zip`
+
+== ADR-SC-057: test_adr_sc_057_browser_language_and_zip
+
+ADR-SC-057: pageから設定を往復し、展開したZIPの言語固定を確認する。
+
+実装: link:../../tests/e2e/test_localization_ui.py[tests/e2e/test_localization_ui.py] `test_adr_sc_057_browser_language_and_zip`
+
+== ADR-SC-057: test_adr_sc_057_pseudo_translation_reflows_controls
+
+ADR-SC-057: pageで長い訳文と欠落訳を持つテスト用言語を確認する。
+
+実装: link:../../tests/e2e/test_localization_ui.py[tests/e2e/test_localization_ui.py] `test_adr_sc_057_pseudo_translation_reflows_controls`
 
 == ADR-SC-047: test_adr_sc_047_e2e_reviews_markdown_and_exported_zip
 
@@ -74,6 +98,12 @@ ADR-SC-055: 配布物で語句強調を有効にして標準表示へ戻す。
 
 実装: link:../../tests/e2e/test_packaged_japanese_inline.py[tests/e2e/test_packaged_japanese_inline.py] `test_adr_sc_055_packaged_japanese_inline_highlighting`
 
+== ADR-SC-057: test_adr_sc_057_packaged_loads_english_catalog
+
+ADR-SC-057: 配布物のWeb UIでbrowserから英語カタログを読み込む。
+
+実装: link:../../tests/e2e/test_packaged_japanese_inline.py[tests/e2e/test_packaged_japanese_inline.py] `test_adr_sc_057_packaged_loads_english_catalog`
+
 == ADR-SC-053: test_adr_sc_053_e2e_preview_uses_actual_base_and_head
 
 ADR-SC-053: マージ後に固定SHAで再生成し、元PRリンクと差分を操作する。
@@ -139,6 +169,12 @@ ADR-SC-020: 日本語の短い追加範囲を左右比較と統合表示で強�
 ADR-SC-055: 選択位置・コメントを保持して語句強調を切り替える。
 
 実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_055_switches_japanese_inline_highlighting`
+
+== ADR-SC-055: test_adr_sc_055_highlights_long_japanese_paragraph_in_both_views
+
+ADR-SC-055: 長い段落の中央の一字を差分詳細と元画面比較で照合する。
+
+実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_055_highlights_long_japanese_paragraph_in_both_views`
 
 == ADR-SC-021: test_adr_sc_021_e2e_renders_code_line_diff_in_both_modes
 
@@ -1244,6 +1280,24 @@ ADR-SC-050: 章追加・削除でずれた後続見出しを整列し、正規ID
 
 実装: link:../../tests/unit/test_heading_numbers.py[tests/unit/test_heading_numbers.py] `test_adr_sc_050_aligns_renumbered_sections`
 
+== ADR-SC-057: test_adr_sc_057_language_selection_and_fallback
+
+ADR-SC-057: tmp_pathの設定DBと実カタログで表示言語を確認する。
+
+実装: link:../../tests/unit/test_localization.py[tests/unit/test_localization.py] `test_adr_sc_057_language_selection_and_fallback`
+
+== ADR-SC-057: test_adr_sc_057_cli_language_override
+
+ADR-SC-057: CLIからtmp_pathに英語の閲覧専用ZIPを生成する。
+
+実装: link:../../tests/unit/test_localization.py[tests/unit/test_localization.py] `test_adr_sc_057_cli_language_override`
+
+== ADR-SC-057: test_adr_sc_057_checks_catalogs_with_crlf
+
+ADR-SC-057: tmp_pathでWindowsのCRLFチェックアウトを再現する。
+
+実装: link:../../tests/unit/test_localization.py[tests/unit/test_localization.py] `test_adr_sc_057_checks_catalogs_with_crlf`
+
 == ADR-SC-006: test_adr_sc_006_configures_file_logging_from_custom_module
 
 ADR-SC-006: 専用モジュールからファイルログを設定できることを検証する。
@@ -1472,11 +1526,29 @@ ADR-SC-001: old/new配下のHTMLを相対パスで突き合わせられること
 
 実装: link:../../tests/unit/test_scanner.py[tests/unit/test_scanner.py] `test_adr_sc_001_matches_html_paths_by_relative_path`
 
+== ADR-SC-056: test_adr_sc_056_file_switch_uses_completed_job_summaries
+
+ADR-SC-056: 両画面が比較済み候補を再利用し、状態と比較条件を照合する。
+
+実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_056_file_switch_uses_completed_job_summaries`
+
 == ADR-SC-055: test_adr_sc_055_japanese_inline_batch_and_fallback
 
 ADR-SC-055: 語区間の一括処理と文字単位・区間単位の復帰を確認する。
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_055_japanese_inline_batch_and_fallback`
+
+== ADR-SC-055: test_adr_sc_055_highlights_only_changed_characters_in_long_regions
+
+ADR-SC-055: 指定した長さ・位置での置換、挿入、削除と本文復元を確かめる。
+
+実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_055_highlights_only_changed_characters_in_long_regions`
+
+== ADR-SC-055: test_adr_sc_055_applies_separate_page_budgets_to_words_and_characters
+
+ADR-SC-055: 注入した小さい上限でページ予算と共通部分の扱いを確かめる。
+
+実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_055_applies_separate_page_budgets_to_words_and_characters`
 
 == ADR-SC-007: test_adr_sc_007_shows_page_list_and_full_context_diff_detail
 

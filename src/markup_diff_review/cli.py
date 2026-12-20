@@ -22,6 +22,14 @@ from markup_diff_review.git_capability import (
     require_git_capability,
 )
 from markup_diff_review.git_revision_comparison import prepare_git_revision_comparison
+from markup_diff_review.localization import (
+    LANGUAGE_NAMES,
+    N_,
+    translate,
+    language,
+    resolve_language,
+    use_language,
+)
 from markup_diff_review.logging_config import (
     DEFAULT_LOG_FILE,
     configure_file_logging,
@@ -51,7 +59,7 @@ from markup_diff_review.windows_tray import (
 )
 
 HELP_TEXT = "Antora HTML output diff review tool."
-ALREADY_RUNNING_MESSAGE = (
+ALREADY_RUNNING_MESSAGE = N_(
     "Markup Diff Reviewはすでに起動中です。" "新しいWebサービスの起動を中止します。"
 )
 ALREADY_RUNNING_EXIT_CODE = 2
@@ -66,7 +74,10 @@ def cli() -> None:
     """
     _configure_output_encoding()
     try:
-        typer.run(main)
+        with use_language(
+            resolve_language(settings_repository.read_display_language())
+        ):
+            typer.run(main)
     except Exception:
         try:
             _log_unhandled_startup_error()
@@ -78,34 +89,36 @@ def cli() -> None:
 def main(
     context: typer.Context,
     old_site: Annotated[
-        Path | None, typer.Argument(help="比較元のAntora出力フォルダー")
+        Path | None, typer.Argument(help=translate("比較元のAntora出力フォルダー"))
     ] = None,
     new_site: Annotated[
-        Path | None, typer.Argument(help="比較先のAntora出力フォルダー")
+        Path | None, typer.Argument(help=translate("比較先のAntora出力フォルダー"))
     ] = None,
     host: Annotated[
         str,
         typer.Option(
             "--host",
-            help="Web UIをbindするホスト。Wi-Fi内へ公開する場合は0.0.0.0",
+            help=translate("Web UIをbindするホスト。Wi-Fi内へ公開する場合は0.0.0.0"),
         ),
     ] = "127.0.0.1",
-    port: Annotated[int, typer.Option(help="ローカルWeb UIのポート番号")] = 8765,
+    port: Annotated[
+        int, typer.Option(help=translate("ローカルWeb UIのポート番号"))
+    ] = 8765,
     db_path: Annotated[
-        Path, typer.Option("--db", help="コメントDBのSQLiteファイルパス")
+        Path, typer.Option("--db", help=translate("コメントDBのSQLiteファイルパス"))
     ] = DEFAULT_DB_PATH,
     user: Annotated[
-        str, typer.Option("--user", help="レビュー担当者名")
+        str, typer.Option("--user", help=translate("レビュー担当者名"))
     ] = DEFAULT_USER,
     log_file: Annotated[
         Path,
-        typer.Option("--log-file", help="ログファイルの出力先"),
+        typer.Option("--log-file", help=translate("ログファイルの出力先")),
     ] = DEFAULT_LOG_FILE,
     open_browser: Annotated[
         bool,
         typer.Option(
             "--open-browser/--no-open-browser",
-            help="起動時にブラウザを自動で開くかどうか",
+            help=translate("起動時にブラウザを自動で開くかどうか"),
         ),
     ] = True,
     adoc_file: Annotated[
@@ -113,36 +126,42 @@ def main(
         typer.Option(
             "--document-file",
             "--adoc-file",
-            help="Git管理された比較対象文書（.adoc/.md/.markdown）",
+            help=translate("Git管理された比較対象文書（.adoc/.md/.markdown）"),
         ),
     ] = None,
     git_repository: Annotated[
         Path | None,
         typer.Option(
             "--git-repository",
-            help="2リビジョン比較のGitリポジトリフォルダー",
+            help=translate("2リビジョン比較のGitリポジトリフォルダー"),
         ),
     ] = None,
     before_ref: Annotated[
         str | None,
-        typer.Option("--before-ref", help="比較元のbranch、tag、またはcommit ID"),
+        typer.Option(
+            "--before-ref", help=translate("比較元のbranch、tag、またはcommit ID")
+        ),
     ] = None,
     after_ref: Annotated[
         str | None,
-        typer.Option("--after-ref", help="比較先のbranch、tag、またはcommit ID"),
+        typer.Option(
+            "--after-ref", help=translate("比較先のbranch、tag、またはcommit ID")
+        ),
     ] = None,
     check_runtime: Annotated[
         bool,
         typer.Option(
             "--check-runtime",
-            help="同梱Node.jsとAsciidoctor.jsの固定バージョンを自己診断して終了する",
+            help=translate(
+                "同梱Node.jsとAsciidoctor.jsの固定バージョンを自己診断して終了する"
+            ),
         ),
     ] = False,
     check_git: Annotated[
         bool,
         typer.Option(
             "--check-git",
-            help="システムGitの利用可否を自己診断して終了する",
+            help=translate("システムGitの利用可否を自己診断して終了する"),
             hidden=True,
         ),
     ] = False,
@@ -150,7 +169,7 @@ def main(
         Path | None,
         typer.Option(
             "--smoke-adoc",
-            help="配布成果物のGit管理AsciiDoc比較を検査して終了する",
+            help=translate("配布成果物のGit管理AsciiDoc比較を検査して終了する"),
             hidden=True,
         ),
     ] = None,
@@ -158,15 +177,20 @@ def main(
         bool,
         typer.Option(
             "--smoke-revisions",
-            help="配布成果物のGit 2リビジョン比較を検査して終了する",
+            help=translate("配布成果物のGit 2リビジョン比較を検査して終了する"),
             hidden=True,
         ),
     ] = False,
     export_zip: Annotated[
         Path | None,
         typer.Option(
-            "--export-zip", help="ブラウザを起動せず閲覧専用ZIPを保存して終了"
+            "--export-zip",
+            help=translate("ブラウザを起動せず閲覧専用ZIPを保存して終了"),
         ),
+    ] = None,
+    lang: Annotated[
+        str | None,
+        typer.Option("--lang", help=translate("ZIP出力の表示言語（jaまたはen）")),
     ] = None,
 ) -> None:
     """CLI引数を検証し、ローカルWeb UI起動、自己診断、またはZIP出力を実行する。
@@ -190,7 +214,13 @@ def main(
         smoke_adoc: 配布成果物のGit比較smokeに使うAsciiDocファイル。
         smoke_revisions: 配布成果物の2リビジョン比較smokeを実行する場合はTrue。
         export_zip: Webサービスを起動せず保存する閲覧専用ZIPの出力先。
+        lang: ZIP出力だけの明示的な表示言語。
     """
+    if lang is not None and (export_zip is None or lang not in LANGUAGE_NAMES):
+        raise typer.BadParameter(
+            translate("--langには対応言語を指定し、--export-zipと一緒に使う。"),
+            param_hint="--lang",
+        )
     if export_zip is not None:
         if check_runtime or check_git or smoke_adoc is not None or smoke_revisions:
             raise typer.BadParameter(
@@ -272,21 +302,22 @@ def main(
         _require_git_for_cli()
     # ZIP出力はWebサービスの単一起動ロックを取得する前に完了する。
     if export_zip is not None:
-        _run_review_package_export(
-            export_zip,
-            state=ReviewState(
-                old_site=old_site,
-                new_site=new_site,
-                db_path=db_path,
-                user=user,
-                comparison_mode=comparison_mode,
-                adoc_file=adoc_file,
-                git_repository=git_repository,
-                before_ref=before_ref,
-                after_ref=after_ref,
-            ),
-            log_file=log_file,
-        )
+        with use_language(lang or language()):
+            _run_review_package_export(
+                export_zip,
+                state=ReviewState(
+                    old_site=old_site,
+                    new_site=new_site,
+                    db_path=db_path,
+                    user=user,
+                    comparison_mode=comparison_mode,
+                    adoc_file=adoc_file,
+                    git_repository=git_repository,
+                    before_ref=before_ref,
+                    after_ref=after_ref,
+                ),
+                log_file=log_file,
+            )
         return
     try:
         run_server(
@@ -344,11 +375,15 @@ def _run_review_package_export(
             settings_repository.default_settings_path().resolve(),
             log_file.expanduser().resolve(),
         }:
-            raise ReviewPackageError("出力先にはログとDBとは別のパスを指定する。")
+            raise ReviewPackageError(
+                translate("出力先にはログとDBとは別のパスを指定する。")
+            )
         configure_file_logging(log_file)
         export_comparison_to_path(destination, state)
     except Exception as exc:
-        typer.echo(f"閲覧専用ZIPを作成できない: {exc}", err=True)
+        typer.echo(
+            translate("閲覧専用ZIPを作成できない: %(error)s", error=exc), err=True
+        )
         raise typer.Exit(code=1) from exc
     _echo_if_console(f"Review package saved: {destination}")
 
@@ -563,13 +598,13 @@ def _notify_already_running() -> None:
         なし。
     """
     if sys.stderr is not None:
-        typer.echo(ALREADY_RUNNING_MESSAGE, err=True)
+        typer.echo(translate(ALREADY_RUNNING_MESSAGE), err=True)
         return
     if sys.platform != "win32":
         LOGGER.warning("Cannot show already-running notification without stderr")
         return
     try:
-        _show_windows_message(ALREADY_RUNNING_MESSAGE)
+        _show_windows_message(translate(ALREADY_RUNNING_MESSAGE))
     except Exception:
         # GUI通知自体が失敗しても、後続Webサービスは起動しない。
         LOGGER.exception("Failed to show Windows already-running dialog")

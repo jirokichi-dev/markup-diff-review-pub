@@ -1,4 +1,4 @@
-"""日本語の表示用差分へ既存のNode.jsが返す語境界を適用する。"""
+"""日本語の語句比較と、語分割の上限外での表示用文字比較を扱う。"""
 
 from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
@@ -32,36 +32,102 @@ process.stdout.write(JSON.stringify(
 
 
 def build_word_diffs(regions: Iterable[TextPair]) -> WordDiffs:
-    """有効な置換区間を一括分割し、語句比較の結果を返す。
+    """置換区間を一括語分割し、対象外の区間には文字単位の強調を用意する。
 
     Args:
         regions: 現行の日本語細粒度比較の対象となる置換区間。
 
     Returns:
-        上限内の区間から結果への写像。解析失敗時の値はNoneである。
+        区間から表示差分への写像。語分割の処理失敗時は対象区間の値がNoneとなる。
     """
-    selected: WordDiffs = {}
-    size = 0
+    diffs: WordDiffs = {}
+    selected: list[TextPair] = []
+    word_size = 0
+    character_budget = _PAGE_LIMIT
     for region in regions:
-        if region in selected or max(map(len, region)) > _REGION_LIMIT:
+        if region in diffs:
             continue
         region_size = sum(map(len, region))
-        if size + region_size <= _PAGE_LIMIT:
-            selected[region] = None
-            size += region_size
+        if (
+            max(map(len, region)) <= _REGION_LIMIT
+            and word_size + region_size <= _PAGE_LIMIT
+        ):
+            diffs[region] = None
+            selected.append(region)
+            word_size += region_size
+        else:
+            # 語分割の対象外は共通部分を確定し、別のページ予算で文字比較する。
+            diffs[region], used = _compare_overflow_region(*region, character_budget)
+            character_budget -= used
     if not selected:
-        return selected
+        return diffs
     texts = tuple(dict.fromkeys(text for pair in selected for text in pair))
     try:
         words = dict(
             zip(texts, _split_words(resolve_node_executable(), texts), strict=True)
         )
     except (AsciidoctorRuntimeError, OSError, subprocess.SubprocessError, ValueError):
-        return selected
-    return {
-        (before, after): _compare_words(words[before], words[after])
+        return diffs
+    diffs.update(
+        ((before, after), _compare_words(words[before], words[after]))
         for before, after in selected
-    }
+    )
+    return diffs
+
+
+def _compare_overflow_region(
+    before: str, after: str, character_budget: int
+) -> tuple[tuple[TextOperation, ...], int]:
+    """語分割の対象外を比較し、表示差分と文字比較に使った文字数を返す。
+
+    Args:
+        before: 変更前の置換区間。
+        after: 変更後の置換区間。
+        character_budget: このページで文字比較に使える残りコードポイント数。
+    """
+    prefix_size = 0
+    for old_character, new_character in zip(before, after):
+        if old_character != new_character:
+            break
+        prefix_size += 1
+
+    old_end, new_end = len(before), len(after)
+    # 先頭として確定した文字を末尾に重複して含めない。
+    while (
+        old_end > prefix_size
+        and new_end > prefix_size
+        and before[old_end - 1] == after[new_end - 1]
+    ):
+        old_end -= 1
+        new_end -= 1
+
+    operations: list[TextOperation] = []
+    if prefix_size:
+        prefix = before[:prefix_size]
+        operations.append(("equal", prefix, prefix))
+
+    old_middle = before[prefix_size:old_end]
+    new_middle = after[prefix_size:new_end]
+    used = 0
+    if old_middle and new_middle:
+        middle_size = len(old_middle) + len(new_middle)
+        if (
+            max(len(old_middle), len(new_middle)) <= _REGION_LIMIT
+            and middle_size <= character_budget
+        ):
+            operations.extend(_operations(old_middle, new_middle))
+            used = middle_size
+        else:
+            operations.append(("replace", old_middle, new_middle))
+    elif old_middle:
+        operations.append(("delete", old_middle, ""))
+    elif new_middle:
+        operations.append(("insert", "", new_middle))
+
+    if old_end < len(before):
+        suffix = before[old_end:]
+        operations.append(("equal", suffix, suffix))
+    return tuple(operations), used
 
 
 @lru_cache(maxsize=16)

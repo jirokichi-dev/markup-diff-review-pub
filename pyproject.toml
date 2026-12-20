@@ -1,6 +1,6 @@
 [project]
 name = "markup-diff-review"
-version = "1.0.1"
+version = "1.0.2"
 description = "Local web UI to compare Antora HTML output folders"
   readme = { file = "README.adoc", content-type = "text/plain" }
 requires-python = ">=3.12"
@@ -25,6 +25,7 @@ markup-diff-review = "markup_diff_review.cli:cli"
 build = ["pyinstaller>=6.0.0"]
 dev = [
   { include-group = "build" },
+  "babel>=2.17,<3",
   "black>=23.0.0",
   "pyright>=1.1.0",
   "pytest>=8.0",

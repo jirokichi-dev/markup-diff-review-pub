@@ -2,13 +2,13 @@
   {% if paths | length <= 1 %}
     <div class="diff-location-row">
       <span class="diff-location-label">{{ label }}</span>
-      <span class="diff-location-value">{{ paths[0] if paths else '文書冒頭（見出しなし）' }}</span>
+      <span class="diff-location-value">{{ paths[0] if paths else _('文書冒頭（見出しなし）') }}</span>
     </div>
   {% else %}
     <details class="diff-location-range">
       <summary>
-        <span class="diff-location-label">{{ label }}範囲</span>
-        <span class="diff-location-value">{{ paths[0] }} ～ {{ paths[-1] }}（{{ paths | length }}箇所）</span>
+        <span class="diff-location-label">{{ _("%(label)s範囲")|format(label=(label)) }}</span>
+        <span class="diff-location-value">{{ ngettext("%(first)s ～ %(last)s（%(count)s箇所）", "%(first)s ～ %(last)s（%(count)s箇所）", paths|length)|format(first=paths[0], last=paths[-1], count=paths|length) }}</span>
       </summary>
       <ol class="diff-location-paths">
         {% for path in paths %}<li>{{ path }}</li>{% endfor %}
@@ -19,24 +19,24 @@
 
 {% macro render(location, status, diff_blocks=()) -%}
   {% if location %}
-    <section class="diff-location" aria-label="差分位置">
+    <section class="diff-location" aria-label="{{ _("差分位置") }}">
       <div class="diff-location-row">
-        <span class="diff-location-label">ファイル</span>
+        <span class="diff-location-label">{{ _("ファイル") }}</span>
         <code class="diff-location-value">{{ location.file_path }}</code>
       </div>
       {% if status == 'added' %}
-        {{ render_heading_paths(location.new_heading_paths, '見出し') }}
+        {{ render_heading_paths(location.new_heading_paths, _('見出し')) }}
       {% elif status == 'deleted' %}
-        {{ render_heading_paths(location.old_heading_paths, '見出し') }}
+        {{ render_heading_paths(location.old_heading_paths, _('見出し')) }}
       {% elif location.old_heading_paths == location.new_heading_paths %}
-        {{ render_heading_paths(location.old_heading_paths, '見出し') }}
+        {{ render_heading_paths(location.old_heading_paths, _('見出し')) }}
       {% else %}
-        {{ render_heading_paths(location.old_heading_paths, '更新前の見出し') }}
-        {{ render_heading_paths(location.new_heading_paths, '更新後の見出し') }}
+        {{ render_heading_paths(location.old_heading_paths, _('更新前の見出し')) }}
+        {{ render_heading_paths(location.new_heading_paths, _('更新後の見出し')) }}
       {% endif %}
       {% if diff_blocks %}
         <details class="diff-location-technical">
-          <summary>差分ID</summary>
+          <summary>{{ _("差分ID") }}</summary>
           <ul>
             {% for diff in diff_blocks %}<li><code>{{ diff.block_id }}</code></li>{% endfor %}
           </ul>

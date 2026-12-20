@@ -81,7 +81,7 @@
       "bin/relink_windows.py": "2136ae9204d4b26c6546a2a6bc13df54369906888d2b0fcc0dbc649adf68c1e3",
       "docs/distribution/rebuild-windows.md": "805c24253db41e300a9cc5b4713365afad3ddd2390d6d4089924582671bd16e3",
       "src/markup_diff_review/asciidoctor_runtime.py": "be8e81a4b16badf6894b68e01f0b1ef2845b6080011ffe38d94d0150262b6482",
-      "src/markup_diff_review/build_exe.py": "6e69193bd7433f544b179b9ed517f5201901ee1c69a3b45f25b5c101203f13ad",
+      "src/markup_diff_review/build_exe.py": "19769cc7a6fb08de75e9daccf016bd0b7383323d57df663b048194438343ea96",
       "src/markup_diff_review/runtime/asciidoctor/package-lock.json": "62b9658f0e1bec8628fb5d3a847219b98230ac873dff79d1bb427520d421b03e",
       "src/markup_diff_review/runtime/asciidoctor/package.json": "e087045154f73f94b5313c6539fa03a339e31a3ac5b6fdf61eab27fd5d32c609"
     },
@@ -90,7 +90,7 @@
       "bin/audit_windows_bundle.py": "b478b596d8e8b8e4ff5864b8a53b82069c313613c628032b1e52fe373fb585a1",
       "bin/distribution_materials.py": "e6ce2ddd775748ca28bfe8766970725b2324d09fe43c5793b6db1b3f7e16057c",
       "bin/relink_windows.py": "2136ae9204d4b26c6546a2a6bc13df54369906888d2b0fcc0dbc649adf68c1e3",
-      "bin/update_oss_inventory.py": "7542aab4d55007a299885edbbf1d03129a9a9ebf6cc629703e3e4ea8bf8b632f",
+      "bin/update_oss_inventory.py": "29744076830255f11bcb555f73aab84df0040b79f479eb117f1e71fe049acd0f",
       "bin/update_rust_notices.py": "8086de404c624829d46544f09d4ba3de2bcb08317cb41a27c17c8bf8775f7a96",
       "docs/audits/pydantic-core-windows-20261031.json": "b034630d7d974d34d8e4f72695e9ceb6606f58476e513ad62c9e97f48b742939",
       "docs/distribution/pydantic-core-Cargo.lock": "c3c27fc600d7dafd149229c6501271dbc5f6b4f7b1bfa116b32e77217c2b5038",

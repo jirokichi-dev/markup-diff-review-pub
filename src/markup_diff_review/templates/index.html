@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% import "diff_detection_settings.html" as detection_settings %}
 {% block title %}Markup Diff Review{% endblock %}
-{% block heading %}レビュー対象{% endblock %}
+{% block heading %}{{ _("レビュー対象") }}{% endblock %}
 {% block body_class %}review-target-page{% endblock %}
 {% block header_actions %}
   <a class="settings-link" href="{{ settings_url }}" data-settings-link>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 2.5 2 .9 2.3-.7 2 3.5-1.6 1.8v2l1.6 1.8-2 3.5-2.3-.7-2 .9L14 21h-4l-.7-2.5-2-.9-2.3.7-2-3.5L4.6 13v-2L3 9.2l2-3.5 2.3.7 2-.9z"/></svg>
-    設定
+    {{ _("設定") }}
   </a>
 {% endblock %}
 {% block content %}
@@ -14,107 +14,107 @@
   <form class="review-form{% if not document_comparison_enabled %} review-form-generated-only{% endif %}" method="post" action="/comparison-jobs" data-compare-form>
     {% if document_comparison_enabled %}
       <fieldset class="comparison-mode">
-        <legend>比較対象</legend>
+        <legend>{{ _("比較対象") }}</legend>
         <label>
           <input type="radio" name="comparison_mode" value="generated_sites" {% if state.comparison_mode == 'generated_sites' %}checked{% endif %}>
-          <span>生成済みサイトを比較</span>
+          <span>{{ _("生成済みサイトを比較") }}</span>
         </label>
         <label>
           <input type="radio" name="comparison_mode" value="git_asciidoc" {% if state.comparison_mode == 'git_asciidoc' %}checked{% endif %}>
-          <span>Git管理の文書を比較</span>
+          <span>{{ _("Git管理の文書を比較") }}</span>
         </label>
         <label>
           <input type="radio" name="comparison_mode" value="git_revisions" {% if state.comparison_mode == 'git_revisions' %}checked{% endif %}>
-          <span>Gitの2リビジョンを比較</span>
+          <span>{{ _("Gitの2リビジョンを比較") }}</span>
         </label>
       </fieldset>
     {% else %}
       <div class="generated-sites-heading">
-        <h2>生成済みサイトを比較</h2>
-        <p class="git-capability-notice" role="status" aria-label="Git機能の利用条件">
+        <h2>{{ _("生成済みサイトを比較") }}</h2>
+        <p class="git-capability-notice" role="status" aria-label="{{ _("Git機能の利用条件") }}">
           <span class="information-icon" aria-hidden="true">i</span>
-          <span>{{ git_capability.notice_message if not git_capability.available else 'AsciiDocとMarkdownの比較は設定で無効になっている。設定から比較対象を変更できる。' }}</span>
+          <span>{{ git_capability.notice_message if not git_capability.available else _('AsciiDocとMarkdownの比較は設定で無効になっている。設定から比較対象を変更できる。') }}</span>
         </p>
       </div>
       <input type="hidden" name="comparison_mode" value="generated_sites">
     {% endif %}
     <div class="comparison-inputs" data-mode-panel="generated_sites" {% if document_comparison_enabled and state.comparison_mode != 'generated_sites' %}hidden{% endif %}>
       <label>
-        <span>変更前サイト</span>
+        <span>{{ _("変更前サイト") }}</span>
         <span class="path-input">
           <input name="old_site" value="{{ state.old_site if state.comparison_mode == 'generated_sites' and state.old_site else '' }}" placeholder="sample/example01/old-site">
-          <button type="button" data-folder-target="old_site">選択</button>
+          <button type="button" data-folder-target="old_site">{{ _("選択") }}</button>
         </span>
       </label>
       <label>
-        <span>変更後サイト</span>
+        <span>{{ _("変更後サイト") }}</span>
         <span class="path-input">
           <input name="new_site" value="{{ state.new_site if state.comparison_mode == 'generated_sites' and state.new_site else '' }}" placeholder="sample/example01/new-site">
-          <button type="button" data-folder-target="new_site">選択</button>
+          <button type="button" data-folder-target="new_site">{{ _("選択") }}</button>
         </span>
       </label>
     </div>
     {% if document_comparison_enabled %}
       <div class="comparison-inputs comparison-inputs-git" data-mode-panel="git_asciidoc" {% if state.comparison_mode != 'git_asciidoc' %}hidden{% endif %}>
         <label>
-          <span>文書ファイル</span>
+          <span>{{ _("文書ファイル") }}</span>
           <span class="path-input">
             <input name="adoc_file" value="{{ state.adoc_file or '' }}" placeholder="docs/specs.adoc">
-            <button type="button" data-file-target="adoc_file">選択</button>
+            <button type="button" data-file-target="adoc_file">{{ _("選択") }}</button>
           </span>
         </label>
-        <p class="input-help">HEADと、staged・unstaged・非ignoreの未追跡ファイルを含む現在版を比較する。</p>
+        <p class="input-help">{{ _("HEADと、staged・unstaged・非ignoreの未追跡ファイルを含む現在版を比較する。") }}</p>
       </div>
       <div class="comparison-inputs comparison-inputs-git" data-mode-panel="git_revisions" {% if state.comparison_mode != 'git_revisions' %}hidden{% endif %}>
         <label>
-          <span>Gitリポジトリ</span>
+          <span>{{ _("Gitリポジトリ") }}</span>
           <span class="path-input">
             <input name="git_repository" value="{{ state.git_repository or '' }}" placeholder="path/to/repository">
-            <button type="button" data-folder-target="git_repository">選択</button>
+            <button type="button" data-folder-target="git_repository">{{ _("選択") }}</button>
           </span>
         </label>
         <div class="revision-inputs">
           <label>
-            <span>比較元リビジョン</span>
+            <span>{{ _("比較元リビジョン") }}</span>
             <input name="before_ref" value="{{ state.before_ref or '' }}" placeholder="release/v1.2">
           </label>
           <label>
-            <span>比較先リビジョン</span>
+            <span>{{ _("比較先リビジョン") }}</span>
             <input name="after_ref" value="{{ state.after_ref or '' }}" placeholder="main">
           </label>
         </div>
-        <p class="input-help">localのbranch、tag、commit ID、完全修飾ref、またはHEADを指定する。</p>
+        <p class="input-help">{{ _("localのbranch、tag、commit ID、完全修飾ref、またはHEADを指定する。") }}</p>
       </div>
     {% endif %}
     <label>
-      <span>コメントDB</span>
+      <span>{{ _("コメントDB") }}</span>
       <input name="db_path" value="{{ state.db_path }}">
     </label>
     <label>
-      <span>担当者</span>
+      <span>{{ _("担当者") }}</span>
       <input name="user" value="{{ state.user }}">
     </label>
     <input type="hidden" name="display_mode" value="{{ display_mode }}">
     <input type="hidden" name="request_id" value="{{ comparison_request_id }}">
-    <button type="submit" data-compare-button data-default-label="比較" data-processing-label="比較中">比較</button>
+    <button type="submit" data-compare-button data-default-label="{{ _("比較") }}" data-processing-label="{{ _("比較中") }}">{{ _("比較") }}</button>
   </form>
-  <p class="enabled-formats">比較対象<span class="format-chip">HTML（.html）</span>
+  <p class="enabled-formats">{{ _("比較対象") }}<span class="format-chip">HTML（.html）</span>
     {% if application_settings.enable_asciidoc %}<span class="format-chip">AsciiDoc（.adoc）</span>{% endif %}
     {% if application_settings.enable_markdown %}<span class="format-chip">Markdown（.md / .markdown）</span>{% endif %}
   </p>
-  <p class="compare-message" data-compare-message data-processing-message="比較ジョブを開始しています。" role="status" aria-live="polite" hidden></p>
+  <p class="compare-message" data-compare-message data-processing-message="{{ _("比較ジョブを開始しています。") }}" role="status" aria-live="polite" hidden></p>
   <p class="folder-message" data-folder-message hidden></p>
   {% if error %}
     <p class="error">{{ error }}</p>
   {% endif %}
   {% if state.conversion_reports_with_details %}
     <div class="conversion-diagnostics{% if state.has_failed_conversion %} conversion-diagnostics-failed{% elif state.has_degraded_conversion %} conversion-diagnostics-degraded{% endif %}" role="{% if state.has_failed_conversion or state.has_degraded_conversion %}alert{% else %}status{% endif %}">
-      <strong>{% if state.has_failed_conversion %}変換できない文書がある{% elif state.has_degraded_conversion %}不完全な文書変換{% else %}変換警告{% endif %}</strong>
+      <strong>{% if state.has_failed_conversion %}{{ _("変換できない文書がある") }}{% elif state.has_degraded_conversion %}{{ _("不完全な文書変換") }}{% else %}{{ _("変換警告") }}{% endif %}</strong>
       {% if state.has_failed_conversion %}
-        <p>変換に失敗した文書を除き、残りの文書だけを比較した。失敗理由を確認して文書を修正するか、必要に応じて生成済みサイトを比較する。</p>
+        <p>{{ _("変換に失敗した文書を除き、残りの文書だけを比較した。失敗理由を確認して文書を修正するか、必要に応じて生成済みサイトを比較する。") }}</p>
       {% endif %}
       {% if state.has_degraded_conversion %}
-        <p>ERROR診断があるため、変換されなかった内容が差分に表示されていない可能性がある。診断を確認し、必要に応じて生成済みサイトを比較する。</p>
+        <p>{{ _("ERROR診断があるため、変換されなかった内容が差分に表示されていない可能性がある。診断を確認し、必要に応じて生成済みサイトを比較する。") }}</p>
       {% endif %}
       <ul>
         {% for report in state.conversion_reports_with_details %}
@@ -133,14 +133,14 @@
 
 {% if git_revision_empty %}
 <section class="section">
-  <p class="empty">指定したリビジョン間に対象の文書変更はない。</p>
+  <p class="empty">{{ _("指定したリビジョン間に対象の文書変更はない。") }}</p>
 </section>
 {% endif %}
 
 {% if show_page_list %}
 <section class="section">
   <div class="section-header">
-    <h2>ページ一覧</h2>
+    <h2>{{ _("ページ一覧") }}</h2>
     <span>{{ pages|length }} pages</span>
   </div>
   <form class="review-package-export" method="post" action="/review-package">
@@ -156,23 +156,23 @@
     {% endif %}
     <input type="hidden" name="db_path" value="{{ state.db_path }}">
     <input type="hidden" name="user" value="{{ state.user }}">
-    <button type="submit">閲覧専用ZIPを出力</button>
+    <button type="submit">{{ _("閲覧専用ZIPを出力") }}</button>
   </form>
   {% if state.comparison_mode == 'git_revisions' %}
     <dl class="comparison-summary">
-      <div><dt>Gitリポジトリ</dt><dd>{{ state.git_repository.name if state.git_repository else '' }}</dd></div>
-      <div><dt>比較元</dt><dd>{{ state.before_ref }} <code>{{ state.before_commit[:12] }}</code></dd></div>
-      <div><dt>比較先</dt><dd>{{ state.after_ref }} <code>{{ state.after_commit[:12] }}</code></dd></div>
+      <div><dt>{{ _("Gitリポジトリ") }}</dt><dd>{{ state.git_repository.name if state.git_repository else '' }}</dd></div>
+      <div><dt>{{ _("比較元") }}</dt><dd>{{ state.before_ref }} <code>{{ state.before_commit[:12] }}</code></dd></div>
+      <div><dt>{{ _("比較先") }}</dt><dd>{{ state.after_ref }} <code>{{ state.after_commit[:12] }}</code></dd></div>
     </dl>
   {% endif %}
   {# 全体設定の編集は専用画面へ集約し、ここでは適用値を示す。 #}
   <div class="global-settings-summary">
-    <div><strong>差分検出設定</strong><p>番号：{{ '検出' if review_settings.detect_heading_number_changes else '無視' }} · 見出しID：{{ '検出' if review_settings.detect_heading_anchor_id_changes else '無視' }} · リンク：{{ '検出' if review_settings.detect_link_attribute_changes else '無視' }}</p></div>
-    <a href="{{ settings_url }}" data-settings-link>設定を開く</a>
+    <div><strong>{{ _("差分検出設定") }}</strong><p>{{ _("番号：%(無視)s · 見出しID：%(無視2)s · リンク：%(無視3)s")|format(無視=(_('検出') if review_settings.detect_heading_number_changes else _('無視')), 無視2=(_('検出') if review_settings.detect_heading_anchor_id_changes else _('無視')), 無視3=(_('検出') if review_settings.detect_link_attribute_changes else _('無視'))) }}</p></div>
+    <a href="{{ settings_url }}" data-settings-link>{{ _("設定を開く") }}</a>
   </div>
   <div class="diff-display-mode">
-    <span class="diff-display-mode-label">差分表示</span>
-    <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}">日本語の差分強調（β） {{ 'ON' if state.japanese_inline_beta else 'OFF' }}</a>
+    <span class="diff-display-mode-label">{{ _("差分表示") }}</span>
+    <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}">{{ _("日本語の差分強調（β） %(OFF)s")|format(OFF=('ON' if state.japanese_inline_beta else 'OFF')) }}</a>
   </div>
   <form class="status-filter" method="get" action="/">
     {% if state.comparison_mode == 'git_asciidoc' %}
@@ -195,7 +195,7 @@
     {% if state.japanese_inline_beta %}<input type="hidden" name="japanese_inline" value="beta">{% endif %}
     <input type="hidden" name="status_filter_applied" value="1">
     <fieldset>
-      <legend>状態フィルター</legend>
+      <legend>{{ _("状態フィルター") }}</legend>
       <div class="status-options">
         {% for option in status_options %}
           <label class="status-option">
@@ -205,17 +205,18 @@
         {% endfor %}
       </div>
     </fieldset>
-    <button type="submit">適用</button>
+    <button type="submit">{{ _("適用") }}</button>
   </form>
   {% if pages %}
+    <div class="page-list-scroll" tabindex="0" role="region" aria-label="{{ _('ページ一覧') }}">
     <table class="page-table">
       <thead>
         <tr>
-          {% if state.comparison_mode == 'git_revisions' %}<th>Git変更</th>{% endif %}
-          <th>HTML状態</th>
-          <th>ページ</th>
-          <th>差分</th>
-          <th>コメント</th>
+          {% if state.comparison_mode == 'git_revisions' %}<th>{{ _("Git変更") }}</th>{% endif %}
+          <th>{{ _("HTML状態") }}</th>
+          <th>{{ _("ページ") }}</th>
+          <th>{{ _("差分") }}</th>
+          <th>{{ _("コメント") }}</th>
         </tr>
       </thead>
       <tbody>
@@ -224,7 +225,7 @@
           {% if state.comparison_mode == 'git_revisions' %}
             <td><span class="status status-{{ page.git_change }} git-status-{{ page.git_change }}">{{ page.git_change }}</span></td>
           {% endif %}
-          <td><span class="status status-{{ page.status }}">{{ status_labels[page.status] }}</span></td>
+          <td><span class="status status-{{ page.status }}">{{ _(status_labels[page.status]) }}</span></td>
           <td>
             {% if page.status == 'conversion_failed' %}
               <span>{{ page.relative_path }}</span>
@@ -238,8 +239,9 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
-    <p class="empty">{% if git_no_diff %}対象文書に差分はない。{% else %}条件に一致するページはない。{% endif %}</p>
+    <p class="empty">{% if git_no_diff %}{{ _("対象文書に差分はない。") }}{% else %}{{ _("条件に一致するページはない。") }}{% endif %}</p>
   {% endif %}
 </section>
 {% endif %}

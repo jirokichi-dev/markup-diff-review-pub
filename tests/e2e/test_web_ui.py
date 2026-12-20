@@ -1035,6 +1035,79 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
 
 
 @pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-055")
+@pytest.mark.screen(SCREEN_ID_DIFF_DETAIL)
+@pytest.mark.screen(SCREEN_ID_ORIGINAL_COMPARE)
+def test_adr_sc_055_highlights_long_japanese_paragraph_in_both_views(
+    page: Page,
+    live_server: _LiveServer,
+    tmp_path: Path,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+) -> None:
+    """ADR-SC-055: 長い段落の中央の一字を差分詳細と元画面比較で照合する。"""
+    prefix = ("確認の結果を作業記録に残す。" * 40)[:512]
+    suffix = ("担当者は差分一覧で変更後の内容を確認する。" * 30)[:511]
+    old_text, new_text = (prefix + word + suffix for word in ("利用者", "使用者"))
+    assert len(old_text) == len(new_text) == 1026
+    for side, body in (("old", old_text), ("new", new_text)):
+        site = tmp_path / side
+        site.mkdir()
+        (site / "index.html").write_text(
+            f'<article class="doc"><p>{body}</p></article>', encoding="utf-8"
+        )
+
+    page.goto(live_server.url)
+    page.get_by_label("変更前サイト").fill(str(tmp_path / "old"))
+    page.get_by_label("変更後サイト").fill(str(tmp_path / "new"))
+    page.get_by_label("コメントDB").fill(str(tmp_path / "review.sqlite3"))
+    page.get_by_label("担当者").fill("E2E Reviewer")
+    page.get_by_role("button", name="比較").click()
+    page.get_by_role("link", name="日本語の差分強調（β） OFF").click()
+    _page_link(page, "index.html").click()
+    expect(page.get_by_role("link", name="日本語の差分強調（β） ON")).to_be_visible()
+
+    deletion = page.locator(".inline-diff-deleted")
+    addition = page.locator(".inline-diff-added")
+    expect(deletion).to_have_text(["利"])
+    expect(addition).to_have_text(["使"])
+    _capture_screenshot(
+        page,
+        e2e_artifact_dir,
+        browser_name,
+        SCREEN_ID_DIFF_DETAIL,
+        "japanese-inline-long-paragraph",
+        scenario_id="ADR-SC-055",
+        full_page=False,
+    )
+
+    page.get_by_role("link", name="統合表示").click()
+    expect(deletion).to_have_text(["利"])
+    expect(addition).to_have_text(["使"])
+
+    page.get_by_role("link", name="元画面比較", exact=True).click()
+    old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
+    new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
+    expect(old_frame.locator('[data-adr-inline-diff-status="deleted"]')).to_have_text(
+        ["利"]
+    )
+    expect(new_frame.locator('[data-adr-inline-diff-status="added"]')).to_have_text(
+        ["使"]
+    )
+    expect(old_frame.locator("article p")).to_have_text(old_text)
+    expect(new_frame.locator("article p")).to_have_text(new_text)
+    _capture_screenshot(
+        page,
+        e2e_artifact_dir,
+        browser_name,
+        SCREEN_ID_ORIGINAL_COMPARE,
+        "japanese-inline-long-paragraph",
+        scenario_id="ADR-SC-055",
+        full_page=False,
+    )
+
+
+@pytest.mark.e2e
 @pytest.mark.scenario("ADR-SC-021")
 @pytest.mark.screen(SCREEN_ID_DIFF_DETAIL)
 def test_adr_sc_021_e2e_renders_code_line_diff_in_both_modes(
