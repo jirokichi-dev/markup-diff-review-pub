@@ -1,6 +1,7 @@
 """Web UIシナリオを検証するテストである。"""
 
 import asyncio
+from contextlib import closing
 import io
 import json
 import logging
@@ -173,6 +174,26 @@ def test_adr_sc_055_japanese_inline_batch_and_fallback(
     assert server_module._text_diff_segments(*replace, "new", fallback) == (
         server_module._text_diff_segments(*replace, "new")
     )
+
+
+@pytest.mark.scenario("ADR-SC-055")
+@pytest.mark.parametrize(("frozen", "limit"), [(False, 2), (True, 5)])
+def test_adr_sc_055_bundled_word_segmenter_allows_cold_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, frozen: bool, limit: int
+) -> None:
+    """ADR-SC-055: 配布用Node.jsの初回起動に必要な待機時間を確保する。"""
+    monkeypatch.setattr(japanese_inline_diff.sys, "frozen", frozen, raising=False)
+
+    def node_run(
+        args: tuple[str, ...], **options: Any
+    ) -> subprocess.CompletedProcess[str]:
+        """argsの実行を模擬し、optionsから語分割の待機制限を検証する。"""
+        assert options["timeout"] == limit
+        return subprocess.CompletedProcess(args, 0, stdout='[["利用","者"],["使用者"]]')
+
+    monkeypatch.setattr(japanese_inline_diff.subprocess, "run", node_run)
+    result = japanese_inline_diff._split_words(tmp_path / "node", ("利用者", "使用者"))
+    assert result == (("利用", "者"), ("使用者",))
 
 
 @pytest.mark.scenario("ADR-SC-055")
@@ -5262,8 +5283,9 @@ def test_adr_sc_007_compare_form_script_prevents_double_submit() -> None:
 
 @pytest.mark.scenario("ADR-SC-026")
 def test_adr_sc_026_versions_static_assets_and_seeds_request_id() -> None:
-    """ADR-SC-026: staticの内容版と通常送信用request IDをHTMLへ設定する。"""
-    response = _asgi_request(create_app(), "GET", "/")
+    """ADR-SC-026: request IDの初期値と内容版付きURLでの静的配信を確認する。"""
+    app = create_app()
+    response = _asgi_request(app, "GET", "/")
     document = BeautifulSoup(response.text, "html.parser")
     versions = server_module.TEMPLATES.env.globals["static_asset_versions"]
     request_id_input = document.find("input", attrs={"name": "request_id"})
@@ -5291,6 +5313,16 @@ def test_adr_sc_026_versions_static_assets_and_seeds_request_id() -> None:
     assert (
         script.get("src") == f"http://testserver/static/app.js?v={versions['app.js']}"
     )
+
+    for filename in ("app.css", "i18n.js", "app.js"):
+        asset_response = _asgi_request(
+            app, "GET", f"/static/{filename}", params={"v": versions[filename]}
+        )
+        assert asset_response.status_code == 200
+        assert (
+            asset_response.body
+            == (server_module.PACKAGE_DIR / "static" / filename).read_bytes()
+        )
 
 
 @pytest.mark.scenario("ADR-SC-026")
@@ -7751,7 +7783,7 @@ def test_adr_sc_043_formats_comment_datetimes_in_jst_across_views(
     )
     created_at = "2026-09-14T23:54:56+00:00"
     updated_at = "2026-09-15T00:05:07+00:00"
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection, connection:
         connection.execute(
             "UPDATE comments SET created_at = ?, updated_at = ? WHERE id = ?",
             (created_at, updated_at, comment.id),
@@ -8514,6 +8546,7 @@ async def _call_asgi(
         headers.append((b"content-type", b"application/x-www-form-urlencoded"))
     messages: list[dict[str, Any]] = []
     request_sent = False
+    response_complete = asyncio.Event()
 
     async def receive() -> Any:
         """ASGIアプリへHTTPリクエスト本文を渡す。
@@ -8528,6 +8561,8 @@ async def _call_asgi(
         if not request_sent:
             request_sent = True
             return {"type": "http.request", "body": body, "more_body": False}
+        # 接続は最後のレスポンス本文まで維持し、FileResponseの送信を中断しない。
+        await response_complete.wait()
         return {"type": "http.disconnect"}
 
     async def send(message: Any) -> None:
@@ -8537,6 +8572,8 @@ async def _call_asgi(
             message: ASGI sendメッセージ。
         """
         messages.append(message)
+        if message["type"] == "http.response.body" and not message.get("more_body"):
+            response_complete.set()
 
     await app(
         {

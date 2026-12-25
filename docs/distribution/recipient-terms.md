@@ -10,7 +10,7 @@ v1.0.0は対象タグのソースを配布する。本体の独自部分にはMI
 
 ビルド環境によっては、Windows用EXEにCPythonとMicrosoft Visual C++ランタイムが含まれる。EXEを配布する人は、実際に同梱する部品とその版の条件を確認する。
 
-CPython 3.12.10を同梱する場合は、[CPythonのWindows向け追加条件](https://github.com/python/cpython/blob/v3.12.10/PC/crtlicense.txt)と、適用される[Microsoft Visual C++ランタイムの利用条件](https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/)を確認し、これらに同意の上で使用する。CPythonのライセンス本文は、対応資料の `notices/runtime/cpython/LICENSE.txt` と、アプリの「OSSライセンス」画面からも確認できる。
+CPython 3.14.11を同梱する場合は、[CPythonのWindows向け追加条件](https://github.com/python/cpython/blob/v3.14.11/PC/crtlicense.txt)と、適用される[Microsoft Visual C++ランタイムの利用条件](https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/)を確認し、これらに同意の上で使用する。CPythonのライセンス本文は、対応資料の `notices/runtime/cpython/LICENSE.txt` と、アプリの「OSSライセンス」画面からも確認できる。
 
 このMicrosoftコードを含むプログラムを再配布する場合は、Microsoftの再配布条件に従い、外部の利用者と再配布者に、Microsoftの条件と同等以上に当該コードを保護する条件への同意を求める。これらの条件の適用範囲は、同梱するMicrosoftコードである。
 

@@ -28,8 +28,8 @@
     "sample/asciidoc-edge-cases/old/modules/ROOT/pages/japanese-inline-diff.adoc": "6b7ab9453183cd4a9eeb4de17eddc15b29362f55d986d3fa26ede861ed45ad7a",
     "sample/asciidoc-edge-cases/old/modules/ROOT/pages/nested-list.adoc": "e7d0de367e074e94c11f1e1a78a5f3d4e2417d227f4becd0ea32794c709a02f8",
     "sample/asciidoc-edge-cases/old/modules/ROOT/pages/silent-diffs.adoc": "683653a72537c58e6bef49fa068e5887fbb5b0b6afaf5c42d3000566f1b190da",
-    "sample/asciidoc-edge-cases/package-lock.json": "b5e82bf4f04fcc1b68d5b612e454c6fbe599c6c1165ffe2ddf77ef7255352872",
-    "sample/asciidoc-edge-cases/package.json": "17ecf65c0a183cf6a4aa464fb01bccee187f1b6122545b4c39e10a549ccef917"
+    "sample/asciidoc-edge-cases/package-lock.json": "0696d50e24d0c0d7f3766522392f10852abc256b870fa32e3678eff822067c72",
+    "sample/asciidoc-edge-cases/package.json": "3104f03154ea973be4279a0f19639f49cb2655972cb8c7daa17b0a0fd0ef2472"
   },
   "generated_files": {
     "tests/fixtures/asciidoc-edge-cases/new-site/diff-limitations/1.0/_images/marker.svg": "7fc34254676560df93e022d70e5abc4eefaa882c1347996202e8dd485fdec3d0",

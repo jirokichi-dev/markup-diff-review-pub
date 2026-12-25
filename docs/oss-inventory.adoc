@@ -55,7 +55,7 @@ uv run python bin/update_oss_inventory.py --check
 |公式情報
 
 |Python
-|>=3.12（Windows配布ビルド: 3.12.10）
+|>=3.12（Windows配布ビルド: 3.14.11）
 |アプリ実行
 |https://www.python.org/[公式情報]
 
@@ -70,14 +70,19 @@ uv run python bin/update_oss_inventory.py --check
 |https://git-scm.com/[公式情報]
 
 |Node.js
-|24.22.1
+|24.24.0
 |配布用AsciiDoc変換ランタイム
-|https://nodejs.org/en/blog/release/v24.22.1[公式情報]
+|https://nodejs.org/en/blog/release/v24.24.0[公式情報]
 
 |uv
 |未固定
 |Python依存管理・コマンド実行
 |https://docs.astral.sh/uv/[公式情報]
+
+|uv (公開PRプレビュー)
+|0.14.0
+|公開PRの文書差分を生成する比較CLIの導入
+|https://github.com/astral-sh/uv/releases/tag/0.14.0[公式情報]
 
 |npm
 |未固定（開発用Node.jsの付属版）
@@ -112,6 +117,14 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |公式情報
 |選定理由（既存設計の記録）
 
+|anyio
+|4.16.0
+|アプリ
+|``anyio>=4.16.0``
+|Starletteの非同期処理
+|https://anyio.readthedocs.io/en/latest/[公式情報]
+|Starletteの非同期処理に利用される。ロックファイルを使わないインストールにも検証済みの修正版を適用するため、依存の下限を明示する。
+
 |babel
 |2.19.0
 |開発group: dev
@@ -129,9 +142,9 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |Antora HTMLから本文を抽出しやすい。
 
 |black
-|26.5.1
+|26.12.0
 |開発group: dev
-|``black>=23.0.0``
+|``black>=26.12.0``
 |コード整形
 |https://black.readthedocs.io/[公式情報]
 |過去の選定経緯は未記録。2026-10-12の利用根拠: 両OSのlintで共通のコード整形を検査する。
@@ -153,9 +166,9 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |FastAPIと統合しやすく、自動エスケープ付きでサーバーサイドHTMLを安全に生成できる。
 
 |lxml
-|6.1.1
+|6.2.1
 |アプリ
-|``lxml>=5.0.0``
+|``lxml>=6.2.1``
 |HTML・XML処理
 |https://lxml.de/[公式情報]
 |Antora HTMLから本文を抽出しやすい。
@@ -224,6 +237,30 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://docs.astral.sh/ruff[公式情報]
 |過去の選定経緯は未記録。2026-10-12の利用根拠: 両OSのlintで未使用importなどを静的解析する。
 
+|setuptools
+|84.1.0
+|開発group: build / 開発group: dev
+|``setuptools>=84.1.0`` / ``setuptools>=84.1.0``
+|PyInstallerのビルド補助・lxmlのwheel再構築
+|https://setuptools.pypa.io/[公式情報]
+|PyInstallerの依存とWindows再リンク時のlxml wheel生成に使用する。旧方式のwheelインストールにおけるWindowsパス逸脱を修正した版を使うため、ビルド依存の下限を明示する。
+
+|soupsieve
+|4.1.6
+|アプリ
+|``soupsieve>=4.1.6``
+|CSSセレクター評価
+|https://github.com/facelessuser/soupsieve[公式情報]
+|ロックファイルを使わないインストールでも、セレクター評価時のCPU枯渇問題を修正した版を使うため、依存の下限を明示する。
+
+|starlette
+|1.11.2
+|アプリ
+|``starlette>=1.11.2``
+|ASGI・静的ファイル配信
+|https://github.com/Kludex/starlette[公式情報]
+|FastAPIの基盤として静的ファイル配信とバックグラウンド処理に利用する。ロックファイルを使わないインストールでもWindowsの静的ファイル配信とルーティングの修正版を使うため、依存の下限を明示する。
+
 |typer
 |0.26.8
 |アプリ
@@ -264,12 +301,8 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |0.7.0
 |https://github.com/annotated-types/annotated-types[公式情報]
 
-|anyio
-|4.14.1
-|https://anyio.readthedocs.io/en/latest/[公式情報]
-
 |certifi
-|2026.6.17
+|2026.10.18
 |https://github.com/certifi/python-certifi[公式情報]
 
 |charset-normalizer
@@ -349,12 +382,12 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://pypi.org/project/pluggy/1.6.0/[公式情報]
 
 |pydantic
-|2.13.4
+|2.14.4
 |https://github.com/pydantic/pydantic[公式情報]
 
 |pydantic-core
-|2.46.4
-|https://github.com/pydantic[公式情報]
+|2.50.5
+|https://github.com/pydantic/pydantic/tree/main/pydantic-core[公式情報]
 
 |pyee
 |13.0.1
@@ -392,21 +425,9 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |15.0.0
 |https://github.com/Textualize/rich[公式情報]
 
-|setuptools
-|83.0.0
-|https://setuptools.pypa.io/[公式情報]
-
 |shellingham
 |1.5.4
 |https://github.com/sarugaku/shellingham[公式情報]
-
-|soupsieve
-|2.8.4
-|https://github.com/facelessuser/soupsieve[公式情報]
-
-|starlette
-|1.3.1
-|https://github.com/Kludex/starlette[公式情報]
 
 |text-unidecode
 |1.3
@@ -417,11 +438,11 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://github.com/python/typing_extensions[公式情報]
 
 |typing-inspection
-|0.4.2
+|0.4.5
 |https://github.com/pydantic/typing-inspection[公式情報]
 
 |urllib3
-|2.7.0
+|2.8.1
 |https://urllib3.readthedocs.io[公式情報]
 
 |===
@@ -485,7 +506,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |選定理由
 
 |@antora/asciidoc-loader
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/asciidoc-loader``
@@ -493,7 +514,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/cli
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/cli``
@@ -501,7 +522,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/content-aggregator
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/content-aggregator``
@@ -509,7 +530,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/content-classifier
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/content-classifier``
@@ -517,7 +538,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/document-converter
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/document-converter``
@@ -533,7 +554,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/file-publisher
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/file-publisher``
@@ -541,7 +562,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/logger
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/logger``
@@ -549,7 +570,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/navigation-builder
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/navigation-builder``
@@ -557,7 +578,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/page-composer
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/page-composer``
@@ -565,7 +586,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/playbook-builder
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/playbook-builder``
@@ -573,7 +594,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/redirect-producer
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/redirect-producer``
@@ -581,7 +602,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/site-generator
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/site-generator``
@@ -589,7 +610,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/site-mapper
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/site-mapper``
@@ -597,7 +618,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/site-publisher
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/site-publisher``
@@ -605,7 +626,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |@antora/ui-loader
-|3.1.15
+|3.2.3
 |間接依存
 |親依存に従う
 |``node_modules/@antora/ui-loader``
@@ -660,6 +681,14 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.walk[公式情報]
 |親依存に従う
 
+|@pinojs/redact
+|0.4.0
+|間接依存
+|親依存に従う
+|``node_modules/@pinojs/redact``
+|https://github.com/pinojs/redact#readme[公式情報]
+|親依存に従う
+
 |abort-controller
 |3.0.0
 |間接依存
@@ -669,9 +698,9 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |antora
-|3.1.15
+|3.2.3
 |直接依存
-|``devDependencies: 3.1.15``
+|``devDependencies: 3.2.3``
 |``node_modules/antora``
 |https://antora.org[公式情報]
 |過去の選定経緯は未記録。2026-10-12の利用根拠: 比較用Antoraサンプルと既存AsciiDoc文書サイトを生成する。
@@ -693,7 +722,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |async-lock
-|1.4.1
+|1.5.0
 |間接依存
 |親依存に従う
 |``node_modules/async-lock``
@@ -717,7 +746,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |b4a
-|1.8.1
+|1.9.1
 |間接依存
 |親依存に従う
 |``node_modules/b4a``
@@ -725,7 +754,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |bare-events
-|2.9.1
+|2.10.3
 |間接依存
 |親依存に従う
 |``node_modules/bare-events``
@@ -812,16 +841,8 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://github.com/pvorb/node-clone#readme[公式情報]
 |親依存に従う
 
-|colorette
-|2.0.20
-|間接依存
-|親依存に従う
-|``node_modules/colorette``
-|https://github.com/jorgebucaran/colorette#readme[公式情報]
-|親依存に従う
-
 |commander
-|11.1.0
+|14.0.3
 |間接依存
 |親依存に従う
 |``node_modules/commander``
@@ -842,14 +863,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 |``node_modules/crc-32``
 |https://sheetjs.com/[公式情報]
-|親依存に従う
-
-|dateformat
-|4.6.3
-|間接依存
-|親依存に従う
-|``node_modules/dateformat``
-|https://github.com/felixge/node-dateformat[公式情報]
 |親依存に従う
 
 |decompress-response
@@ -882,14 +895,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 |``node_modules/dunder-proto``
 |https://github.com/es-shims/dunder-proto#readme[公式情報]
-|親依存に従う
-
-|end-of-stream
-|1.4.5
-|間接依存
-|親依存に従う
-|``node_modules/end-of-stream``
-|https://github.com/mafintosh/end-of-stream[公式情報]
 |親依存に従う
 
 |es-define-property
@@ -940,14 +945,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://github.com/holepunchto/events-universal#readme[公式情報]
 |親依存に従う
 
-|fast-copy
-|3.0.2
-|間接依存
-|親依存に従う
-|``node_modules/fast-copy``
-|https://github.com/planttheidea/fast-copy#readme[公式情報]
-|親依存に従う
-
 |fast-fifo
 |1.3.2
 |間接依存
@@ -964,24 +961,8 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://github.com/mrmlnc/fast-glob#readme[公式情報]
 |親依存に従う
 
-|fast-redact
-|3.5.0
-|間接依存
-|親依存に従う
-|``node_modules/fast-redact``
-|https://github.com/davidmarkclements/fast-redact#readme[公式情報]
-|親依存に従う
-
-|fast-safe-stringify
-|2.1.1
-|間接依存
-|親依存に従う
-|``node_modules/fast-safe-stringify``
-|https://github.com/davidmarkclements/fast-safe-stringify#readme[公式情報]
-|親依存に従う
-
 |fastq
-|1.20.1
+|1.20.5
 |間接依存
 |親依存に従う
 |``node_modules/fastq``
@@ -1045,7 +1026,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |handlebars
-|4.7.9
+|4.7.10
 |間接依存
 |親依存に従う
 |``node_modules/handlebars``
@@ -1082,14 +1063,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 |``node_modules/hasown``
 |https://github.com/inspect-js/hasOwn#readme[公式情報]
-|親依存に従う
-
-|help-me
-|5.0.0
-|間接依存
-|親依存に従う
-|``node_modules/help-me``
-|https://github.com/mcollina/help-me[公式情報]
 |親依存に従う
 
 |hpagent
@@ -1173,23 +1146,15 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |isomorphic-git
-|1.25.10
+|1.38.10
 |間接依存
 |親依存に従う
 |``node_modules/isomorphic-git``
 |https://isomorphic-git.org/[公式情報]
 |親依存に従う
 
-|joycon
-|3.1.1
-|間接依存
-|親依存に従う
-|``node_modules/joycon``
-|https://github.com/egoist/joycon#readme[公式情報]
-|親依存に従う
-
 |js-yaml
-|4.3.1
+|5.4.3
 |間接依存
 |親依存に従う
 |``node_modules/js-yaml``
@@ -1245,7 +1210,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |mime-db
-|1.52.0
+|1.54.0
 |間接依存
 |親依存に従う
 |``node_modules/mime-db``
@@ -1253,7 +1218,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |mime-types
-|2.1.35
+|3.0.2
 |間接依存
 |親依存に従う
 |``node_modules/mime-types``
@@ -1333,7 +1298,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |picomatch
-|4.0.5
+|4.0.7
 |間接依存
 |親依存に従う
 |``node_modules/picomatch``
@@ -1349,7 +1314,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |pino
-|9.2.0
+|10.3.1
 |間接依存
 |親依存に従う
 |``node_modules/pino``
@@ -1357,35 +1322,11 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |pino-abstract-transport
-|1.2.0
+|3.0.0
 |間接依存
 |親依存に従う
 |``node_modules/pino-abstract-transport``
 |https://github.com/pinojs/pino-abstract-transport#readme[公式情報]
-|親依存に従う
-
-|readable-stream
-|4.7.0
-|間接依存
-|親依存に従う
-|``node_modules/pino-abstract-transport/node_modules/readable-stream``
-|https://github.com/nodejs/readable-stream[公式情報]
-|親依存に従う
-
-|pino-pretty
-|11.2.2
-|間接依存
-|親依存に従う
-|``node_modules/pino-pretty``
-|https://github.com/pinojs/pino-pretty#readme[公式情報]
-|親依存に従う
-
-|readable-stream
-|4.7.0
-|間接依存
-|親依存に従う
-|``node_modules/pino-pretty/node_modules/readable-stream``
-|https://github.com/nodejs/readable-stream[公式情報]
 |親依存に従う
 
 |pino-std-serializers
@@ -1413,7 +1354,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |process-warning
-|3.0.0
+|5.1.1
 |間接依存
 |親依存に従う
 |``node_modules/process-warning``
@@ -1426,14 +1367,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 |``node_modules/progress``
 |https://github.com/visionmedia/node-progress#readme[公式情報]
-|親依存に従う
-
-|pump
-|3.0.4
-|間接依存
-|親依存に従う
-|``node_modules/pump``
-|https://github.com/mafintosh/pump#readme[公式情報]
 |親依存に従う
 
 |queue-microtask
@@ -1453,11 +1386,11 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |readable-stream
-|3.6.2
+|4.8.0
 |間接依存
 |親依存に従う
 |``node_modules/readable-stream``
-|https://github.com/nodejs/readable-stream#readme[公式情報]
+|https://github.com/nodejs/readable-stream[公式情報]
 |親依存に従う
 
 |real-require
@@ -1482,14 +1415,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 |``node_modules/replace-ext``
 |https://github.com/gulpjs/replace-ext#readme[公式情報]
-|親依存に従う
-
-|require-from-string
-|2.0.2
-|間接依存
-|親依存に従う
-|``node_modules/require-from-string``
-|https://github.com/floatdrop/require-from-string#readme[公式情報]
 |親依存に従う
 
 |reusify
@@ -1522,14 +1447,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 |``node_modules/safe-stable-stringify``
 |https://github.com/BridgeAR/safe-stable-stringify#readme[公式情報]
-|親依存に従う
-
-|secure-json-parse
-|2.7.0
-|間接依存
-|親依存に従う
-|``node_modules/secure-json-parse``
-|https://github.com/fastify/secure-json-parse#readme[公式情報]
 |親依存に従う
 
 |set-function-length
@@ -1573,7 +1490,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |sonic-boom
-|4.0.1
+|4.2.1
 |間接依存
 |親依存に従う
 |``node_modules/sonic-boom``
@@ -1597,7 +1514,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |streamx
-|2.28.0
+|2.28.1
 |間接依存
 |親依存に従う
 |``node_modules/streamx``
@@ -1605,19 +1522,11 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |string_decoder
-|1.3.0
+|1.4.0
 |間接依存
 |親依存に従う
 |``node_modules/string_decoder``
 |https://github.com/nodejs/string_decoder[公式情報]
-|親依存に従う
-
-|strip-json-comments
-|3.1.1
-|間接依存
-|親依存に従う
-|``node_modules/strip-json-comments``
-|https://github.com/sindresorhus/strip-json-comments#readme[公式情報]
 |親依存に従う
 
 |teex
@@ -1637,11 +1546,19 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |thread-stream
-|3.2.0
+|4.2.1
 |間接依存
 |親依存に従う
 |``node_modules/thread-stream``
 |https://github.com/mcollina/thread-stream#readme[公式情報]
+|親依存に従う
+
+|real-require
+|1.0.0
+|間接依存
+|親依存に従う
+|``node_modules/thread-stream/node_modules/real-require``
+|https://github.com/pinojs/real-require[公式情報]
 |親依存に従う
 
 |to-buffer
@@ -1684,14 +1601,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |https://github.com/mogztter/unxhr#readme[公式情報]
 |親依存に従う
 
-|util-deprecate
-|1.0.2
-|間接依存
-|親依存に従う
-|``node_modules/util-deprecate``
-|https://github.com/TooTallNate/util-deprecate[公式情報]
-|親依存に従う
-
 |vinyl
 |3.0.1
 |間接依存
@@ -1701,7 +1610,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |which-typed-array
-|1.1.22
+|1.1.24
 |間接依存
 |親依存に従う
 |``node_modules/which-typed-array``
@@ -1741,7 +1650,7 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |親依存に従う
 
 |yauzl
-|3.3.2
+|3.4.0
 |間接依存
 |親依存に従う
 |``node_modules/yauzl``
@@ -1758,8 +1667,6 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 
 |===
 
-明示的な依存上書き: ``{"js-yaml": "4.3.1"}``。
-
 == CIで利用するActions
 
 [cols="1,1,1",options="header"]
@@ -1768,15 +1675,15 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |workflow
 |公式情報
 
-|actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+|actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 |.github/workflows/pr-document-previews.yml
 |https://github.com/actions/checkout[公式情報]
 
-|actions/checkout@v4
+|actions/checkout@v7.0.1
 |.github/workflows/macos-builds.yml
 |https://github.com/actions/checkout[公式情報]
 
-|actions/checkout@v4
+|actions/checkout@v7.0.1
 |.github/workflows/windows-tests.yml
 |https://github.com/actions/checkout[公式情報]
 
@@ -1788,15 +1695,15 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 |.github/workflows/pr-document-previews.yml
 |https://github.com/actions/setup-node[公式情報]
 
-|actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+|actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
 |.github/workflows/pr-document-previews.yml
 |https://github.com/actions/setup-python[公式情報]
 
-|actions/setup-python@v5
+|actions/setup-python@v7.1.0
 |.github/workflows/macos-builds.yml
 |https://github.com/actions/setup-python[公式情報]
 
-|actions/setup-python@v5
+|actions/setup-python@v7.1.0
 |.github/workflows/windows-tests.yml
 |https://github.com/actions/setup-python[公式情報]
 
@@ -1819,9 +1726,9 @@ OS条件付き依存と開発用依存を含む。各OSで全件が導入され�
 * link:{repo-file-root}src/markup_diff_review/asciidoctor_runtime.py[src/markup_diff_review/asciidoctor_runtime.py]
 * link:{repo-file-root}src/markup_diff_review/git_capability.py[src/markup_diff_review/git_capability.py]
 * link:{repo-file-root}antora/antora-playbook.yml[antora/antora-playbook.yml]
+* link:{repo-file-root}.github/workflows/pr-document-previews.yml[.github/workflows/pr-document-previews.yml]
 * link:{repo-file-root}docs/oss-metadata.json[docs/oss-metadata.json]
 * link:{repo-file-root}src/markup_diff_review/licenses/manifest.json[src/markup_diff_review/licenses/manifest.json]
 * link:{repo-file-root}.github/workflows/macos-builds.yml[.github/workflows/macos-builds.yml]
-* link:{repo-file-root}.github/workflows/pr-document-previews.yml[.github/workflows/pr-document-previews.yml]
 * link:{repo-file-root}.github/workflows/request-pr-document-preview.yml[.github/workflows/request-pr-document-preview.yml]
 * link:{repo-file-root}.github/workflows/windows-tests.yml[.github/workflows/windows-tests.yml]

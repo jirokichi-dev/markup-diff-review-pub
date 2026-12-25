@@ -4,10 +4,10 @@ $ErrorActionPreference = "Stop"
 
 $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PROJECT_DIR = (Resolve-Path (Join-Path $SCRIPT_DIR "..")).Path
-$NODE_VERSION = "24.22.1"
+$NODE_VERSION = "24.24.0"
 $NODE_ARCHIVE = "node-v$NODE_VERSION-win-x64.zip"
-$NODE_ARCHIVE_SHA256 = "d2046d28c2c3dcd211ac5145c0bf30e2047ef9dfb306693c8c6e2eccd8b95fa5"
-$NODE_BINARY_SHA256 = "d702daa815eabbff763c7d3808e235cf031cf2ca70211b56847bc72f51e240e5"
+$NODE_ARCHIVE_SHA256 = "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"
+$NODE_BINARY_SHA256 = "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e"
 
 if ($env:PROCESSOR_ARCHITECTURE -notin @("AMD64", "x86_64")) {
     throw "対象外のWindowsアーキテクチャである: $env:PROCESSOR_ARCHITECTURE"

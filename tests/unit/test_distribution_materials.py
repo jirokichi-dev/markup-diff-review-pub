@@ -132,22 +132,16 @@ def test_adr_sc_048_distribution_input_changes(
 def test_adr_sc_048_distribution_component_diff(change: str) -> None:
     """ADR-SC-048: changeに応じた部品差分を検出し、全体exe hashの変更とは分ける。"""
     ledger = materials.read_json(ROOT / materials.LEDGER)
-    audit = materials.read_json(ROOT / "tests/fixtures/native-baseline.json")[
-        "bundle_audit"
-    ]
-    # 過去の監査記録はそのまま保持し、fixtureで同梱Node.jsの配置だけを現行名へ合わせる。
-    node_path = next(
-        path for path in ledger["native_baseline"] if path.endswith("/node/node.exe")
+    audit = {
+        "artifact_sha256": materials.digest(b"synthetic executable bytes"),
+        "entries": [
+            {"path": path, "sha256": sha256, "native": True}
+            for path, sha256 in ledger["native_baseline"].items()
+        ],
+    }
+    python_dll = next(
+        item for item in audit["entries"] if item["path"].startswith("python")
     )
-    for entry in audit["entries"]:
-        if entry["path"].endswith("/node/node.exe"):
-            entry["path"] = node_path
-    # 初回監査から除去したOS提供DLLを、現在の基準構成のfixtureへ戻さない。
-    audit["entries"] = [
-        entry
-        for entry in audit["entries"]
-        if not entry["native"] or entry["path"] in ledger["native_baseline"]
-    ]
     if change == "whole-exe":
         audit["artifact_sha256"] = "0" * 64
     elif change == "added":
@@ -155,14 +149,11 @@ def test_adr_sc_048_distribution_component_diff(change: str) -> None:
             {"path": "unknown.dll", "native": True, "sha256": "0" * 64}
         )
     elif change == "removed":
-        audit["entries"] = [
-            item for item in audit["entries"] if item["path"] != "python312.dll"
-        ]
+        audit["entries"].remove(python_dll)
     elif change == "changed":
-        next(item for item in audit["entries"] if item["path"] == "python312.dll")[
-            "sha256"
-        ] = ("0" * 64)
+        python_dll["sha256"] = "0" * 64
     report = materials.compare_bundle(ledger, audit)
+    assert report["artifact_sha256"] == audit["artifact_sha256"]
     assert bool(report["added"]) is (change == "added")
     assert bool(report["removed"]) is (change == "removed")
     assert bool(report["changed"]) is (change == "changed")
@@ -285,7 +276,7 @@ def test_adr_sc_048_distribution_archive_path_safety(tmp_path: Path) -> None:
 
 
 @pytest.mark.scenario("ADR-SC-048")
-@pytest.mark.parametrize("change", ["source", "build-wheel"])
+@pytest.mark.parametrize("change", ["source", "build-wheel", "setuptools", "cpython"])
 def test_adr_sc_048_distribution_relink_reuse(change: str) -> None:
     """ADR-SC-048: 未変更の成功証跡を再利用し、changeや実SDK変更で再検証する。"""
     ledger = materials.read_json(ROOT / materials.LEDGER)
@@ -300,10 +291,16 @@ def test_adr_sc_048_distribution_relink_reuse(change: str) -> None:
     assert materials.needs_relink(ledger, {**environment, "sdk": "10.0.26100.0"})
     if change == "source":
         ledger["assets"][0]["sha256"] = "0" * 64
-    else:
+    elif change == "build-wheel":
         ledger["inputs"]["python"]["pyinstaller"]["wheels"][0]["hash"] = (
             "sha256:" + "0" * 64
         )
+    elif change == "setuptools":
+        ledger["inputs"]["python"]["setuptools"]["wheels"][0]["hash"] = (
+            "sha256:" + "0" * 64
+        )
+    else:
+        ledger["inputs"]["runtime"][materials.WINDOWS_CPYTHON]["version"] = "3.14.999"
     assert materials.needs_relink(ledger, environment)
 
 

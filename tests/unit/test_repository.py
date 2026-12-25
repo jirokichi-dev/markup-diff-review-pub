@@ -1,5 +1,6 @@
 """SQLiteコメント保存シナリオを検証するテストである。"""
 
+from contextlib import ExitStack, closing
 from pathlib import Path
 import sqlite3
 
@@ -38,6 +39,85 @@ def test_adr_sc_005_saves_lists_and_resolves_comments(tmp_path: Path) -> None:
     reopened = repository.resolve_comment(comment.id, resolved=False)
 
     assert reopened.status == "open"
+
+
+@pytest.mark.scenario("ADR-SC-005")
+def test_adr_sc_005_closes_connections_after_repository_operations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-SC-005: DBの初期化と読み書きの接続を操作終了時に閉じる。
+
+    Args:
+        tmp_path: コメントDBを作成する一時ディレクトリ。
+        monkeypatch: 実際に作成した接続を記録するためのfixture。
+    """
+    db_path = tmp_path / "review.sqlite3"
+    connect = sqlite3.connect
+    connections: list[sqlite3.Connection] = []
+
+    with ExitStack() as cleanup:
+
+        def track_connection(path: Path) -> sqlite3.Connection:
+            """pathを開き、closeの検証が終わるまで接続への参照を保持する。"""
+            connection = connect(path)
+            connections.append(connection)
+            cleanup.callback(connection.close)
+            return connection
+
+        monkeypatch.setattr(sqlite3, "connect", track_connection)
+        repository = CommentRepository(db_path)
+        comment = repository.add_comment("page.html", "block-id", "Comment")
+        assert repository.get_comment(comment.id) == comment
+        assert repository.list_comments("page.html") == (comment,)
+        assert repository.list_comments("page.html", "block-id") == (comment,)
+        assert repository.resolve_comment(comment.id).status == "resolved"
+        assert repository.update_comment(comment.id, "Updated").body == "Updated"
+        assert repository.delete_comment(comment.id).id == comment.id
+        assert repository.list_comments("page.html") == ()
+        settings = ReviewSettings(detect_heading_number_changes=True)
+        assert repository.save_review_settings(settings) == settings
+        assert repository.get_review_settings() == settings
+
+        # 参照を保持したまま、GCに依存せず実接続が閉じられたことを検証する。
+        assert connections
+        for connection in connections:
+            with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+                connection.execute("SELECT 1")
+        db_path.unlink()
+
+
+@pytest.mark.scenario("ADR-SC-005")
+@pytest.mark.parametrize("fail_at_commit", [False, True], ids=["body", "commit"])
+def test_adr_sc_005_rolls_back_and_closes_connection_on_failure(
+    tmp_path: Path, fail_at_commit: bool
+) -> None:
+    """ADR-SC-005: 操作中の例外またはcommit失敗でrollbackし接続を閉じる。
+
+    Args:
+        tmp_path: コメントDBを作成する一時ディレクトリ。
+        fail_at_commit: Trueなら遅延外部キー制約でcommitを失敗させる。
+    """
+    db_path = tmp_path / "review.sqlite3"
+    repository = CommentRepository(db_path)
+    with closing(sqlite3.connect(db_path)) as setup, setup:
+        setup.executescript(
+            "CREATE TABLE parent (id INTEGER PRIMARY KEY);"
+            "CREATE TABLE child (parent_id INTEGER REFERENCES parent(id) "
+            "DEFERRABLE INITIALLY DEFERRED);"
+        )
+
+    expected_error = sqlite3.IntegrityError if fail_at_commit else RuntimeError
+    with pytest.raises(expected_error), repository._connect() as connection:
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("INSERT INTO child VALUES (1)")
+        assert connection.in_transaction
+        if not fail_at_commit:
+            raise RuntimeError("operation failed")
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+        connection.execute("SELECT 1")
+    with closing(sqlite3.connect(db_path)) as check:
+        assert check.execute("SELECT COUNT(*) FROM child").fetchone() == (0,)
 
 
 @pytest.mark.scenario("ADR-SC-042")
@@ -178,7 +258,7 @@ def test_adr_sc_025_persists_review_settings_with_product_defaults(
         detect_link_attribute_changes=True,
     )
     assert repository.get_review_settings().detect_heading_number_changes is False
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection, connection:
         columns = {
             row[1]: row
             for row in connection.execute("PRAGMA table_info(review_settings)")
@@ -217,7 +297,7 @@ def test_adr_sc_050_migrates_number_setting_without_losing_comments(
         else ""
     )
     number_value = f"{int(saved_number)}, " if saved_number is not None else ""
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection, connection:
         connection.executescript(
             "CREATE TABLE review_settings (id INTEGER PRIMARY KEY, "
             "detect_heading_anchor_id_changes INTEGER NOT NULL, "
@@ -241,7 +321,7 @@ def test_adr_sc_050_migrates_number_setting_without_losing_comments(
     comment = repository.get_comment(1)
     assert comment.body == "既存コメント"
     assert comment.diff_block_id == "original-id"
-    with sqlite3.connect(db_path) as connection:
+    with closing(sqlite3.connect(db_path)) as connection, connection:
         assert connection.execute(
             "SELECT updated_at FROM review_settings"
         ).fetchone() == ("original-date",)

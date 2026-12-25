@@ -4,7 +4,7 @@
 
 ## ランタイム入りVSIXをローカルで作る
 
-ビルドする端末にはNode.js 20以上とnpm、uv、Pythonを用意する。macOSではPython 3.12以上、Windows x64では[公式CPython 3.12.10 x64](https://www.python.org/downloads/release/python-31210/)を用意する。ビルドにはインストール先と同じOS・アーキテクチャのPythonとNode.jsを使用する。初回は依存の取得にネットワーク接続が必要である。
+ビルドする端末にはNode.js 20以上とnpm、uv、Pythonを用意する。macOSではPython 3.12以上、Windows x64では[公式CPython 3.14.11 x64](https://www.python.org/downloads/release/python-31411/)を用意する。ビルドにはインストール先と同じOS・アーキテクチャのPythonとNode.jsを使用する。初回は依存の取得にネットワーク接続が必要である。
 
 macOS x64・arm64ではソースのルートで実行する。
 

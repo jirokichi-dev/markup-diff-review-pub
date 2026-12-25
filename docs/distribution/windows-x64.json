@@ -1,16 +1,16 @@
 {
   "assets": [
     {
-      "filename": "winlibs--libiconv-880a1fa8b5581e37e136a7b051947d3ea39097b6.tar.gz",
+      "filename": "winlibs--libiconv-accac417318a3eef7402685a268cab8037e62ba1.tar.gz",
       "id": "libiconv-source",
-      "sha256": "89dd45d7f074ddae04dcd25cc4ceace3432c04b72dc36a6508854aac713f3eb6",
-      "url": "https://codeload.github.com/winlibs/libiconv/tar.gz/880a1fa8b5581e37e136a7b051947d3ea39097b6"
+      "sha256": "431cc47e65488b929bdeb3688b773209eeb9dfd39584b4eb21fb39172398b839",
+      "url": "https://codeload.github.com/winlibs/libiconv/tar.gz/accac417318a3eef7402685a268cab8037e62ba1"
     },
     {
-      "filename": "winlibs--libxml2-bb84678855e3407fc88180295c992f9c984e28e0.tar.gz",
+      "filename": "winlibs--libxml2-c8797dc3b7964fabdb94d0b3176afb461afbd40b.tar.gz",
       "id": "libxml2-source",
-      "sha256": "5182396205f97b183d34ab8dadd7693523c7d4e2137394aec02514a5a9a9dcf0",
-      "url": "https://codeload.github.com/winlibs/libxml2/tar.gz/bb84678855e3407fc88180295c992f9c984e28e0"
+      "sha256": "e89cc6a0ce83cc94f247f5106f76fde8812dbef47142884b6b290f77b97274b6",
+      "url": "https://codeload.github.com/winlibs/libxml2/tar.gz/c8797dc3b7964fabdb94d0b3176afb461afbd40b"
     },
     {
       "filename": "winlibs--libxslt-c0076eaa6e0d1f99e01107e8db225a308eb1e543.tar.gz",
@@ -19,85 +19,87 @@
       "url": "https://codeload.github.com/winlibs/libxslt/tar.gz/c0076eaa6e0d1f99e01107e8db225a308eb1e543"
     },
     {
-      "filename": "winlibs--zlib-0089522e62e6b5d4950e62bd20f0cb06a9288413.tar.gz",
+      "filename": "winlibs--zlib-cf7eb981cf4fce56a88608c68fd3f255a2c452c9.tar.gz",
       "id": "zlib-source",
-      "sha256": "e2af9f28fcdf723e464b40af73fdeed07ce3e581a9ea110702c1ba733983f8a0",
-      "url": "https://codeload.github.com/winlibs/zlib/tar.gz/0089522e62e6b5d4950e62bd20f0cb06a9288413"
+      "sha256": "b8ea45d68986dcffe144024e27d19de2f00629ca17be46f059c6b741d3535d81",
+      "url": "https://codeload.github.com/winlibs/zlib/tar.gz/cf7eb981cf4fce56a88608c68fd3f255a2c452c9"
     },
     {
-      "filename": "lxml--libxml2-win-binaries-4e8ae01f61145dc823ce2ae1d79f06241b7b46de.tar.gz",
+      "filename": "lxml--libxml2-win-binaries-09829d8af2e63fff6891c7b9e1627fa53cb921b7.tar.gz",
       "id": "prebuilt-source",
-      "sha256": "cd155987f5269d04acb549d8664b50b1ea0bf3580e1ab709587a03e4bda4396e",
-      "url": "https://codeload.github.com/lxml/libxml2-win-binaries/tar.gz/4e8ae01f61145dc823ce2ae1d79f06241b7b46de"
+      "sha256": "82fe2fc6cce8dce19047bd18734eac75dbf5fcd9aca05021777225e721668f27",
+      "url": "https://codeload.github.com/lxml/libxml2-win-binaries/tar.gz/09829d8af2e63fff6891c7b9e1627fa53cb921b7"
     },
     {
-      "filename": "iconv-1.17.1.win64.zip",
+      "filename": "iconv-1.19.win64.msvc-194435230.zip",
       "id": "iconv-static",
-      "sha256": "090225898fc0b37fe1f0d3ecc3938c926de77cd7f8c3636a5c9712b61e7af849",
-      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.05.17/iconv-1.17.1.win64.zip"
+      "sha256": "d4d1e254ca6cee309661227023d507fef14b6b6b592464ee8f131565984655c4",
+      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/iconv-1.19.win64.msvc-194435230.zip"
     },
     {
-      "filename": "libxml2-2.11.9.win64.zip",
+      "filename": "libxml2-2.11.9.win64.msvc-194435230.zip",
       "id": "libxml2-static",
-      "sha256": "ff23c75d4b3991042f9bbe7fd38ccc50616349a3c1b583c328d996be22e52b64",
-      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.05.17/libxml2-2.11.9.win64.zip"
+      "sha256": "a9cc45f33cd1c1c6a3dae7d55c160a1a2aead021a27e2df25c8906df61c4a57b",
+      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/libxml2-2.11.9.win64.msvc-194435230.zip"
     },
     {
-      "filename": "libxslt-1.1.45.win64.zip",
+      "filename": "libxslt-1.1.45.win64.msvc-194435230.zip",
       "id": "libxslt-static",
-      "sha256": "e6fcfa1cf6719630e83c39a5448687db65084b0a375af366c9a857b62c3e4bf7",
-      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.05.17/libxslt-1.1.45.win64.zip"
+      "sha256": "7901a51a9468782689684673b9a19767540f927605180db7bcbfdb315cb5c8a9",
+      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/libxslt-1.1.45.win64.msvc-194435230.zip"
     },
     {
-      "filename": "zlib-1.3.2.win64.zip",
+      "filename": "zlib-1.4.win64.msvc-194435230.zip",
       "id": "zlib-static",
-      "sha256": "e1c1bcaa1dea202057f96614565c5773ee9c9be7033b470f2b746ab8a9070f01",
-      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.05.17/zlib-1.3.2.win64.zip"
+      "sha256": "626496cd45ac8c5f70023403d08d97f7f4d7817e7a46d1dcf7055df530fb2aa5",
+      "url": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/zlib-1.4.win64.msvc-194435230.zip"
     },
     {
-      "filename": "lxml-6.1.1-cp312-cp312-win_amd64.whl",
+      "filename": "lxml-6.2.1-cp314-cp314-win_amd64.whl",
       "id": "lxml-wheel",
       "package": "lxml",
-      "sha256": "26e6eda8d38c1fcab1090dd196ee87cbd13788e531937610e2589085de074e77",
-      "url": "https://files.pythonhosted.org/packages/1b/89/45198e9624762af2dfd2cb8782598477ceb29f6e59caab560388ae1f4ec1/lxml-6.1.1-cp312-cp312-win_amd64.whl"
+      "sha256": "4507e3c6e0586c7d26aae76afe0c397a438f428ec8b9924ed60b2a482b6c24c7",
+      "url": "https://files.pythonhosted.org/packages/48/35/d901dff630dee146b0c3efeb4d1038c46bb30654bcb021d6f0f797bb4acc/lxml-6.2.1-cp314-cp314-win_amd64.whl"
     },
     {
-      "filename": "lxml-6.1.1.tar.gz",
+      "filename": "lxml-6.2.1.tar.gz",
       "id": "lxml-sdist",
       "package": "lxml",
-      "sha256": "ba96ae44888e0185281e937633a743ea90d5a196c6000f82565ebb0580012d40",
-      "url": "https://files.pythonhosted.org/packages/05/3b/aab6728cae887456f409b4d75e8a01856e4f04bd510de38052a47768b680/lxml-6.1.1.tar.gz"
+      "sha256": "6cb01e7459e7a99d0e446ef323ec4e2c50549407d606756d1ed5f3e0dc82b8c6",
+      "url": "https://files.pythonhosted.org/packages/7c/b6/bf9f4746ced527642368ca56a9afe7f8c640fbf672c0f3d64d90f3d4a11f/lxml-6.2.1.tar.gz"
     }
   ],
   "inputs": {
     "build_requirements": [
-      "pyinstaller>=6.0.0"
+      "pyinstaller>=6.0.0",
+      "setuptools>=84.1.0"
     ],
     "files": {
-      ".github/workflows/windows-tests.yml": "6fbc8377b04529f071c98a49a8bb56baf366cb6c906f1f4de2c7adbbbf270038",
+      ".github/workflows/windows-tests.yml": "02d265e1c74426400d1b509a20369d84fe7e7ab66a584bc4acd868b6af0b3a1a",
       "bin/build-exe.ps1": "b4448cc69e331308d791b012398eba327c3b291abff254e521bb5ed8fe048b24",
       "bin/build-msix.ps1": "013c5c2c15ae89a86a61041585f2a7ab4f6574852b8e8dfee005b1a078dade7a",
-      "bin/prepare-asciidoctor-runtime.ps1": "5443791884c779d9f035a02dfc3bf0918046a06daf969bfaed3c42f88bbe382d",
-      "bin/relink_windows.py": "2136ae9204d4b26c6546a2a6bc13df54369906888d2b0fcc0dbc649adf68c1e3",
-      "docs/distribution/rebuild-windows.md": "805c24253db41e300a9cc5b4713365afad3ddd2390d6d4089924582671bd16e3",
-      "src/markup_diff_review/asciidoctor_runtime.py": "be8e81a4b16badf6894b68e01f0b1ef2845b6080011ffe38d94d0150262b6482",
-      "src/markup_diff_review/build_exe.py": "19769cc7a6fb08de75e9daccf016bd0b7383323d57df663b048194438343ea96",
+      "bin/prepare-asciidoctor-runtime.ps1": "6f14b5cd4d1ffb2eb8714f048c4618290dc4f3af8db12265063811ec5b9319b4",
+      "bin/relink_windows.py": "e2d7cee5c6993ab934e708c83b051c1f477147a672cf76a5af19792bc6c25eef",
+      "docs/distribution/rebuild-windows.md": "5676bda9242b16865cc3f514be14635c876343b239829eba3eef9303e849dbac",
+      "src/markup_diff_review/asciidoctor_runtime.py": "e174f67370d83d5213a84abf0d69ce266b79099f9386a19b404210659497b3d3",
+      "src/markup_diff_review/build_exe.py": "9d320505e738fd197e45cf97f0603af45a3ab90bf3749e9fa5e952522d79c515",
       "src/markup_diff_review/runtime/asciidoctor/package-lock.json": "62b9658f0e1bec8628fb5d3a847219b98230ac873dff79d1bb427520d421b03e",
       "src/markup_diff_review/runtime/asciidoctor/package.json": "e087045154f73f94b5313c6539fa03a339e31a3ac5b6fdf61eab27fd5d32c609"
     },
     "materials": {
       "LICENSE": "9f9d6e15aa180738c00618ce56bfcfb3c83f2d912540be5f3a0edd6efe517ad9",
-      "bin/audit_windows_bundle.py": "b478b596d8e8b8e4ff5864b8a53b82069c313613c628032b1e52fe373fb585a1",
-      "bin/distribution_materials.py": "e6ce2ddd775748ca28bfe8766970725b2324d09fe43c5793b6db1b3f7e16057c",
-      "bin/relink_windows.py": "2136ae9204d4b26c6546a2a6bc13df54369906888d2b0fcc0dbc649adf68c1e3",
-      "bin/update_oss_inventory.py": "29744076830255f11bcb555f73aab84df0040b79f479eb117f1e71fe049acd0f",
-      "bin/update_rust_notices.py": "8086de404c624829d46544f09d4ba3de2bcb08317cb41a27c17c8bf8775f7a96",
-      "docs/audits/pydantic-core-windows-20261031.json": "b034630d7d974d34d8e4f72695e9ceb6606f58476e513ad62c9e97f48b742939",
-      "docs/distribution/pydantic-core-Cargo.lock": "c3c27fc600d7dafd149229c6501271dbc5f6b4f7b1bfa116b32e77217c2b5038",
-      "docs/distribution/pydantic-core-rust-policy.json": "f806bc824fd5ec4ca2ceaa4b3b2295e45c9c0f2bfe17a5c352631667c120ab29",
-      "docs/distribution/rebuild-windows.md": "805c24253db41e300a9cc5b4713365afad3ddd2390d6d4089924582671bd16e3",
-      "docs/distribution/recipient-guide.md": "2a91bcdc702bf063bfa4cbc5377b550a9509e6aa5a798feda1ccc7f38b7b89a7",
-      "docs/distribution/recipient-terms.md": "4e997c90f5634242e7ed5f5e38987a5386483ddd35bc81b6d511492ec5ea0b77"
+      "bin/audit_windows_bundle.py": "551d7d631aee5304ab4e9f583ab247aa278eae6a6c9280f8d2b69a73d5fe0e86",
+      "bin/distribution_materials.py": "4e822a7d69761b70214f90378f8931443c0a54ef52496deb3813f13f13bcbe33",
+      "bin/relink_windows.py": "e2d7cee5c6993ab934e708c83b051c1f477147a672cf76a5af19792bc6c25eef",
+      "bin/update_oss_inventory.py": "8d4932d6b775212c5a806c119553f12c176ca6a503c8d1cabbcfce00501056bc",
+      "bin/update_rust_notices.py": "01fcc176d2b2ac976005b5b8bea5744f05cbcb7546dbe6a1973e9ed3a21cc8ed",
+      "docs/audits/lxml-6.2.1-source-trace.json": "398d34bad0fcebdb5aaf8f82cae405a212e9630ece2bf6bc2312fc33b584a2c0",
+      "docs/audits/pydantic-core-windows-20261031.json": "0ddc4eeaa13045d84fccea015a2d608d66d640ef9b69386c79f570da238b1eb8",
+      "docs/distribution/pydantic-core-Cargo.lock": "1ddf927d1c3788643c4b92a25060ef5bea64d0b081bda7c517193fb531506444",
+      "docs/distribution/pydantic-core-rust-policy.json": "c3995ca049d2f7249888dc0364df2b944031400921b454abd807cd8d26babf84",
+      "docs/distribution/rebuild-windows.md": "5676bda9242b16865cc3f514be14635c876343b239829eba3eef9303e849dbac",
+      "docs/distribution/recipient-guide.md": "b660e230b020a191121a5dacc7c3e1968f2fd9b33b5807b63e7566968ef80660",
+      "docs/distribution/recipient-terms.md": "52f12535434460977d6b2e6049aaa766b403b562bee8349045dec2407cf8ce7f"
     },
     "notices": {
       "src/markup_diff_review/licenses/annotated-doc/00-LICENSE": "fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf",
@@ -112,9 +114,9 @@
       "src/markup_diff_review/licenses/idna/00-LICENSE.md": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
       "src/markup_diff_review/licenses/jinja2/00-LICENSE.txt": "3b49dcee4105eb37bac10faf1be260408fe85d252b8e9df2e0979fc1e094437b",
       "src/markup_diff_review/licenses/lxml/00-LICENSE.txt": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855",
-      "src/markup_diff_review/licenses/lxml/01-LICENSES.txt": "ddf783560b658ccfcb5127496687353e76f02c02973b7ff8fa6374be4d1c5a1b",
+      "src/markup_diff_review/licenses/lxml/01-LICENSES.txt": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c",
       "src/markup_diff_review/licenses/lxml/02-elementtree.txt": "0497ae8138811ef4466ede653bab7a59feb3d3c14f9ed50fc33a00aeb5bec32e",
-      "src/markup_diff_review/licenses/manifest.json": "8907609c739be24600945d9907b30fbdb7777bdb90bbbbe4f6da5a95cfc9467c",
+      "src/markup_diff_review/licenses/manifest.json": "c9ed867da3fa5352a5422faa008f45250fff1d79c8fc84c56bf75871bea16e3d",
       "src/markup_diff_review/licenses/markdown-it-py/00-LICENSE": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484",
       "src/markup_diff_review/licenses/markdown-it-py/01-LICENSE.markdown-it": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
       "src/markup_diff_review/licenses/markupsafe/00-LICENSE.txt": "489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea",
@@ -132,16 +134,21 @@
       "src/markup_diff_review/licenses/pygments/01-LICENSE": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17",
       "src/markup_diff_review/licenses/rich/00-LICENSE": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15",
       "src/markup_diff_review/licenses/runtime/asciidoctor/LICENSE": "8c061dbc8aa49b6ee038a08483f58ab810ed912adedb61adb57401737c448fe7",
-      "src/markup_diff_review/licenses/runtime/cpython/Doc-license.rst": "341832873fd316a37927e79385093fbbfd40a467428480835fe435a80cadf4e5",
-      "src/markup_diff_review/licenses/runtime/cpython/LICENSE.txt": "a4771d2216653fca4e3472566a762ba8ce5358f6f6599455fe7cfaceb60d14b3",
-      "src/markup_diff_review/licenses/runtime/cpython/expat-COPYING": "122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534",
+      "src/markup_diff_review/licenses/runtime/cpython/Doc-license.rst": "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd",
+      "src/markup_diff_review/licenses/runtime/cpython/LICENSE.txt": "939d8e9fa591cbaff0d51e777edb4c1002045d2600ce43a1ae28530cecfc5b88",
+      "src/markup_diff_review/licenses/runtime/cpython/expat-COPYING": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
       "src/markup_diff_review/licenses/runtime/cpython/hacl-0-NOTICE.txt": "998ce04fb8ad9dedb0bc1b44938f8c3dcf1089780fa105ce1c8c30fb5554d78c",
-      "src/markup_diff_review/licenses/runtime/cpython/hacl-1-NOTICE.txt": "54079ca9757dbaa2a54053fbd9be60f77c5e06695fa997191fc141cd20d41d59",
-      "src/markup_diff_review/licenses/runtime/cpython/hacl-2-NOTICE.txt": "6b7cb4bd5441f287eeb8b745073c11bc5d2974252bec3b6d8c101ff67f918a26",
-      "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/00-COPYING.LIB": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
-      "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/01-iconv.c": "9fffb3f5516afb569ab252d24a8759d8bc4748f82708611b3ae9321e3054d47d",
+      "src/markup_diff_review/licenses/runtime/cpython/hacl-1-NOTICE.txt": "41e75e8d17f54de252b7d8e1d1ebcd0687612baaa6fdc346298c9a99d2f01d02",
+      "src/markup_diff_review/licenses/runtime/cpython/hacl-2-NOTICE.txt": "3756cafb65c05e4460ca8bc4490daf6dcb27ba4e8b5adad784c59f0a5090df9f",
+      "src/markup_diff_review/licenses/runtime/cpython/mpdecimal-COPYRIGHT.txt": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2",
+      "src/markup_diff_review/licenses/runtime/cpython/zlib-ng-LICENSE.md": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+      "src/markup_diff_review/licenses/runtime/cpython/zstd-divsufsort-NOTICE.txt": "49ea9487741f926c49d0e6a4da9ffde7e315d413f5f823830acd743fdedb2afa",
+      "src/markup_diff_review/licenses/runtime/cpython/zstd-threading-NOTICE.txt": "bc7cabc82e9e352141083bba3fd2b193c53fa6efc47de4997061d868f0999934",
+      "src/markup_diff_review/licenses/runtime/cpython/zstd-xxhash-NOTICE.txt": "568b93918150d15c819edf317bc248a949723dcf1f7d1c7e1c38635d8813a135",
+      "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/00-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+      "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/01-iconv.c": "beab354c6e93c2d1ecfa32c64e54704a81558c028dcdbda53dc9657d89ced799",
       "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/02-localcharset.c": "8688d109c42fea2a15d0c92c3cfbeb35888a6d94ba6ce9bb459f6071b6178e29",
-      "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/03-relocatable.c": "fccff72dd31144cee83402a5d93adabaea5fb95694d426e3d6db27d20c3b3f84",
+      "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/03-compat.c": "6fae62c36806818088dfa0002733219f651d460a9f28ab96f6163db665033729",
       "src/markup_diff_review/licenses/runtime/lxml-native/libxml2/00-Copyright": "c5c63674f8a83c4d2e385d96d1c670a03cb871ba2927755467017317878574bd",
       "src/markup_diff_review/licenses/runtime/lxml-native/libxml2/01-hash.c": "1516032a0f681a9dca23c3a439a98877fa1a5475ba3827c3175814182798bcf2",
       "src/markup_diff_review/licenses/runtime/lxml-native/libxml2/02-list.c": "f7e1dd16905738b50f2c88c14bb778b1730c2023c2910485106d1cc8078fa1c7",
@@ -149,15 +156,15 @@
       "src/markup_diff_review/licenses/runtime/lxml-native/libxml2/04-timsort.h": "eaf7167820ff0acde1f106a47ed96371994a45023b03c946fb61eab3f8374e86",
       "src/markup_diff_review/licenses/runtime/lxml-native/libxslt/00-Copyright": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819",
       "src/markup_diff_review/licenses/runtime/lxml-native/zlib/00-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
-      "src/markup_diff_review/licenses/runtime/node/LICENSE": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
+      "src/markup_diff_review/licenses/runtime/node/LICENSE": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/ahash/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/ahash/01-LICENSE-MIT": "0444c6991eead6822f7b9102e654448d51624431119546492e8b231db42c48bb",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/aho-corasick/00-COPYING": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/aho-corasick/01-LICENSE-MIT": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
-      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/allocator-api2/00-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
-      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/allocator-api2/01-LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/arrayvec/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/arrayvec/01-LICENSE-MIT": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/base64/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/base64/01-LICENSE-MIT": "0dd882e53de11566d50f8e8e2d5a651bcf3fabee4987d70f306233cf39094ba7",
+      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/base64/01-LICENSE-MIT": "ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/bitvec/00-LICENSE.txt": "411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/cfg-if/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/cfg-if/01-LICENSE-MIT": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
@@ -186,6 +193,8 @@
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/idna/01-LICENSE-MIT": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/idna_adapter/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/idna_adapter/01-LICENSE-MIT": "8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726",
+      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/indexmap/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/indexmap/01-LICENSE-MIT": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/itoa/00-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/itoa/01-LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/jiter/00-LICENSE": "7c7134b9f7b978c03fca875517cf398db91f19bbb8109b6685e742aa3f57468e",
@@ -227,7 +236,7 @@
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/rust-std/00-COPYRIGHT": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/rust-std/01-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/rust-std/02-LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
-      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/rust-std/03-COPYRIGHT-library.html.txt": "c0a0b66f233b198917ad3c193dad13fd65075a1b0b60bd8374c7b41f01f923a2",
+      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/rust-std/03-COPYRIGHT-library.html.txt": "8d60d849a075491b3ebe0500b2f8712594a2265b615021cb7914d4b40a6328ed",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/serde/00-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/serde/01-LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/serde_core/00-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
@@ -239,8 +248,6 @@
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/speedate/00-LICENSE": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/stable_deref_trait/00-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/stable_deref_trait/01-LICENSE-MIT": "5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7",
-      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/static_assertions/00-LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-      "src/markup_diff_review/licenses/runtime/rust-pydantic-core/static_assertions/01-LICENSE-MIT": "ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/strum/00-LICENSE": "8bce3b45e49ecd1461f223b46de133d8f62cd39f745cfdaf81bee554b908bd42",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/tap/00-LICENSE.txt": "8b4e95f5cf0dc40269c99f7b787203ffe04ded245ca2427422c196efa2b2f42a",
       "src/markup_diff_review/licenses/runtime/rust-pydantic-core/tinystr/00-LICENSE": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
@@ -339,24 +346,24 @@
             "name": "idna"
           },
           {
-            "marker": "python_full_version < '3.13'",
+            "marker": "python_full_version < '3.15'",
             "name": "typing-extensions"
           }
         ],
         "sdist": {
-          "hash": "sha256:8d648a3544c1a700e3ff78615cd679e4c5c3f149904287e73687b2596963629e",
-          "size": 254831,
-          "upload-time": "2026-06-24T20:56:06.017Z",
-          "url": "https://files.pythonhosted.org/packages/3b/72/5562aabb8dd7181e8e860622a38bea08d17842b99ecd4c91f84ac95251b0/anyio-4.14.1.tar.gz"
+          "hash": "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb",
+          "size": 310971,
+          "upload-time": "2026-11-01T11:20:07.282Z",
+          "url": "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "4.14.1",
+        "version": "4.16.0",
         "wheels": [
           {
-            "hash": "sha256:4e5533c5b8ff0a24f5d7a176cbe6877129cd183893f66b537f8f227d10527d72",
-            "url": "https://files.pythonhosted.org/packages/b0/7b/90df4a0a816d98d6ea26f559d87836d494a2cf1fcf063be67df50a7bcc30/anyio-4.14.1-py3-none-any.whl"
+            "hash": "sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+            "url": "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl"
           }
         ]
       },
@@ -528,19 +535,19 @@
       "lxml": {
         "dependencies": [],
         "sdist": {
-          "hash": "sha256:ba96ae44888e0185281e937633a743ea90d5a196c6000f82565ebb0580012d40",
-          "size": 4197430,
-          "upload-time": "2026-05-18T19:19:06.424Z",
-          "url": "https://files.pythonhosted.org/packages/05/3b/aab6728cae887456f409b4d75e8a01856e4f04bd510de38052a47768b680/lxml-6.1.1.tar.gz"
+          "hash": "sha256:6cb01e7459e7a99d0e446ef323ec4e2c50549407d606756d1ed5f3e0dc82b8c6",
+          "size": 4483231,
+          "upload-time": "2026-11-29T18:01:38.145Z",
+          "url": "https://files.pythonhosted.org/packages/7c/b6/bf9f4746ced527642368ca56a9afe7f8c640fbf672c0f3d64d90f3d4a11f/lxml-6.2.1.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "6.1.1",
+        "version": "6.2.1",
         "wheels": [
           {
-            "hash": "sha256:26e6eda8d38c1fcab1090dd196ee87cbd13788e531937610e2589085de074e77",
-            "url": "https://files.pythonhosted.org/packages/1b/89/45198e9624762af2dfd2cb8782598477ceb29f6e59caab560388ae1f4ec1/lxml-6.1.1-cp312-cp312-win_amd64.whl"
+            "hash": "sha256:4507e3c6e0586c7d26aae76afe0c397a438f428ec8b9924ed60b2a482b6c24c7",
+            "url": "https://files.pythonhosted.org/packages/48/35/d901dff630dee146b0c3efeb4d1038c46bb30654bcb021d6f0f797bb4acc/lxml-6.2.1-cp314-cp314-win_amd64.whl"
           }
         ]
       },
@@ -581,8 +588,8 @@
         "version": "3.0.3",
         "wheels": [
           {
-            "hash": "sha256:26a5784ded40c9e318cfc2bdb30fe164bdb8665ded9cd64d500a34fb42067b1c",
-            "url": "https://files.pythonhosted.org/packages/aa/5b/bec5aa9bbbb2c946ca2733ef9c4ca91c91b6a24580193e891b5f7dbe8e1e/markupsafe-3.0.3-cp312-cp312-win_amd64.whl"
+            "hash": "sha256:bdc919ead48f234740ad807933cdf545180bfbe9342c2bb451556db2ed958581",
+            "url": "https://files.pythonhosted.org/packages/28/52/182836104b33b444e400b14f797212f720cbc9ed6ba34c800639d154e821/markupsafe-3.0.3-cp314-cp314-win_amd64.whl"
           }
         ]
       },
@@ -682,19 +689,19 @@
           }
         ],
         "sdist": {
-          "hash": "sha256:c40756b57adaa8b1efeeced5c196f3f3b7c435f90e84ea7f443901bec8099ef6",
-          "size": 844775,
-          "upload-time": "2026-05-06T13:43:05.343Z",
-          "url": "https://files.pythonhosted.org/packages/18/a5/b60d21ac674192f8ab0ba4e9fd860690f9b4a6e51ca5df118733b487d8d6/pydantic-2.13.4.tar.gz"
+          "hash": "sha256:7c19f1d46f8accf55a4617a6116e1ade64840870f397b846a2c53fb9019414ba",
+          "size": 927354,
+          "upload-time": "2026-11-19T12:57:39.767Z",
+          "url": "https://files.pythonhosted.org/packages/8e/25/3ec212432a6031b65f043eaca9c820ddf87c0d0aa330023e64f79fcb5db6/pydantic-2.14.4.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "2.13.4",
+        "version": "2.14.4",
         "wheels": [
           {
-            "hash": "sha256:45a282cde31d808236fd7ea9d919b128653c8b38b393d1c4ab335c62924d9aba",
-            "url": "https://files.pythonhosted.org/packages/fd/7b/122376b1fd3c62c1ed9dc80c931ace4844b3c55407b6fb2d199377c9736f/pydantic-2.13.4-py3-none-any.whl"
+            "hash": "sha256:653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+            "url": "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl"
           }
         ]
       },
@@ -705,19 +712,19 @@
           }
         ],
         "sdist": {
-          "hash": "sha256:62f875393d7f270851f20523dd2e29f082bcc82292d66db2b64ea71f64b6e1c1",
-          "size": 471464,
-          "upload-time": "2026-05-06T13:37:06.98Z",
-          "url": "https://files.pythonhosted.org/packages/9d/56/921726b776ace8d8f5db44c4ef961006580d91dc52b803c489fafd1aa249/pydantic_core-2.46.4.tar.gz"
+          "hash": "sha256:1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d",
+          "size": 523285,
+          "upload-time": "2026-11-19T12:56:38.067Z",
+          "url": "https://files.pythonhosted.org/packages/fb/63/0ceb815a7762576027ce388544c573d440574f95afb1302a2496b96db548/pydantic_core-2.50.5.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "2.46.4",
+        "version": "2.50.5",
         "wheels": [
           {
-            "hash": "sha256:e9c26f834c65f5752f3f06cb08cb86a913ceb7274d0db6e267808a708b46bc89",
-            "url": "https://files.pythonhosted.org/packages/40/8c/985c1d41ea1107c2534abd9870e4ed5c8e7669b5c308297835c001e7a1c4/pydantic_core-2.46.4-cp312-cp312-win_amd64.whl"
+            "hash": "sha256:887424ba7c2145e97f131bc2cc73383a8c464d7bcd56eb98bbd941afb6868b95",
+            "url": "https://files.pythonhosted.org/packages/bd/da/feb489c6252364355d1f314a284a542cd6788cebe83f9507d4af81c95f4a/pydantic_core-2.50.5-cp314-cp314-win_amd64.whl"
           }
         ]
       },
@@ -851,19 +858,19 @@
       "setuptools": {
         "dependencies": [],
         "sdist": {
-          "hash": "sha256:025bccbbf0fa05b6192bc64ae1e7b16e001fd6d6d4d5de03c97b1c1ade523bef",
-          "size": 1154254,
-          "upload-time": "2026-07-04T15:31:22.699Z",
-          "url": "https://files.pythonhosted.org/packages/34/26/f5d29e25ffdb535afef2d35cdb55b325298f96debd670da4c325e08d70f4/setuptools-83.0.0.tar.gz"
+          "hash": "sha256:23657205b63d4d31395ab917815247f694aafad28cd21316bf5fd45a51048ea0",
+          "size": 1171783,
+          "upload-time": "2026-10-19T20:11:43.489Z",
+          "url": "https://files.pythonhosted.org/packages/73/eb/7e5f628ee2eb168fecbf8026de7856b2543d6d609cc85f086b9a91ac93d6/setuptools-84.1.0.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "83.0.0",
+        "version": "84.1.0",
         "wheels": [
           {
-            "hash": "sha256:29b23c360f22f414dc7336bb39178cc7bcbf6021ed2733cde173f09dba19abb3",
-            "url": "https://files.pythonhosted.org/packages/5d/40/e1e72872c6354b306daef1703549e8e83b4d43cfea356311bf722a043752/setuptools-83.0.0-py3-none-any.whl"
+            "hash": "sha256:5231689c6ac8156cd155cfb98c3fd6fb252c3e7e9bd3d78b64d3c55f132624c9",
+            "url": "https://files.pythonhosted.org/packages/18/02/b4bbb90f8f29e334898ff45c6d9b1fffaa6f378017052b3023a06262b5f7/setuptools-84.1.0-py3-none-any.whl"
           }
         ]
       },
@@ -889,19 +896,19 @@
       "soupsieve": {
         "dependencies": [],
         "sdist": {
-          "hash": "sha256:e121fd02e975c695e4e9e8774a5ee35d74714b59307868dcc5319ad2d9e3328e",
-          "size": 121110,
-          "upload-time": "2026-05-24T13:55:57.154Z",
-          "url": "https://files.pythonhosted.org/packages/47/2c/0a5f6f8ee0d5589e48c7640213ed5175d52cf540a06725b628cc1a45d6ce/soupsieve-2.8.4.tar.gz"
+          "hash": "sha256:7bf8e1f92ffd3fffa5ed6e6bea5522ffebb7ea54e1d50e53552f3f5973bd6290",
+          "size": 206795,
+          "upload-time": "2026-12-19T16:47:36.533Z",
+          "url": "https://files.pythonhosted.org/packages/57/81/cca525e61310a48ce0e1e52e91e6decd9dbdf3c2c349ff650a97fb401378/soupsieve-4.1.6.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "2.8.4",
+        "version": "4.1.6",
         "wheels": [
           {
-            "hash": "sha256:e7e6b0769c8f51ed59acab6e994b00621096cfb1c640a7509295987388fbaf65",
-            "url": "https://files.pythonhosted.org/packages/5e/f5/0c41cb68dcae6b7de4fac4188a3a9589e21fb31df21ea3a2e888db95e6c9/soupsieve-2.8.4-py3-none-any.whl"
+            "hash": "sha256:85558f511c7d71e6695637939f3ff5997d54100abeca44df0d02903fe9368808",
+            "url": "https://files.pythonhosted.org/packages/68/61/738a07f9d9db838bb0b81d3c99f3e0c812cbff141863174fcd6d5dea5517/soupsieve-4.1.6-py3-none-any.whl"
           }
         ]
       },
@@ -909,26 +916,22 @@
         "dependencies": [
           {
             "name": "anyio"
-          },
-          {
-            "marker": "python_full_version < '3.13'",
-            "name": "typing-extensions"
           }
         ],
         "sdist": {
-          "hash": "sha256:05d0213193f2fbaae60e2ecb593b4add4262ad4e46536b54abe36f11a71724e0",
-          "size": 2703240,
-          "upload-time": "2026-06-12T09:23:11.602Z",
-          "url": "https://files.pythonhosted.org/packages/eb/e3/7c1dc7381d9f8ab7d854328ebfa884e62cb3f3d8549ddfd37c7814f42afa/starlette-1.3.1.tar.gz"
+          "hash": "sha256:1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc",
+          "size": 2752172,
+          "upload-time": "2026-12-19T14:19:32.972Z",
+          "url": "https://files.pythonhosted.org/packages/91/87/250059077b15ef8892c054aa12a5cf4c7dc9e546c5d91bc07ccfb04c6e56/starlette-1.11.2.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "1.3.1",
+        "version": "1.11.2",
         "wheels": [
           {
-            "hash": "sha256:c7372aae11c3c3f26a42df7bd626cec2f47d03483d261d369516a615a53714c6",
-            "url": "https://files.pythonhosted.org/packages/ec/bb/2799cc2ede3ed41131f8975621e7213dfc7ef4acbbaadfa440f32500c370/starlette-1.3.1-py3-none-any.whl"
+            "hash": "sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1",
+            "url": "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl"
           }
         ]
       },
@@ -991,19 +994,19 @@
           }
         ],
         "sdist": {
-          "hash": "sha256:ba561c48a67c5958007083d386c3295464928b01faa735ab8547c5692e87f464",
-          "size": 75949,
-          "upload-time": "2025-10-01T02:14:41.687Z",
-          "url": "https://files.pythonhosted.org/packages/55/e3/70399cb7dd41c10ac53367ae42139cf4b1ca5f36bb3dc6c9d33acdb43655/typing_inspection-0.4.2.tar.gz"
+          "hash": "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7",
+          "size": 81194,
+          "upload-time": "2026-11-04T14:13:23.774Z",
+          "url": "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz"
         },
         "source": {
           "registry": "https://pypi.org/simple"
         },
-        "version": "0.4.2",
+        "version": "0.4.5",
         "wheels": [
           {
-            "hash": "sha256:4ed1cacbdc298c220f1bd249ed5287caa16f34d44ef4e9c3d0cbad5b521545e7",
-            "url": "https://files.pythonhosted.org/packages/dc/9b/47798a6c91d8bdb567fe2698fe81e0c6b7cb7ef4d13da4114b41d239f65d/typing_inspection-0.4.2-py3-none-any.whl"
+            "hash": "sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+            "url": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl"
           }
         ]
       },
@@ -1035,12 +1038,15 @@
       }
     },
     "requirements": [
+      "anyio>=4.16.0",
       "beautifulsoup4>=4.12.0",
       "fastapi>=0.115.0",
       "jinja2>=3.1.0",
-      "lxml>=5.0.0",
+      "lxml>=6.2.1",
       "markdown-it-py>=4.0.0,<5",
       "mdit-py-plugins>=0.5.0,<1",
+      "soupsieve>=4.1.6",
+      "starlette>=1.11.2",
       "typer>=0.12.0",
       "uvicorn>=0.30.0"
     ],
@@ -1070,31 +1076,31 @@
       },
       "CPython (Windows配布)": {
         "additional_source": {
-          "sha256": "15d9c623abfd2165fe816ea1fb385d6ed8cf3c664661ab357f1782e3036a6dac",
-          "url": "https://www.python.org/ftp/python/3.12.10/Python-3.12.10.tgz"
+          "sha256": "f5ef0f2eee3292c1f4bc08318f5325fa1fbb050d1f1182ec44f261492281a1c4",
+          "url": "https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tgz"
         },
-        "artifact_sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+        "artifact_sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964",
         "license": "PSF-2.0および同梱の第三者通知",
         "notices": [
           {
             "path": "runtime/cpython/LICENSE.txt",
-            "sha256": "a4771d2216653fca4e3472566a762ba8ce5358f6f6599455fe7cfaceb60d14b3",
+            "sha256": "939d8e9fa591cbaff0d51e777edb4c1002045d2600ce43a1ae28530cecfc5b88",
             "upstream_path": "LICENSE.txt",
-            "upstream_sha256": "e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419"
+            "upstream_sha256": "935cf13e19f8c31b497d20b05d73623431a226b230c3599bc30fa3348979bc68"
           },
           {
             "extraction": "全文",
             "path": "runtime/cpython/Doc-license.rst",
-            "sha256": "341832873fd316a37927e79385093fbbfd40a467428480835fe435a80cadf4e5",
+            "sha256": "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd",
             "upstream_path": "Doc/license.rst",
-            "upstream_sha256": "341832873fd316a37927e79385093fbbfd40a467428480835fe435a80cadf4e5"
+            "upstream_sha256": "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd"
           },
           {
             "extraction": "全文",
             "path": "runtime/cpython/expat-COPYING",
-            "sha256": "122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534",
+            "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
             "upstream_path": "Modules/expat/COPYING",
-            "upstream_sha256": "122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534"
+            "upstream_sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
           },
           {
             "extraction": "先頭の著作権・許諾コメント全文",
@@ -1106,73 +1112,131 @@
           {
             "extraction": "先頭の著作権・許諾コメント全文",
             "path": "runtime/cpython/hacl-1-NOTICE.txt",
-            "sha256": "54079ca9757dbaa2a54053fbd9be60f77c5e06695fa997191fc141cd20d41d59",
+            "sha256": "41e75e8d17f54de252b7d8e1d1ebcd0687612baaa6fdc346298c9a99d2f01d02",
             "upstream_path": "Modules/_hacl/include/krml/FStar_UInt128_Verified.h",
-            "upstream_sha256": "54079ca9757dbaa2a54053fbd9be60f77c5e06695fa997191fc141cd20d41d59"
+            "upstream_sha256": "41e75e8d17f54de252b7d8e1d1ebcd0687612baaa6fdc346298c9a99d2f01d02"
           },
           {
             "extraction": "先頭の著作権・許諾コメント全文",
             "path": "runtime/cpython/hacl-2-NOTICE.txt",
-            "sha256": "6b7cb4bd5441f287eeb8b745073c11bc5d2974252bec3b6d8c101ff67f918a26",
+            "sha256": "3756cafb65c05e4460ca8bc4490daf6dcb27ba4e8b5adad784c59f0a5090df9f",
             "upstream_path": "Modules/_hacl/include/krml/fstar_uint128_struct_endianness.h",
-            "upstream_sha256": "6b7cb4bd5441f287eeb8b745073c11bc5d2974252bec3b6d8c101ff67f918a26"
+            "upstream_sha256": "3756cafb65c05e4460ca8bc4490daf6dcb27ba4e8b5adad784c59f0a5090df9f"
+          },
+          {
+            "extraction": "全文",
+            "path": "runtime/cpython/zlib-ng-LICENSE.md",
+            "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+            "source_archive": {
+              "sha256": "a9734c94080792af0b50d9c51c2cc8845c2f8ecfa4db87f6462a9b260af67f96",
+              "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.5.tar.gz"
+            },
+            "upstream_path": "LICENSE.md",
+            "upstream_sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee"
+          },
+          {
+            "extraction": "全文",
+            "path": "runtime/cpython/mpdecimal-COPYRIGHT.txt",
+            "sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2",
+            "source_archive": {
+              "sha256": "338fac3fb8cdd60f406b6326431338756f58a8af94229ffd9bf1e7c2b1ad71ca",
+              "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/mpdecimal-4.0.0.tar.gz"
+            },
+            "upstream_path": "COPYRIGHT.txt",
+            "upstream_sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2"
+          },
+          {
+            "extraction": "先頭の著作権・許諾コメント全文",
+            "path": "runtime/cpython/zstd-threading-NOTICE.txt",
+            "sha256": "bc7cabc82e9e352141083bba3fd2b193c53fa6efc47de4997061d868f0999934",
+            "source_archive": {
+              "sha256": "eb34eed79af88b8dd7c07481d55192520b9545f865416c31c828b96b01d335d3",
+              "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zstd-1.6.0.tar.gz"
+            },
+            "upstream_path": "lib/common/threading.c",
+            "upstream_sha256": "bc7cabc82e9e352141083bba3fd2b193c53fa6efc47de4997061d868f0999934"
+          },
+          {
+            "extraction": "先頭の著作権・許諾コメント全文",
+            "path": "runtime/cpython/zstd-xxhash-NOTICE.txt",
+            "sha256": "568b93918150d15c819edf317bc248a949723dcf1f7d1c7e1c38635d8813a135",
+            "source_archive": {
+              "sha256": "eb34eed79af88b8dd7c07481d55192520b9545f865416c31c828b96b01d335d3",
+              "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zstd-1.6.0.tar.gz"
+            },
+            "upstream_path": "lib/common/xxhash.c",
+            "upstream_sha256": "568b93918150d15c819edf317bc248a949723dcf1f7d1c7e1c38635d8813a135"
+          },
+          {
+            "extraction": "先頭の著作権・許諾コメント全文",
+            "path": "runtime/cpython/zstd-divsufsort-NOTICE.txt",
+            "sha256": "49ea9487741f926c49d0e6a4da9ffde7e315d413f5f823830acd743fdedb2afa",
+            "source_archive": {
+              "sha256": "eb34eed79af88b8dd7c07481d55192520b9545f865416c31c828b96b01d335d3",
+              "url": "https://github.com/python/cpython-source-deps/archive/refs/tags/zstd-1.6.0.tar.gz"
+            },
+            "upstream_path": "lib/dictBuilder/divsufsort.c",
+            "upstream_sha256": "49ea9487741f926c49d0e6a4da9ffde7e315d413f5f823830acd743fdedb2afa"
           }
         ],
-        "official_url": "https://www.python.org/",
+        "official_url": "https://www.python.org/downloads/release/python-31411/",
         "platforms": [
           "win32"
         ],
-        "source": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
-        "version": "3.12.10"
+        "source": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip",
+        "version": "3.14.11"
       },
       "GNU libiconv (lxml Windows)": {
-        "artifact_sha256": "89dd45d7f074ddae04dcd25cc4ceace3432c04b72dc36a6508854aac713f3eb6",
+        "artifact_sha256": "431cc47e65488b929bdeb3688b773209eeb9dfd39584b4eb21fb39172398b839",
         "license": "LGPL-2.1-or-later、付属コードLGPL-2.0-or-later",
         "notices": [
           {
             "extraction": "全文",
             "path": "runtime/lxml-native/libiconv/00-COPYING.LIB",
-            "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+            "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
             "upstream_path": "source/COPYING.LIB",
-            "upstream_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+            "upstream_sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
           },
           {
             "extraction": "先頭のコメント全文",
             "path": "runtime/lxml-native/libiconv/01-iconv.c",
-            "sha256": "9fffb3f5516afb569ab252d24a8759d8bc4748f82708611b3ae9321e3054d47d",
+            "sha256": "beab354c6e93c2d1ecfa32c64e54704a81558c028dcdbda53dc9657d89ced799",
+            "upstream_file_sha256": "5d92b5c1646bf65620ca955ad0c43557b42ab2c223a87dcb16e56616d02e3407",
             "upstream_path": "source/lib/iconv.c",
-            "upstream_sha256": "9fffb3f5516afb569ab252d24a8759d8bc4748f82708611b3ae9321e3054d47d"
+            "upstream_sha256": "beab354c6e93c2d1ecfa32c64e54704a81558c028dcdbda53dc9657d89ced799"
           },
           {
             "extraction": "先頭のコメント全文",
             "path": "runtime/lxml-native/libiconv/02-localcharset.c",
             "sha256": "8688d109c42fea2a15d0c92c3cfbeb35888a6d94ba6ce9bb459f6071b6178e29",
+            "upstream_file_sha256": "c76245773a28b361208591a5d0fdeb0d8e408a230feea647bf960ab702a8035b",
             "upstream_path": "source/libcharset/lib/localcharset.c",
             "upstream_sha256": "8688d109c42fea2a15d0c92c3cfbeb35888a6d94ba6ce9bb459f6071b6178e29"
           },
           {
             "extraction": "先頭のコメント全文",
-            "path": "runtime/lxml-native/libiconv/03-relocatable.c",
-            "sha256": "fccff72dd31144cee83402a5d93adabaea5fb95694d426e3d6db27d20c3b3f84",
-            "upstream_path": "source/lib/relocatable.c",
-            "upstream_sha256": "fccff72dd31144cee83402a5d93adabaea5fb95694d426e3d6db27d20c3b3f84"
+            "path": "runtime/lxml-native/libiconv/03-compat.c",
+            "sha256": "6fae62c36806818088dfa0002733219f651d460a9f28ab96f6163db665033729",
+            "upstream_file_sha256": "1798743831f704fdae30190d8700c43d2849798be2cb30b4b8fc5587f306cd52",
+            "upstream_path": "source/lib/compat.c",
+            "upstream_sha256": "6fae62c36806818088dfa0002733219f651d460a9f28ab96f6163db665033729"
           }
         ],
-        "official_url": "https://github.com/winlibs/libiconv/tree/880a1fa8b5581e37e136a7b051947d3ea39097b6",
+        "official_url": "https://github.com/winlibs/libiconv/tree/accac417318a3eef7402685a268cab8037e62ba1",
         "platforms": [
           "win32"
         ],
-        "source": "https://codeload.github.com/winlibs/libiconv/tar.gz/880a1fa8b5581e37e136a7b051947d3ea39097b6",
-        "version": "1.17 (Windows label 1.17.1)"
+        "source": "https://codeload.github.com/winlibs/libiconv/tar.gz/accac417318a3eef7402685a268cab8037e62ba1",
+        "version": "1.19"
       },
       "Node.js": {
         "license": "MITおよび同梱の第三者通知",
         "notices": [
           {
             "path": "runtime/node/LICENSE",
-            "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
-            "upstream_path": "node-v24.22.1-darwin-x64/LICENSE",
-            "upstream_sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
+            "sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
+            "upstream_path": "node-v24.24.0-darwin-x64/LICENSE",
+            "upstream_sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
           }
         ],
         "official_url": "https://nodejs.org/",
@@ -1181,8 +1245,8 @@
           "win32",
           "darwin"
         ],
-        "source": "https://nodejs.org/dist/v24.22.1/",
-        "version": "24.22.1"
+        "source": "https://nodejs.org/dist/v24.24.0/",
+        "version": "24.24.0"
       },
       "Rust crate ahash (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -1244,35 +1308,35 @@
         },
         "version": "1.1.3"
       },
-      "Rust crate allocator-api2 (pydantic-core Windows)": {
+      "Rust crate arrayvec (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
         "notice_group": "pydantic-core-rust-windows",
         "notices": [
           {
             "extraction": "全文",
-            "path": "runtime/rust-pydantic-core/allocator-api2/00-LICENSE-APACHE",
-            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            "path": "runtime/rust-pydantic-core/arrayvec/00-LICENSE-APACHE",
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
             "upstream_path": "LICENSE-APACHE",
-            "upstream_sha256": "20fe7b00e904ed690e3b9fd6073784d3fc428141dbd10b81c01fd143d0797f58"
+            "upstream_sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
           },
           {
             "extraction": "全文",
-            "path": "runtime/rust-pydantic-core/allocator-api2/01-LICENSE-MIT",
-            "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            "path": "runtime/rust-pydantic-core/arrayvec/01-LICENSE-MIT",
+            "sha256": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871",
             "upstream_path": "LICENSE-MIT",
-            "upstream_sha256": "36516aefdc84c5d5a1e7485425913a22dbda69eb1930c5e84d6ae4972b5194b9"
+            "upstream_sha256": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871"
           }
         ],
-        "official_url": "https://github.com/zakarumych/allocator-api2",
+        "official_url": "https://github.com/bluss/arrayvec",
         "platforms": [
           "win32"
         ],
         "source": {
-          "archive": "allocator-api2-0.2.21.crate",
+          "archive": "arrayvec-0.7.8.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
+          "sha256": "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
         },
-        "version": "0.2.21"
+        "version": "0.7.8"
       },
       "Rust crate base64 (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -1288,9 +1352,9 @@
           {
             "extraction": "全文",
             "path": "runtime/rust-pydantic-core/base64/01-LICENSE-MIT",
-            "sha256": "0dd882e53de11566d50f8e8e2d5a651bcf3fabee4987d70f306233cf39094ba7",
+            "sha256": "ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c",
             "upstream_path": "LICENSE-MIT",
-            "upstream_sha256": "0dd882e53de11566d50f8e8e2d5a651bcf3fabee4987d70f306233cf39094ba7"
+            "upstream_sha256": "ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c"
           }
         ],
         "official_url": "https://github.com/marshallpierce/rust-base64",
@@ -1298,11 +1362,11 @@
           "win32"
         ],
         "source": {
-          "archive": "base64-0.22.1.crate",
+          "archive": "base64-0.23.1.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+          "sha256": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
         },
-        "version": "0.22.1"
+        "version": "0.23.1"
       },
       "Rust crate bitvec (pydantic-core Windows)": {
         "license": "MIT",
@@ -1381,11 +1445,11 @@
           "win32"
         ],
         "source": {
-          "archive": "equivalent-1.0.2.crate",
+          "archive": "equivalent-1.0.3.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+          "sha256": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
         },
-        "version": "1.0.2"
+        "version": "1.0.3"
       },
       "Rust crate foldhash (pydantic-core Windows)": {
         "license": "Zlib",
@@ -1517,11 +1581,11 @@
           "win32"
         ],
         "source": {
-          "archive": "hashbrown-0.16.1.crate",
+          "archive": "hashbrown-0.17.1.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
+          "sha256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
         },
-        "version": "0.16.1"
+        "version": "0.17.1"
       },
       "Rust crate hex (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -1820,6 +1884,36 @@
         },
         "version": "1.2.0"
       },
+      "Rust crate indexmap (pydantic-core Windows)": {
+        "license": "Apache-2.0 OR MIT",
+        "notice_group": "pydantic-core-rust-windows",
+        "notices": [
+          {
+            "extraction": "全文",
+            "path": "runtime/rust-pydantic-core/indexmap/00-LICENSE-APACHE",
+            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            "upstream_path": "LICENSE-APACHE",
+            "upstream_sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+          },
+          {
+            "extraction": "全文",
+            "path": "runtime/rust-pydantic-core/indexmap/01-LICENSE-MIT",
+            "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055",
+            "upstream_path": "LICENSE-MIT",
+            "upstream_sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
+          }
+        ],
+        "official_url": "https://github.com/indexmap-rs/indexmap",
+        "platforms": [
+          "win32"
+        ],
+        "source": {
+          "archive": "indexmap-2.14.0.crate",
+          "registry": "registry+https://github.com/rust-lang/crates.io-index",
+          "sha256": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9"
+        },
+        "version": "2.14.0"
+      },
       "Rust crate itoa (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
         "notice_group": "pydantic-core-rust-windows",
@@ -1867,11 +1961,11 @@
           "win32"
         ],
         "source": {
-          "archive": "jiter-0.14.0.crate",
+          "archive": "jiter-0.19.0.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "b6f3b5d3f84b36f4ad09fd1da896d23d9852a1aa86556578dd0289f43dce311d"
+          "sha256": "4027f86130c7a1997f880ed407580e58514b867af49e7ce44370f80fa6ff999f"
         },
-        "version": "0.14.0"
+        "version": "0.19.0"
       },
       "Rust crate lexical-parse-float (pydantic-core Windows)": {
         "license": "MIT/Apache-2.0",
@@ -1904,11 +1998,11 @@
           "win32"
         ],
         "source": {
-          "archive": "lexical-parse-float-1.0.5.crate",
+          "archive": "lexical-parse-float-1.0.6.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "de6f9cb01fb0b08060209a057c048fcbab8717b4c1ecd2eac66ebfe39a65b0f2"
+          "sha256": "52a9f232fbd6f550bc0137dcb5f99ab674071ac2d690ac69704593cb4abbea56"
         },
-        "version": "1.0.5"
+        "version": "1.0.6"
       },
       "Rust crate lexical-parse-integer (pydantic-core Windows)": {
         "license": "MIT/Apache-2.0",
@@ -1941,11 +2035,11 @@
           "win32"
         ],
         "source": {
-          "archive": "lexical-parse-integer-1.0.5.crate",
+          "archive": "lexical-parse-integer-1.0.6.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "72207aae22fc0a121ba7b6d479e42cbfea549af1479c3f3a4f12c70dd66df12e"
+          "sha256": "9a7a039f8fb9c19c996cd7b2fcce303c1b2874fe1aca544edc85c4a5f8489b34"
         },
-        "version": "1.0.5"
+        "version": "1.0.6"
       },
       "Rust crate lexical-util (pydantic-core Windows)": {
         "license": "MIT/Apache-2.0",
@@ -1971,11 +2065,11 @@
           "win32"
         ],
         "source": {
-          "archive": "lexical-util-1.0.6.crate",
+          "archive": "lexical-util-1.0.7.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "5a82e24bf537fd24c177ffbbdc6ebcc8d54732c35b50a3f28cc3f4e4c949a0b3"
+          "sha256": "2604dd126bb14f13fb5d1bd6a66155079cb9fa655b37f875b3a742c705dbed17"
         },
-        "version": "1.0.6"
+        "version": "1.0.7"
       },
       "Rust crate libc (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2047,11 +2141,11 @@
           "win32"
         ],
         "source": {
-          "archive": "lru-0.16.3.crate",
+          "archive": "lru-0.18.5.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "a1dc47f592c06f33f8e3aea9591776ec7c9f9e4124778ff8a3c3b87159f7e593"
+          "sha256": "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
         },
-        "version": "0.16.3"
+        "version": "0.18.5"
       },
       "Rust crate memchr (pydantic-core Windows)": {
         "license": "Unlicense OR MIT",
@@ -2257,11 +2351,11 @@
           "win32"
         ],
         "source": {
-          "archive": "pyo3-0.28.3.crate",
+          "archive": "pyo3-0.30.1.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "91fd8e38a3b50ed1167fb981cd6fd60147e091784c427b8f7183a7ee32c31c12"
+          "sha256": "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4"
         },
-        "version": "0.28.3"
+        "version": "0.30.1"
       },
       "Rust crate pyo3-ffi (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2287,11 +2381,11 @@
           "win32"
         ],
         "source": {
-          "archive": "pyo3-ffi-0.28.3.crate",
+          "archive": "pyo3-ffi-0.30.1.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "7f29e10af80b1f7ccaf7f69eace800a03ecd13e883acfacc1e5d0988605f651e"
+          "sha256": "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4"
         },
-        "version": "0.28.3"
+        "version": "0.30.1"
       },
       "Rust crate radium (pydantic-core Windows)": {
         "license": "MIT",
@@ -2340,11 +2434,11 @@
           "win32"
         ],
         "source": {
-          "archive": "regex-1.12.3.crate",
+          "archive": "regex-1.13.1.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "e10754a14b9137dd7b1e3e5b0493cc9171fdd105e0ab477f51b72e7f3ac0e276"
+          "sha256": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d"
         },
-        "version": "1.12.3"
+        "version": "1.13.1"
       },
       "Rust crate regex-automata (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2370,11 +2464,11 @@
           "win32"
         ],
         "source": {
-          "archive": "regex-automata-0.4.13.crate",
+          "archive": "regex-automata-0.4.18.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "5276caf25ac86c8d810222b3dbb938e512c55c6831a10f3e6ed1c93b84041f1c"
+          "sha256": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
         },
-        "version": "0.4.13"
+        "version": "0.4.18"
       },
       "Rust crate regex-syntax (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2395,16 +2489,16 @@
             "upstream_sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
           }
         ],
-        "official_url": "https://github.com/rust-lang/regex/tree/master/regex-syntax",
+        "official_url": "https://github.com/rust-lang/regex",
         "platforms": [
           "win32"
         ],
         "source": {
-          "archive": "regex-syntax-0.8.5.crate",
+          "archive": "regex-syntax-0.8.11.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "2b15c43186be67a4fd63bee50d0303afffcef381492ebe2c5d87f324e1b8815c"
+          "sha256": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
         },
-        "version": "0.8.5"
+        "version": "0.8.11"
       },
       "Rust crate serde (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2430,11 +2524,11 @@
           "win32"
         ],
         "source": {
-          "archive": "serde-1.0.228.crate",
+          "archive": "serde-1.0.229.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
+          "sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
         },
-        "version": "1.0.228"
+        "version": "1.0.229"
       },
       "Rust crate serde_core (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2460,11 +2554,11 @@
           "win32"
         ],
         "source": {
-          "archive": "serde_core-1.0.228.crate",
+          "archive": "serde_core-1.0.229.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad"
+          "sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
         },
-        "version": "1.0.228"
+        "version": "1.0.229"
       },
       "Rust crate serde_json (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2490,11 +2584,11 @@
           "win32"
         ],
         "source": {
-          "archive": "serde_json-1.0.149.crate",
+          "archive": "serde_json-1.0.151.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "83fc039473c5595ace860d8c4fafa220ff474b3fc6bfdb4293327f1a37e94d86"
+          "sha256": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
         },
-        "version": "1.0.149"
+        "version": "1.0.151"
       },
       "Rust crate smallvec (pydantic-core Windows)": {
         "license": "MIT OR Apache-2.0",
@@ -2520,11 +2614,11 @@
           "win32"
         ],
         "source": {
-          "archive": "smallvec-1.15.1.crate",
+          "archive": "smallvec-1.16.2.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03"
+          "sha256": "f9395f0f0eee849a9b707b2f06bb92a6a422090e2123bb2ef8e87a0e61892a8e"
         },
-        "version": "1.15.1"
+        "version": "1.16.2"
       },
       "Rust crate speedate (pydantic-core Windows)": {
         "license": "MIT",
@@ -2543,11 +2637,11 @@
           "win32"
         ],
         "source": {
-          "archive": "speedate-0.17.0.crate",
+          "archive": "speedate-0.18.0.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "aba069c070b5e213f2a094deb7e5ed50ecb092be36102a4f4042e8d2056d060e"
+          "sha256": "da8f8c5f7f7ea2811a17f99bca4fec7f9ef0b0734713a5cbfc9baee203eba8eb"
         },
-        "version": "0.17.0"
+        "version": "0.18.0"
       },
       "Rust crate stable_deref_trait (pydantic-core Windows)": {
         "license": "MIT/Apache-2.0",
@@ -2579,36 +2673,6 @@
         },
         "version": "1.2.0"
       },
-      "Rust crate static_assertions (pydantic-core Windows)": {
-        "license": "MIT OR Apache-2.0",
-        "notice_group": "pydantic-core-rust-windows",
-        "notices": [
-          {
-            "extraction": "全文",
-            "path": "runtime/rust-pydantic-core/static_assertions/00-LICENSE-APACHE",
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "upstream_path": "LICENSE-APACHE",
-            "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-          },
-          {
-            "extraction": "全文",
-            "path": "runtime/rust-pydantic-core/static_assertions/01-LICENSE-MIT",
-            "sha256": "ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061",
-            "upstream_path": "LICENSE-MIT",
-            "upstream_sha256": "ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061"
-          }
-        ],
-        "official_url": "https://github.com/nvzqz/static-assertions-rs",
-        "platforms": [
-          "win32"
-        ],
-        "source": {
-          "archive": "static_assertions-1.1.0.crate",
-          "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
-        },
-        "version": "1.1.0"
-      },
       "Rust crate strum (pydantic-core Windows)": {
         "license": "MIT",
         "notice_group": "pydantic-core-rust-windows",
@@ -2626,11 +2690,11 @@
           "win32"
         ],
         "source": {
-          "archive": "strum-0.27.2.crate",
+          "archive": "strum-0.28.0.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "af23d6f6c1a224baef9d3f61e287d2761385a5b88fdab4eb4c6f11aeb54c4bcf"
+          "sha256": "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd"
         },
-        "version": "0.27.2"
+        "version": "0.28.0"
       },
       "Rust crate tap (pydantic-core Windows)": {
         "license": "MIT",
@@ -2806,11 +2870,11 @@
           "win32"
         ],
         "source": {
-          "archive": "uuid-1.23.0.crate",
+          "archive": "uuid-1.23.4.crate",
           "registry": "registry+https://github.com/rust-lang/crates.io-index",
-          "sha256": "5ac8b6f42ead25368cf5b098aeb3dc8a1a2c05a3eee8a9a1a68c640edbfc79d9"
+          "sha256": "bf80a72845275afea99e7f2b434723d3bc7e38470fcd1c7ed39a599c73319a53"
         },
-        "version": "1.23.0"
+        "version": "1.23.4"
       },
       "Rust crate write16 (pydantic-core Windows)": {
         "license": "Apache-2.0 OR MIT",
@@ -3052,9 +3116,9 @@
           {
             "extraction": "LICENSE/COPYRIGHTは全文。COPYRIGHT-libraryはHTMLからstyle/scriptを除いたtextを改行区切りで抽出",
             "path": "runtime/rust-pydantic-core/rust-std/03-COPYRIGHT-library.html.txt",
-            "sha256": "c0a0b66f233b198917ad3c193dad13fd65075a1b0b60bd8374c7b41f01f923a2",
+            "sha256": "8d60d849a075491b3ebe0500b2f8712594a2265b615021cb7914d4b40a6328ed",
             "upstream_path": "rustc/share/doc/rust/COPYRIGHT-library.html",
-            "upstream_sha256": "90567e2718bf7fd65a71a3a43c5596488e80e5f51ed02bfea6fec54458b5f3d1"
+            "upstream_sha256": "626556344c12679d7cab2c1aa2ce80de01937b62c2c88c62f0650a469be18799"
           }
         ],
         "official_url": "https://github.com/rust-lang/rust",
@@ -3062,15 +3126,15 @@
           "win32"
         ],
         "source": {
-          "filename": "rustc-1.95.0-x86_64-pc-windows-msvc.tar.xz",
+          "filename": "rustc-1.100.0-x86_64-pc-windows-msvc.tar.xz",
           "id": "rust-standard-library-notices",
-          "sha256": "4cb1f3b578adc6541cbe13a6f85f1fd8c0ce643d90b506a36dee24c680864c67",
-          "url": "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-pc-windows-msvc.tar.xz"
+          "sha256": "4f1f70145ab94e1036b6a9fb0a1fa1393352999701699aedab4dd2724047149e",
+          "url": "https://static.rust-lang.org/dist/2026-11-12/rustc-1.100.0-x86_64-pc-windows-msvc.tar.xz"
         },
-        "version": "1.95.0"
+        "version": "1.100.0"
       },
       "libxml2 (lxml Windows)": {
-        "artifact_sha256": "5182396205f97b183d34ab8dadd7693523c7d4e2137394aec02514a5a9a9dcf0",
+        "artifact_sha256": "e89cc6a0ce83cc94f247f5106f76fde8812dbef47142884b6b290f77b97274b6",
         "license": "MITおよび個別の著作権表示",
         "notices": [
           {
@@ -3084,6 +3148,7 @@
             "extraction": "先頭のコメント全文",
             "path": "runtime/lxml-native/libxml2/01-hash.c",
             "sha256": "1516032a0f681a9dca23c3a439a98877fa1a5475ba3827c3175814182798bcf2",
+            "upstream_file_sha256": "4af9be86fc4681b3417b881b2119ce66c438e35240319782eea26023d036dbd3",
             "upstream_path": "hash.c",
             "upstream_sha256": "1516032a0f681a9dca23c3a439a98877fa1a5475ba3827c3175814182798bcf2"
           },
@@ -3091,6 +3156,7 @@
             "extraction": "先頭のコメント全文",
             "path": "runtime/lxml-native/libxml2/02-list.c",
             "sha256": "f7e1dd16905738b50f2c88c14bb778b1730c2023c2910485106d1cc8078fa1c7",
+            "upstream_file_sha256": "df57666c49c888c91f8c3ccb0c75b3e337f20ed68392ebf1fe102413a17be634",
             "upstream_path": "list.c",
             "upstream_sha256": "f7e1dd16905738b50f2c88c14bb778b1730c2023c2910485106d1cc8078fa1c7"
           },
@@ -3098,6 +3164,7 @@
             "extraction": "先頭のコメント全文",
             "path": "runtime/lxml-native/libxml2/03-dict.c",
             "sha256": "5e67dfcf4fbeb9e1a224e1001ad7cd4cab6cadb7383cc173ccd09315f89b0d9a",
+            "upstream_file_sha256": "45275745c03f77ad37e66e5520a1abca585fe3b8b62b64409d976dcada15a1df",
             "upstream_path": "dict.c",
             "upstream_sha256": "5e67dfcf4fbeb9e1a224e1001ad7cd4cab6cadb7383cc173ccd09315f89b0d9a"
           },
@@ -3114,11 +3181,11 @@
             "upstream_sha256": "eaf7167820ff0acde1f106a47ed96371994a45023b03c946fb61eab3f8374e86"
           }
         ],
-        "official_url": "https://github.com/winlibs/libxml2/tree/bb84678855e3407fc88180295c992f9c984e28e0",
+        "official_url": "https://github.com/winlibs/libxml2/tree/c8797dc3b7964fabdb94d0b3176afb461afbd40b",
         "platforms": [
           "win32"
         ],
-        "source": "https://codeload.github.com/winlibs/libxml2/tar.gz/bb84678855e3407fc88180295c992f9c984e28e0",
+        "source": "https://codeload.github.com/winlibs/libxml2/tar.gz/c8797dc3b7964fabdb94d0b3176afb461afbd40b",
         "version": "2.11.9"
       },
       "libxslt / libexslt (lxml Windows)": {
@@ -3141,7 +3208,7 @@
         "version": "1.1.45 / 0.8.25"
       },
       "zlib (lxml Windows)": {
-        "artifact_sha256": "e2af9f28fcdf723e464b40af73fdeed07ce3e581a9ea110702c1ba733983f8a0",
+        "artifact_sha256": "b8ea45d68986dcffe144024e27d19de2f00629ca17be46f059c6b741d3535d81",
         "license": "Zlib",
         "notices": [
           {
@@ -3152,15 +3219,15 @@
             "upstream_sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
           }
         ],
-        "official_url": "https://github.com/winlibs/zlib/tree/0089522e62e6b5d4950e62bd20f0cb06a9288413",
+        "official_url": "https://github.com/winlibs/zlib/tree/cf7eb981cf4fce56a88608c68fd3f255a2c452c9",
         "platforms": [
           "win32"
         ],
-        "source": "https://codeload.github.com/winlibs/zlib/tar.gz/0089522e62e6b5d4950e62bd20f0cb06a9288413",
-        "version": "1.3.2"
+        "source": "https://codeload.github.com/winlibs/zlib/tar.gz/cf7eb981cf4fce56a88608c68fd3f255a2c452c9",
+        "version": "1.4"
       }
     },
-    "target": "cp312-win_amd64"
+    "target": "cp314-win_amd64"
   },
   "native_audits": [
     {
@@ -3169,83 +3236,84 @@
     }
   ],
   "native_baseline": {
-    "VCRUNTIME140.dll": "052ad6a20d375957e82aa6a3c441ea548d89be0981516ca7eb306e063d5027f4",
-    "VCRUNTIME140_1.dll": "6a99bc0128e0c7d6cbbf615fcc26909565e17d4ca3451b97f8987f9c6acbc6c8",
-    "_asyncio.pyd": "c77de90cad749087a0c5dc5e19d78d24f6ef44e7e5ac19b8420cfc0cea62395d",
-    "_bz2.pyd": "65f610646d10d5babea080e060d244b546ec52c54012e5e937dc72dcc2e2e7bc",
-    "_ctypes.pyd": "0e56107a891100535f2da79d85a5ae65ff1227b4765bd108f8593ac1a1110d81",
-    "_decimal.pyd": "aeacfead2befcc0768063a037bb64bd32109ae09cb144e5f571b04dd7965db9d",
-    "_hashlib.pyd": "03d233dbace599168eaffec823de6ed7beec8c2a4ebfe9b8a3d8e042a59af3ba",
-    "_lzma.pyd": "e3deecc1f59a3b811c608861decd84de1e8df8bafd5e2b39188861318c5a38cf",
-    "_multiprocessing.pyd": "2c636df7059cb0dd7e978dd735c7c5c8ddb09cf94754cf9e232296b96c5c545a",
-    "_overlapped.pyd": "662126ff80c3a1b4cedf74074029c12ae4743e6d3b37376e39ac70aacb7d4d3c",
-    "_queue.pyd": "48e76e0ad63f6932b4a77b5819f41c1e7595636ca8d9e824f0943a14b8bb5035",
-    "_socket.pyd": "3efa4636cf9e350856f6927d67a4c2564bf9bd2758a00bbf17d3aece5b60016d",
-    "_sqlite3.pyd": "64b51df2805c58b023a875e8ae3be7ac7f61ef664f32ca6c90f6315da47ef0bc",
-    "_ssl.pyd": "0bc527d2dbc50009f43b2ed5d5982c4f63f4b647647ffa9eda612dcda80f6040",
-    "_uuid.pyd": "acce4f281d7ffb2dec0997527faf25b1df62ad7bd3032c568ddcf65c90edc867",
-    "_wmi.pyd": "a980f1e7a29842bd946863fc2693fbeb555a9dc0f9e1630dfed9a2fcdef3ece2",
-    "_zoneinfo.pyd": "76f1439cda82ab6976df6ba505c4079444703f6d44d8b0259ce59c0ff4279fb4",
-    "libcrypto-3.dll": "ccfffddcd3defb8d899026298af9af43bc186130f8483d77e97c93233d5f27d7",
+    "VCRUNTIME140.dll": "d1f4225df2cd877dbf130d5668a021dce3f94118455ff5ec952061c30afc9ce7",
+    "VCRUNTIME140_1.dll": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e",
+    "_asyncio.pyd": "e0769db6f2f5aa2cdad8d2e92cfa98cbd9b69699f6b523f5073c736c73663be7",
+    "_bz2.pyd": "6a85fcb38e8085ea0d11c43b2507bdbb2b493ce869b6ce0cddb1c027790b8e62",
+    "_ctypes.pyd": "3e934dd40386d47440609a03dc5c6562b237641a3b88ed14ea7fde38148f62e6",
+    "_decimal.pyd": "f1afa71cd986fa8c2fa0baf9c06d9c2aa706c441c0b15bc7916d9be37d3646d3",
+    "_hashlib.pyd": "d6c1a2850a0c82244213342c4a033428a2ce81c77c295635b6f244d95671e5b3",
+    "_lzma.pyd": "805b2ed6207e859d848aa5e2e5cf555aefdbebef4a4b914738b2d881abbba078",
+    "_multiprocessing.pyd": "fc2e984d22fdd1f988046a539b5b96fb633d007a60b9192e487b472aa6e846bb",
+    "_overlapped.pyd": "e6b106707d0745fa860d29371483ce97122af3fe4d3a88234e640c1c5a3132ab",
+    "_queue.pyd": "e2771e7aaa765480b4be7cff81d96c8ce743c11006b89ade05f2f7036065db5c",
+    "_socket.pyd": "6a0c05b2d54cf20ebe5acc0975cd485af88a681f88b83acaa8006b1e12794589",
+    "_sqlite3.pyd": "4d2afe883ed1903443dcf84d2284c101ab43d11f66ffb834e06450035a0585ad",
+    "_ssl.pyd": "0c60e5bed939f140a2e121cbb06fe4ee2e5cd02ae1e0ade26ea644059f9326ce",
+    "_uuid.pyd": "6b9cbe06acffb155224e5f5c0dd02cc1761784ecbe3dcbd2cd1fb9bb95875352",
+    "_wmi.pyd": "6a9bd388eac7bca294c2f4518fd818e1c99977d2969f7a62e564a78b04525b2f",
+    "_zoneinfo.pyd": "c34e122879b42f3b6aa3bce31b2b22241379d746e72372bc874aba3dd5d78353",
+    "_zstd.pyd": "4350b3d141131c0359e431a293f5b313ba7bad0374425d1a53e0bc34b2b22e31",
+    "libcrypto-3.dll": "2e9c9fc7863e9eeb8bc5a75b6e149425fe89e55bd6215928daeedba495baa01a",
     "libffi-8.dll": "eff52743773eb550fcc6ce3efc37c85724502233b6b002a35496d828bd7b280a",
-    "libssl-3.dll": "007142039f04d04e0ed607bda53de095e5bc6a8a10d26ecedde94ea7d2d7eefe",
-    "lxml/_elementpath.cp312-win_amd64.pyd": "b445db501dba7797e2743e720d47106be9db86dff70aff1ac660da558545ca07",
-    "lxml/builder.cp312-win_amd64.pyd": "cdd6dfe72b472034187f3b49b628ec5b8b92c9f305a984c55d2d257afdadd0a2",
-    "lxml/etree.cp312-win_amd64.pyd": "b5cef7d22ab972de3fee18e3787730ba74ecd12d5896eaa3660ebde418219669",
-    "lxml/html/_difflib.cp312-win_amd64.pyd": "d06cd3f667b868c9882b172f056ea7eb0157ce22845db893cca2634d25a848fc",
-    "lxml/html/diff.cp312-win_amd64.pyd": "6f2046cb59234ba30ce56a5424a054d33fa5395f31e886fff516a1654575a9b1",
-    "lxml/objectify.cp312-win_amd64.pyd": "ad4d1aabe85561cc06f503fb5758a45c3850a12f8719f1d66af06bd74553cf83",
-    "lxml/sax.cp312-win_amd64.pyd": "57c38c31989fd3da9cedb47f762e42eae4bcaeb0e0698aaac9e7c3980d58d25b",
-    "markup_diff_review/runtime/node/node.exe": "d702daa815eabbff763c7d3808e235cf031cf2ca70211b56847bc72f51e240e5",
-    "markupsafe/_speedups.cp312-win_amd64.pyd": "6107cd12e027357194947a9e4881aecf468790d2cb6ef4dd6ec77f5736232098",
-    "pydantic_core/_pydantic_core.cp312-win_amd64.pyd": "775bcb0ce04b93cb18410bb28e589e1dd6a441f1f93007d2dc80a305d70c74c9",
-    "pyexpat.pyd": "d615e193d1affcdbfe504e90d3621cbdcff94bf72b79d899126534507fd6d27a",
-    "python312.dll": "9a0e3435aaa680d868150f87ab3e388ad2eebc22f87e036155c7b4eda8cd2120",
-    "select.pyd": "d4d7181b11db0bd22a6cd5cda6f8583d1f5c77615fd0a6ca33350619d6e0438a",
-    "sqlite3.dll": "8daa45684bf6688fca28d956b2e8942f2fa98f656675ce68e6d61dd869848a7a",
-    "unicodedata.pyd": "208ee1cd3cbad0828433ca7246b05be2b1ff5569983d27d296c0b38888585488"
+    "libssl-3.dll": "bb341d208efc9bd568ee39200c7fe590057a4ffc08f1553978e11cd740e0caa9",
+    "lxml/_elementpath.cp314-win_amd64.pyd": "09ded9214db94218d4ebada68bcfa800aab6dd5927572e1dcae4eb2a82e5976a",
+    "lxml/builder.cp314-win_amd64.pyd": "99cff95f9fc48b94fc4a5981276cd214c3561953eb67361b4e7bbb1b6cfd2d2d",
+    "lxml/etree.cp314-win_amd64.pyd": "254c1c3feb300a032c894adbd2b3c9acb1fc01b796c265fbea5227db04d36913",
+    "lxml/html/_difflib.cp314-win_amd64.pyd": "1f680d6b84cb61af027464a6e8c95c991c6ee904a558b5990295ee70a726f1e6",
+    "lxml/html/diff.cp314-win_amd64.pyd": "304bfba4a5d250c75904566d6a8fc0e4a53732107eb93309aa294de72767f4b3",
+    "lxml/objectify.cp314-win_amd64.pyd": "5ec37229e033962938a20ee1272f509bdddd71a7fbeaed37146957fc5b75cf17",
+    "lxml/sax.cp314-win_amd64.pyd": "9f0b1780221c44cac809abc3eddce2fcdd0dc0e95e10bc80e25d7c6bd49c5cec",
+    "markup_diff_review/runtime/node/node.exe": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+    "markupsafe/_speedups.cp314-win_amd64.pyd": "6333da2f431abb0d75a6488ff457efb7bc9e33b6afc1ce5ad48475fce2ef5838",
+    "pydantic_core/_pydantic_core.cp314-win_amd64.pyd": "81e657e56178d1ed431978dac47377f69eaf6e84ca47c56d3089dcacef555ee2",
+    "pyexpat.pyd": "9f8236e40300835922004375e1994400903d706021c67d0630822d02641542a2",
+    "python314.dll": "b197419fe856549a3615d2040de386aca089b8c4a76905079dd2fed2bad528b4",
+    "select.pyd": "aa93f8e8ba90cddf92d27e5462794f4ee36e0b30b112167267492c08cb49d9af",
+    "sqlite3.dll": "8618db93b03ae282c1bdee7f28873b5a47e36b8a2ab6ce5b29db1e77b6d2a268",
+    "unicodedata.pyd": "c7c354a1543d76580816ecac6b078b282ab3146c7370ea8d58b274098b33a761"
   },
   "native_components": [
     {
-      "artifact": "lxml-6.1.1-cp312-cp312-win_amd64.whl",
+      "artifact": "lxml-6.2.1-cp314-cp314-win_amd64.whl",
       "files": [
-        "lxml/_elementpath.cp312-win_amd64.pyd",
-        "lxml/builder.cp312-win_amd64.pyd",
-        "lxml/etree.cp312-win_amd64.pyd",
-        "lxml/objectify.cp312-win_amd64.pyd",
-        "lxml/sax.cp312-win_amd64.pyd",
-        "lxml/html/_difflib.cp312-win_amd64.pyd",
-        "lxml/html/diff.cp312-win_amd64.pyd"
+        "lxml/_elementpath.cp314-win_amd64.pyd",
+        "lxml/builder.cp314-win_amd64.pyd",
+        "lxml/etree.cp314-win_amd64.pyd",
+        "lxml/objectify.cp314-win_amd64.pyd",
+        "lxml/sax.cp314-win_amd64.pyd",
+        "lxml/html/_difflib.cp314-win_amd64.pyd",
+        "lxml/html/diff.cp314-win_amd64.pyd"
       ],
       "limits": "Declared source/byte mapping; final executable and license review remain pending.",
-      "sha256": "26e6eda8d38c1fcab1090dd196ee87cbd13788e531937610e2589085de074e77",
+      "sha256": "4507e3c6e0586c7d26aae76afe0c397a438f428ec8b9924ed60b2a482b6c24c7",
       "state": "pending",
-      "url": "https://files.pythonhosted.org/packages/1b/89/45198e9624762af2dfd2cb8782598477ceb29f6e59caab560388ae1f4ec1/lxml-6.1.1-cp312-cp312-win_amd64.whl"
+      "url": "https://files.pythonhosted.org/packages/48/35/d901dff630dee146b0c3efeb4d1038c46bb30654bcb021d6f0f797bb4acc/lxml-6.2.1-cp314-cp314-win_amd64.whl"
     },
     {
-      "artifact": "pydantic_core-2.46.4-cp312-cp312-win_amd64.whl",
+      "artifact": "pydantic_core-2.50.5-cp314-cp314-win_amd64.whl",
       "files": [
-        "pydantic_core/_pydantic_core.cp312-win_amd64.pyd"
+        "pydantic_core/_pydantic_core.cp314-win_amd64.pyd"
       ],
       "limits": "Declared source/byte mapping; final executable and license review remain pending.",
-      "sha256": "e9c26f834c65f5752f3f06cb08cb86a913ceb7274d0db6e267808a708b46bc89",
+      "sha256": "887424ba7c2145e97f131bc2cc73383a8c464d7bcd56eb98bbd941afb6868b95",
       "state": "pending",
-      "url": "https://files.pythonhosted.org/packages/40/8c/985c1d41ea1107c2534abd9870e4ed5c8e7669b5c308297835c001e7a1c4/pydantic_core-2.46.4-cp312-cp312-win_amd64.whl"
+      "url": "https://files.pythonhosted.org/packages/bd/da/feb489c6252364355d1f314a284a542cd6788cebe83f9507d4af81c95f4a/pydantic_core-2.50.5-cp314-cp314-win_amd64.whl"
     },
     {
-      "artifact": "markupsafe-3.0.3-cp312-cp312-win_amd64.whl",
+      "artifact": "markupsafe-3.0.3-cp314-cp314-win_amd64.whl",
       "files": [
-        "markupsafe/_speedups.cp312-win_amd64.pyd"
+        "markupsafe/_speedups.cp314-win_amd64.pyd"
       ],
       "limits": "Declared source/byte mapping; final executable and license review remain pending.",
-      "sha256": "26a5784ded40c9e318cfc2bdb30fe164bdb8665ded9cd64d500a34fb42067b1c",
+      "sha256": "bdc919ead48f234740ad807933cdf545180bfbe9342c2bb451556db2ed958581",
       "state": "pending",
-      "url": "https://files.pythonhosted.org/packages/aa/5b/bec5aa9bbbb2c946ca2733ef9c4ca91c91b6a24580193e891b5f7dbe8e1e/markupsafe-3.0.3-cp312-cp312-win_amd64.whl"
+      "url": "https://files.pythonhosted.org/packages/28/52/182836104b33b444e400b14f797212f720cbc9ed6ba34c800639d154e821/markupsafe-3.0.3-cp314-cp314-win_amd64.whl"
     },
     {
-      "artifact": "python-3.12.10-embed-amd64.zip",
+      "artifact": "python-3.14.11-embed-amd64.zip",
       "files": [
-        "python312.dll",
+        "python314.dll",
         "VCRUNTIME140.dll",
         "VCRUNTIME140_1.dll",
         "pyexpat.pyd",
@@ -3269,74 +3337,84 @@
         "libcrypto-3.dll",
         "libffi-8.dll",
         "libssl-3.dll",
+        "_zstd.pyd"
+      ],
+      "limits": "Declared source/byte mapping; final executable and license review remain pending.",
+      "sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964",
+      "state": "pending",
+      "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip"
+    },
+    {
+      "artifact": "python-3.14.11-amd64.exe",
+      "files": [
         "sqlite3.dll"
       ],
       "limits": "Declared source/byte mapping; final executable and license review remain pending.",
-      "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+      "sha256": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae",
       "state": "pending",
-      "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
+      "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.exe"
     },
     {
-      "artifact": "node-v24.22.1-win-x64.zip",
+      "artifact": "node-v24.24.0-win-x64.zip",
       "files": [
         "markup_diff_review/runtime/node/node.exe"
       ],
       "limits": "Declared source/byte mapping; final executable and license review remain pending.",
-      "sha256": "d2046d28c2c3dcd211ac5145c0bf30e2047ef9dfb306693c8c6e2eccd8b95fa5",
+      "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
       "state": "pending",
-      "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-win-x64.zip"
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip"
     }
   ],
   "native_sources": [
     {
       "asset": "libiconv-source",
-      "commit": "880a1fa8b5581e37e136a7b051947d3ea39097b6",
+      "commit": "accac417318a3eef7402685a268cab8037e62ba1",
       "contained_in": "lxml Windows wheel",
-      "evidence": "docs/audits/lxml-windows-source-trace-20261028.json",
+      "evidence": "docs/audits/lxml-6.2.1-source-trace.json",
       "name": "libiconv",
       "repository": "https://github.com/winlibs/libiconv",
-      "review_state": "pending",
-      "version": "1.17 (Windows archive label 1.17.1)"
+      "review_state": "verified",
+      "version": "1.19"
     },
     {
       "asset": "libxml2-source",
-      "commit": "bb84678855e3407fc88180295c992f9c984e28e0",
+      "commit": "c8797dc3b7964fabdb94d0b3176afb461afbd40b",
       "contained_in": "lxml Windows wheel",
-      "evidence": "docs/audits/lxml-windows-source-trace-20261028.json",
+      "evidence": "docs/audits/lxml-6.2.1-source-trace.json",
       "name": "libxml2",
       "repository": "https://github.com/winlibs/libxml2",
-      "review_state": "pending",
+      "review_state": "verified",
       "version": "2.11.9"
     },
     {
       "asset": "libxslt-source",
       "commit": "c0076eaa6e0d1f99e01107e8db225a308eb1e543",
       "contained_in": "lxml Windows wheel",
-      "evidence": "docs/audits/lxml-windows-source-trace-20261028.json",
+      "evidence": "docs/audits/lxml-6.2.1-source-trace.json",
       "name": "libxslt",
       "repository": "https://github.com/winlibs/libxslt",
-      "review_state": "pending",
+      "review_state": "verified",
       "version": "1.1.45 (libexslt 0.8.25)"
     },
     {
       "asset": "zlib-source",
-      "commit": "0089522e62e6b5d4950e62bd20f0cb06a9288413",
+      "commit": "cf7eb981cf4fce56a88608c68fd3f255a2c452c9",
       "contained_in": "lxml Windows wheel",
-      "evidence": "docs/audits/lxml-windows-source-trace-20261028.json",
+      "evidence": "docs/audits/lxml-6.2.1-source-trace.json",
       "name": "zlib",
       "repository": "https://github.com/winlibs/zlib",
-      "review_state": "pending",
-      "version": "1.3.2"
+      "review_state": "verified",
+      "version": "1.4"
     },
     {
       "asset": "prebuilt-source",
-      "commit": "4e8ae01f61145dc823ce2ae1d79f06241b7b46de",
+      "commit": "09829d8af2e63fff6891c7b9e1627fa53cb921b7",
       "contained_in": "lxml Windows wheel",
-      "evidence": "docs/audits/lxml-windows-source-trace-20261028.json",
+      "evidence": "docs/audits/lxml-6.2.1-source-trace.json",
       "name": "prebuilt",
       "repository": "https://github.com/lxml/libxml2-win-binaries",
       "review_state": "verified",
-      "version": "2026.05.17"
+      "version": "2026.11.23"
     }
   ],
   "recipes": [
@@ -3348,6 +3426,7 @@
     "bin/update_rust_notices.py",
     "docs/distribution/pydantic-core-rust-policy.json",
     "docs/distribution/pydantic-core-Cargo.lock",
+    "docs/audits/lxml-6.2.1-source-trace.json",
     "docs/audits/pydantic-core-windows-20261031.json",
     "docs/distribution/recipient-guide.md",
     "docs/distribution/recipient-terms.md",
@@ -3407,5 +3486,5 @@
   ],
   "schema": 1,
   "state": "candidate",
-  "target": "cp312-win_amd64"
+  "target": "cp314-win_amd64"
 }

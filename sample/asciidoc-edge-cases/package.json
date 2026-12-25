@@ -5,9 +5,6 @@
     "build": "antora antora-playbook-old.yml && antora antora-playbook-new.yml"
   },
   "devDependencies": {
-    "antora": "3.1.15"
-  },
-  "overrides": {
-    "js-yaml": "4.3.1"
+    "antora": "3.2.3"
   }
 }

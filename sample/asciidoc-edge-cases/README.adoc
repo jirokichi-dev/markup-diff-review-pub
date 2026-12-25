@@ -2,4 +2,4 @@
 
 old/newの合成文書からAntoraサイトを生成し、差分の検証へ使用する。リポジトリをcommitした後、リポジトリルートから``./bin/run-sample-asciidoc-edge-cases.sh``で生成・比較する。テスト用の生成済みfixtureは``tests/fixtures/asciidoc-edge-cases/``に含む。
 
-サイト生成のnpm依存はpackage-lock.jsonで固定し、``npm ci``で用意する。サンプルは利用者の文書・コメントを含まない。
+サイト生成にはNode.js 20以上、npm、uvを使用する。Antora 3.2.3とその依存はpackage-lock.jsonで固定し、初回とlockfileの更新後にリポジトリルートから``npm ci --prefix sample/asciidoc-edge-cases``で用意する。サンプルは利用者の文書・コメントを含まない。

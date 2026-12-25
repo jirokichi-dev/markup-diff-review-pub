@@ -1,14 +1,14 @@
 # Windows向けlxml再リンクの検証手順
 
-この手順は現在の公式wheelに対応付けた固定資料から、libiconvを改変してlxmlとアプリを再構築する検証用である。製品の公式wheelを置き換える操作ではない。元のwheelの歴史的ダウンロードログとの直接照合、最終配布物、契約条件、受領者の権限と提供窓口の確認は別途必要である。
+この手順では、公式wheelに対応付けた固定資料からlibiconvを改変し、検証用のlxmlとアプリを再構築する。lxml 6.2.1のWindows x64用wheelと静的ライブラリは、上流の取得ログ・wheelのSHA-256・固定ソースに対応付けている。[取得元と構成の記録](../audits/lxml-6.2.1-source-trace.json)
 
-1. Windows x64、CPython 3.12.10、Visual StudioのC++ Native Tools、Windows SDKとGitを準備する。実際の`cl.exe`からMSVC版を特定し、MSBuildとsetuptoolsを同じcompilerへ揃える。上流projectはv143だが、MSVC 14.5xではv145を明示する。setuptoolsには`DISTUTILS_USE_SDK=1`を設定し、異なるcompilerのLTCG objectを混在させない。SDKの版はコマンドで明示し、検証報告へ記録する。上流パッチのSDK指定は10.0.19041.0であり、別SDKでの成功を元wheelと同じビルド環境とは扱わない。
-2. リポジトリを配布対象commitで取得する。`uv sync --locked --dev`と`bin/prepare-asciidoctor-runtime.ps1`で既存のビルド依存と固定ランタイムを準備する。
+1. Windows x64、公式の通常版CPython 3.14.11、Visual StudioのC++ Native Tools、Windows SDKとGitを準備する。実際の`cl.exe`からMSVC版を特定し、MSBuildとsetuptoolsを同じcompilerへ揃える。上流projectはv143だが、MSVC 14.5xではv145を明示する。setuptoolsには`DISTUTILS_USE_SDK=1`を設定し、異なるcompilerのLTCG objectを混在させない。SDKの版はコマンドで明示し、検証報告へ記録する。上流パッチのSDK指定は10.0.19041.0であり、別SDKでの成功を元wheelと同じビルド環境とは扱わない。
+2. リポジトリを配布対象commitで取得する。PowerShellでは `$env:UV_PYTHON` に導入した3.14.11 x64の `python.exe` のフルパスを設定する。`uv sync --locked --dev`と`bin/prepare-asciidoctor-runtime.ps1`で既存のビルド依存と固定ランタイムを準備する。
 3. `uv run python bin/distribution_materials.py --check`で台帳と正本を照合する。
 4. `uv run python bin/distribution_materials.py --fetch`で固定URLの全取得物を保管する。初回に通信が必要である。`--verify-assets`は保管済みの全取得物をオフラインで再検証する。台帳にある5つのGitソースarchiveは親リポジトリと4つのsubmoduleを個別に含む。lxml sdist、原版wheelとWindows静的ライブラリZIPも含む。
 5. x64 Native Tools環境でSDKを選び、PowerShellでは`$sdk = $env:WindowsSDKVersion.TrimEnd('\')`、`uv run python bin/relink_windows.py --sdk $sdk`を実行する。`msbuild`と`cl`がPATH上に必要である。MSBuildとsetuptoolsでSDKが異なる入力は拒否する。既存Windows Testsも同じ処理を呼ぶ。
 6. スクリプトは空の作業先へソースを展開し、上流の`libiconv.patch`を適用する。さらに検証用にiconvへ`ADR-RELINK`というUTF-8の別名を追加する。原版wheelでは拒否され、再構築版では読み取れるXMLを使い、改変したライブラリが実際にリンク・実行されることを確認する。この変更と、lxmlの固定ライブラリ参照への変更は作業先のpatchへ保存する。
-7. lxmlの`static-deps`のネットワーク取得呼び出しだけを固定ディレクトリへ差し替える。上流の「最新release」を取得する処理を呼ばず、公開ZIPのlibxml2/libxslt/zlibと、改変してコンパイルしたiconvを使う。sdist内の生成済みCを使い、Cythonを追加取得しない。ビルド補助のsetuptoolsは`uv.lock`の版を使用する。
+7. lxmlの`static-deps`の取得先を固定ディレクトリへ差し替える。公開ZIPのlibxml2 2.11.9、libxslt 1.1.45（libexslt 0.8.25）、zlib 1.4と、lxmlのビルドに使う同一MSVCで改変・コンパイルしたlibiconv 1.19を使う。固定ZIPの接尾辞`msvc-194435230`は上流の`_MSC_FULL_VER`である。元のiconvの`/GL`オブジェクトはローカルでビルドしたものへ差し替える。sdist内の生成済みCと`uv.lock`のsetuptoolsを使用する。
 8. 再構築wheelを検証用ディレクトリに展開し、変更が有効であることを確認する。再構築lxmlを先に解決する環境で既存アプリをPyInstaller化し、同梱pydのhashをwheelと照合してから起動する。ローカルHTTPのライセンス画面が応答することを確認してプロセスを終了する。正式exeは上書きしない。
 9. `build/relink-windows/report.json`に入力、SDK・compiler、patchと再構築wheel・exeのhash、実行結果を記録する。失敗時に成功報告を残さない。`uv run python bin/distribution_materials.py --materials v0.5.0-COMMIT`で版別資料を作り、検証結果とexe/MSIXのhashを合わせて配布責任者へ渡す。
 

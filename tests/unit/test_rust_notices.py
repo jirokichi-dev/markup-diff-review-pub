@@ -1,5 +1,6 @@
 """Rust内包依存の通知と親wheelの更新漏れをオフラインで検証する。"""
 
+import json
 from pathlib import Path
 import shutil
 
@@ -44,7 +45,9 @@ def test_adr_sc_048_rust_notice_input_changes(
         path.write_text(path.read_text().replace(wheel["sha256"], "0" * 64))
     elif change == "policy":
         path = tmp_path / rust.POLICY
-        path.write_text(path.read_text().replace('"1.95.0"', '"1.96.0"'))
+        policy = json.loads(path.read_text())
+        policy["rust_version"] += "-changed"
+        path.write_text(json.dumps(policy))
     elif change == "lock":
         with (tmp_path / rust.CARGO_LOCK).open("a") as stream:
             stream.write("\n# changed\n")

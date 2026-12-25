@@ -25,6 +25,8 @@ from urllib.request import Request, urlopen
 
 from packaging.markers import Marker
 from packaging.requirements import Requirement
+from packaging.tags import compatible_tags, cpython_tags
+from packaging.utils import parse_wheel_filename
 
 from update_oss_inventory import _runtime_packages
 
@@ -44,6 +46,7 @@ BUILD_INPUTS = (
     "docs/distribution/rebuild-windows.md",
 )
 STATES = {"pending", "verified"}
+WINDOWS_CPYTHON = "CPython (Windows配布)"
 
 
 def digest(data: bytes) -> str:
@@ -78,21 +81,11 @@ def safe_path(root: Path, relative: str) -> Path:
     return path
 
 
-def windows_wheel(url: str) -> bool:
-    """urlのwheelがCPython 3.12 Windows x64の候補かを判定する。"""
-    name = unquote(urlsplit(url).path).rsplit("/", 1)[-1]
-    try:
-        _, python_tag, abi, platform_tag = name[:-4].rsplit("-", 3)
-    except ValueError:
-        return False
-    if not name.endswith(".whl") or platform_tag not in ("any", "win_amd64"):
-        return False
-    tags = python_tag.split(".")
-    if {"py3", "cp312", "py312"}.intersection(tags):
-        return True
-    return abi == "abi3" and any(
-        re.fullmatch(r"cp3\d+", tag) and 32 <= int(tag[2:]) <= 312 for tag in tags
-    )
+def windows_python_version(root: Path) -> str:
+    """rootの通知manifestからWindows配布用CPythonの固定版を取得する。"""
+    return read_json(root / LICENSES / "manifest.json")["runtime"][WINDOWS_CPYTHON][
+        "version"
+    ]
 
 
 def current_inputs(root: Path, recipes: list[str]) -> dict[str, Any]:
@@ -106,18 +99,26 @@ def current_inputs(root: Path, recipes: list[str]) -> dict[str, Any]:
     selected = _runtime_packages(
         {"project": {"dependencies": requirements + build}}, packages
     )
+    runtime = read_json(root / LICENSES / "manifest.json")["runtime"]
+    python_version = runtime[WINDOWS_CPYTHON]["version"]
+    major, minor, _ = map(int, python_version.split("."))
+    interpreter = f"cp{major}{minor}"
+    platforms = ["win_amd64"]
+    # 通常版のABIを明示し、実行環境のOSやfree-threaded ABIに依存させない。
+    wheel_tags = set(cpython_tags((major, minor), [interpreter], platforms))
+    wheel_tags.update(compatible_tags((major, minor), interpreter, platforms))
     # Windowsで成立する依存辺だけを辿り、macOS専用のmacholib等を切り離す。
     environment = {
         "implementation_name": "cpython",
-        "implementation_version": "3.12.10",
+        "implementation_version": python_version,
         "os_name": "nt",
         "platform_machine": "AMD64",
         "platform_release": "",
         "platform_system": "Windows",
         "platform_version": "",
-        "python_full_version": "3.12.10",
+        "python_full_version": python_version,
         "platform_python_implementation": "CPython",
-        "python_version": "3.12",
+        "python_version": f"{major}.{minor}",
         "sys_platform": "win32",
         "extra": "",
     }
@@ -148,7 +149,11 @@ def current_inputs(root: Path, recipes: list[str]) -> dict[str, Any]:
             (
                 {"url": item["url"], "hash": item["hash"]}
                 for item in package.get("wheels", [])
-                if windows_wheel(item["url"])
+                if wheel_tags.intersection(
+                    parse_wheel_filename(
+                        unquote(urlsplit(item["url"]).path.rsplit("/", 1)[-1])
+                    )[3]
+                )
             ),
             key=lambda item: item["url"],
         )
@@ -172,12 +177,12 @@ def current_inputs(root: Path, recipes: list[str]) -> dict[str, Any]:
         if path.is_file()
     }
     return {
-        "target": "cp312-win_amd64",
+        "target": f"{interpreter}-win_amd64",
         "requires_python": project["project"]["requires-python"],
         "requirements": requirements,
         "build_requirements": build,
         "python": resolved,
-        "runtime": read_json(root / LICENSES / "manifest.json")["runtime"],
+        "runtime": runtime,
         "files": files,
         "notices": notice_files,
         "materials": {
@@ -195,6 +200,8 @@ def validate_ledger(root: Path, ledger: dict[str, Any]) -> None:
     ):
         raise ValueError("配布台帳のschema/stateが不正である")
     actual = current_inputs(root, ledger["recipes"])
+    if ledger.get("target") != actual["target"]:
+        raise ValueError("配布台帳の対象ABIが固定Python版と一致しない")
     if ledger["inputs"] != actual:
         changed = [key for key in actual if ledger["inputs"].get(key) != actual[key]]
         raise ValueError("配布台帳の入力が古い: " + ", ".join(changed))
@@ -321,6 +328,7 @@ def relink_key(ledger: dict[str, Any]) -> str:
         encoded(
             {
                 "assets": ledger["assets"],
+                "python": ledger["inputs"]["runtime"][WINDOWS_CPYTHON]["version"],
                 "native_sources": ledger["native_sources"],
                 "files": ledger["inputs"]["files"],
                 "lxml": ledger["inputs"]["python"]["lxml"],

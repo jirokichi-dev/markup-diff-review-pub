@@ -14,14 +14,20 @@ jobs:
       PYTHONUTF8: "1"
       UV_LINK_MODE: copy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           # Git metadataの検査でマージコミットの親と到達可能な履歴を確認する。
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - id: python
+        uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.12.10"
-      - run: python -m pip install uv
+          python-version: "3.14.11"
+          architecture: x64
+      - env:
+          SETUP_PYTHON_PATH: ${{ steps.python.outputs.python-path }}
+        run: |
+          "UV_PYTHON=$env:SETUP_PYTHON_PATH" >> $env:GITHUB_ENV
+          python -m pip install uv
       - name: Run the extracted source on Windows
         run: |
           $archive = Join-Path $env:RUNNER_TEMP 'source-release.zip'

@@ -3,29 +3,29 @@
     "pyo3/extension-module"
   ],
   "limits": "Target dependency graph is conservative; it does not prove every code path survives linking. License notifications do not approve Microsoft redistribution or recipient terms.",
-  "parent_version": "2.46.4",
-  "rust_commit": "59807616e1fa2540724bfbac14d7976d7e4a3860",
+  "parent_version": "2.50.5",
+  "rust_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
   "rust_library_notice": "rustc/share/doc/rust/COPYRIGHT-library.html",
-  "rust_manifest_sha256": "821ff14e4c4a1cbe1e8915f35aff0a3fbbdf8d293ad48ab8f31e3b0440c581f9",
-  "rust_manifest_url": "https://static.rust-lang.org/dist/channel-rust-1.95.0.toml",
+  "rust_manifest_sha256": "3051e859570f64a8c5acb9d09e87425db52c7d97287c67e8f6d57d7d34ef9258",
+  "rust_manifest_url": "https://static.rust-lang.org/dist/channel-rust-1.100.0.toml",
   "rust_notices": [
     "COPYRIGHT",
     "LICENSE-APACHE",
     "LICENSE-MIT"
   ],
   "rust_release_asset": {
-    "filename": "rustc-1.95.0-x86_64-pc-windows-msvc.tar.xz",
+    "filename": "rustc-1.100.0-x86_64-pc-windows-msvc.tar.xz",
     "id": "rust-standard-library-notices",
-    "sha256": "4cb1f3b578adc6541cbe13a6f85f1fd8c0ce643d90b506a36dee24c680864c67",
-    "url": "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-pc-windows-msvc.tar.xz"
+    "sha256": "4f1f70145ab94e1036b6a9fb0a1fa1393352999701699aedab4dd2724047149e",
+    "url": "https://static.rust-lang.org/dist/2026-11-12/rustc-1.100.0-x86_64-pc-windows-msvc.tar.xz"
   },
-  "rust_source_url": "https://github.com/rust-lang/rust/tree/59807616e1fa2540724bfbac14d7976d7e4a3860",
-  "rust_version": "1.95.0",
+  "rust_source_url": "https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "rust_version": "1.100.0",
   "schema": 1,
-  "source_commit": "cf67d4b3193c3fe43ede18612ed62785eee11382",
-  "source_tag": "v2.13.4",
-  "source_trace": "Cargo.toml and Cargo.lock match hash-validated sdist, ignoring trailing whitespace. Windows CPython 3.12 uses the PGO release workflow with stable Rust and default maturin PyO3 extension binding.",
-  "source_url": "https://github.com/pydantic/pydantic/tree/cf67d4b3193c3fe43ede18612ed62785eee11382/pydantic-core",
+  "source_commit": "1642a816171707dd8c58da6fff8061a59348402c",
+  "source_tag": "v2.14.4",
+  "source_trace": "PyPI wheel SHA-256 matches GitHub build attestation. Cargo.toml, Cargo.lock and pyproject.toml match hash-validated sdist. Windows x64 CPython 3.14 uses the PGO release workflow with Maturin 1.16.0 and PyO3 extension binding.",
+  "source_url": "https://github.com/pydantic/pydantic/tree/1642a816171707dd8c58da6fff8061a59348402c/pydantic-core",
   "target": "x86_64-pc-windows-msvc",
-  "upstream_build_definition": "https://github.com/pydantic/pydantic/blob/cf67d4b3193c3fe43ede18612ed62785eee11382/.github/workflows/ci.yml"
+  "upstream_build_definition": "https://github.com/pydantic/pydantic/blob/1642a816171707dd8c58da6fff8061a59348402c/.github/workflows/ci.yml"
 }

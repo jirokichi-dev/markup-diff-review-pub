@@ -25,7 +25,7 @@ VSCODE_ENTRYPOINT = Path("extensions/vscode/bridge.py")
 DATA_DIRS = ("templates", "static", "runtime/asciidoctor", "licenses", "locales")
 NODE_RUNTIME_DIR = Path("src") / PACKAGE_NAME / "runtime" / "node"
 WINDOWS_VERSION_FILE_NAME = "markup-diff-review-version.txt"
-NODE_VERSION = "24.22.1"
+NODE_VERSION = "24.24.0"
 # 開発環境のoptional importと配布対象OSで未使用のGUI部品を収集しない。
 EXCLUDED_BUNDLE_MODULES = (
     "black",

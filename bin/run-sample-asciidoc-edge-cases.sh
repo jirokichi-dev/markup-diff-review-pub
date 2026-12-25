@@ -13,7 +13,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 if ! command -v npm >/dev/null 2>&1; then
-  echo "npmが見つからない。Node.js 16以上とnpmをインストールする必要がある。" >&2
+  echo "npmが見つからない。Node.js 20以上とnpmをインストールする必要がある。" >&2
   exit 1
 fi
 

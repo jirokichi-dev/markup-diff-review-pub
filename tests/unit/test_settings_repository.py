@@ -1,6 +1,7 @@
 """保存先、移行優先順位、並行保存を検証する。"""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 import threading
@@ -42,7 +43,7 @@ def test_adr_sc_054_defaults_to_standard_for_invalid_or_unavailable_storage(
 ) -> None:
     """ADR-SC-054: 不正な値と読み書き不可の状態から標準へ復帰する。"""
     repository = ApplicationSettingsRepository(tmp_path / "settings.sqlite3")
-    with sqlite3.connect(repository.db_path) as connection:
+    with closing(sqlite3.connect(repository.db_path)) as connection, connection:
         connection.execute(
             "CREATE TABLE original_compare_preferences (id INTEGER, mode TEXT)"
         )
@@ -71,7 +72,7 @@ def test_adr_sc_051_settings_persistence_and_one_time_migration(tmp_path: Path) 
     settings_path = tmp_path / "settings.sqlite3"
     repository = ApplicationSettingsRepository(settings_path)
     assert repository.get() == ApplicationSettings()
-    with sqlite3.connect(settings_path) as connection:
+    with closing(sqlite3.connect(settings_path)) as connection, connection:
         assert connection.execute(
             "SELECT count(*) FROM application_settings"
         ).fetchone() == (0,)
@@ -129,7 +130,7 @@ def test_first_new_database_commits_defaults_without_later_import(
 def test_migrates_legacy_schema_without_adding_columns(tmp_path: Path) -> None:
     """tmp_pathの番号列がない旧DBを読み取り専用で取り込める。"""
     path = tmp_path / "old.sqlite3"
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute(
             "CREATE TABLE review_settings (id INTEGER, detect_heading_anchor_id_changes INTEGER, detect_link_attribute_changes INTEGER)"
         )
