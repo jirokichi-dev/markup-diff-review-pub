@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -318,18 +320,21 @@ class CommentRepository:
             )
         return self.get_review_settings()
 
-    def _connect(self) -> sqlite3.Connection:
-        """SQLite接続を作成する。
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        """SQLite接続を提供し、commit・rollbackの後にcloseする。
 
         Args:
             なし。
 
-        Returns:
+        Yields:
             sqlite3.Rowを返すよう設定済みのSQLite接続。
         """
-        connection = sqlite3.connect(self.db_path)
-        connection.row_factory = sqlite3.Row
-        return connection
+        # トランザクション終了時も接続が残るため、外側で明示的に閉じる。
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            connection.row_factory = sqlite3.Row
+            with connection:
+                yield connection
 
 
 def _row_to_comment(row: sqlite3.Row) -> Comment:

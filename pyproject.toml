@@ -1,6 +1,6 @@
 [project]
 name = "markup-diff-review"
-version = "1.0.2"
+version = "1.0.3"
 description = "Local web UI to compare Antora HTML output folders"
   readme = { file = "README.adoc", content-type = "text/plain" }
 requires-python = ">=3.12"
@@ -8,12 +8,15 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "jirokichi" }]
 dependencies = [
+  "anyio>=4.16.0",
   "beautifulsoup4>=4.12.0",
   "fastapi>=0.115.0",
   "jinja2>=3.1.0",
-  "lxml>=5.0.0",
+  "lxml>=6.2.1",
   "markdown-it-py>=4.0.0,<5",
   "mdit-py-plugins>=0.5.0,<1",
+  "soupsieve>=4.1.6",
+  "starlette>=1.11.2",
   "typer>=0.12.0",
   "uvicorn>=0.30.0",
 ]
@@ -22,11 +25,11 @@ dependencies = [
 markup-diff-review = "markup_diff_review.cli:cli"
 
 [dependency-groups]
-build = ["pyinstaller>=6.0.0"]
+build = ["pyinstaller>=6.0.0", "setuptools>=84.1.0"]
 dev = [
   { include-group = "build" },
   "babel>=2.17,<3",
-  "black>=23.0.0",
+  "black>=26.12.0",
   "pyright>=1.1.0",
   "pytest>=8.0",
   "pytest-cov>=4.0.0",

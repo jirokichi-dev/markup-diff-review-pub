@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tomllib
 from copy import deepcopy
@@ -12,6 +13,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from markup_diff_review.asciidoctor_runtime import (
+    EXPECTED_NODE_VERSION,
     convert_asciidoc,
     resolve_node_executable,
 )
@@ -23,7 +25,11 @@ from update_oss_inventory import (
     LICENSES_PATH,
     METADATA_PATH,
     NPM_PROJECTS,
+    PREVIEW_UV,
+    PREVIEW_WORKFLOW,
+    _constant,
     _runtime_packages,
+    _workflow_paths,
     generate_inventory,
     main,
 )
@@ -39,10 +45,7 @@ def inventory_root(tmp_path: Path) -> Path:
             for path in (PROJECT_ROOT / LICENSES_PATH).rglob("*")
             if path.is_file()
         ),
-        *(
-            path.relative_to(PROJECT_ROOT)
-            for path in (PROJECT_ROOT / ".github/workflows").glob("*.y*ml")
-        ),
+        *(path.relative_to(PROJECT_ROOT) for path in _workflow_paths(PROJECT_ROOT)),
     )
     for relative_path in sources:
         destination = tmp_path / relative_path
@@ -84,7 +87,7 @@ def _record_fixture_metadata(root: Path) -> None:
                 metadata["npm_selection_reasons"].setdefault(
                     name, "未記録（テスト用の合成依存）"
                 )
-    metadata["actions"]["actions/checkout"]["v5"] = {
+    metadata["actions"]["actions/checkout"]["v99.0.0"] = {
         "official_url": "https://github.com/actions/checkout"
     }
     (root / METADATA_PATH).write_text(json.dumps(metadata))
@@ -113,9 +116,8 @@ def _record_fixture_metadata(root: Path) -> None:
             for name, item in sorted(expected.items())
         },
     }
-    source = (root / "bin/prepare-asciidoctor-runtime.sh").read_text()
-    manifest["runtime"]["Node.js"]["version"] = (
-        "24.20.0" if "24.20.0" in source else "24.22.1"
+    manifest["runtime"]["Node.js"]["version"] = _constant(
+        root, "src/markup_diff_review/asciidoctor_runtime.py", "EXPECTED_NODE_VERSION"
     )
     manifest_path.write_text(json.dumps(manifest))
 
@@ -153,6 +155,7 @@ def _set_fixture_platform_condition(root: Path, condition: str) -> None:
         "notice_path",
         "ambiguous_lock",
         "windows_python",
+        "preview_uv",
     ],
 )
 def test_inventory_refuses_unreviewed_metadata_and_notices(
@@ -166,7 +169,15 @@ def test_inventory_refuses_unreviewed_metadata_and_notices(
     entry = manifest["python"]["fastapi"]
     if change == "windows_python":
         path = inventory_root / ".github/workflows/windows-tests.yml"
-        path.write_text(path.read_text().replace('"3.12.10"', '"3.12.999"'))
+        version = manifest["runtime"]["CPython (Windows配布)"]["version"]
+        path.write_text(path.read_text().replace(f'"{version}"', '"3.14.999"'))
+    elif change == "preview_uv":
+        path = inventory_root / PREVIEW_WORKFLOW
+        version = metadata["tools"][PREVIEW_UV]["verified_version"]
+        command = f"python -m pip install uv=={version}"
+        workflow = path.read_text(encoding="utf-8")
+        assert command in workflow
+        path.write_text(workflow.replace(command, "python -m pip install uv==99.0.0"))
     elif change == "metadata_missing":
         del metadata["python"]["fastapi"][entry["version"]]
     elif change == "metadata_url":
@@ -212,6 +223,7 @@ def test_inventory_refuses_unreviewed_metadata_and_notices(
         "npm_override",
         "node_version",
         "ci_version",
+        "preview_checkout",
     ],
 )
 def test_dependency_changes_require_document_regeneration(
@@ -261,7 +273,8 @@ def test_dependency_changes_require_document_regeneration(
         elif change == "npm_version":
             lock["packages"]["node_modules/argparse"]["version"] = "99.0.0"
         else:
-            manifest["overrides"]["another-oss"] = "2.0.0"
+            # overrideを持たない現行の依存定義でも追加による変更を検証する。
+            manifest.setdefault("overrides", {})["another-oss"] = "2.0.0"
         manifest_path.write_text(json.dumps(manifest))
         lock_path.write_text(json.dumps(lock))
     elif change == "node_version":
@@ -271,13 +284,21 @@ def test_dependency_changes_require_document_regeneration(
             "src/markup_diff_review/asciidoctor_runtime.py",
         ):
             path = root / relative
-            path.write_text(path.read_text().replace("24.22.1", "24.20.0"))
+            path.write_text(path.read_text().replace(EXPECTED_NODE_VERSION, "24.99.0"))
     else:
-        # 専用CIを削除したため、配布workflowの依存変更で検証する。
-        workflow = root / ".github/workflows/macos-builds.yml"
-        workflow.write_text(
-            workflow.read_text().replace("actions/checkout@v4", "actions/checkout@v5")
+        # 配布workflowと公開プレビューテンプレートの参照変更を検証する。
+        workflow = root / (
+            PREVIEW_WORKFLOW
+            if change == "preview_checkout"
+            else ".github/workflows/macos-builds.yml"
         )
+        updated, count = re.subn(
+            r"(?<=uses: actions/checkout@)[^ \n]+",
+            "v99.0.0",
+            workflow.read_text(encoding="utf-8"),
+        )
+        assert count == (2 if change == "preview_checkout" else 1)
+        workflow.write_text(updated, encoding="utf-8")
 
     before = (root / DOCUMENT_PATH).read_bytes()
     assert main(["--check"], root=root) == 1
@@ -312,7 +333,7 @@ def test_inventory_preserves_nested_versions_and_platform_conditions(
 @pytest.mark.parametrize(
     "relative_path, old, new",
     [
-        ("bin/prepare-asciidoctor-runtime.ps1", "24.22.1", "24.20.0"),
+        ("bin/prepare-asciidoctor-runtime.ps1", EXPECTED_NODE_VERSION, "24.99.0"),
         ("src/markup_diff_review/runtime/asciidoctor/package.json", "4.0.6", "4.0.7"),
         (
             "src/markup_diff_review/runtime/asciidoctor/package-lock.json",
@@ -373,10 +394,7 @@ def test_inventory_generation_is_deterministic(
     paths = (
         *SOURCE_PATHS,
         DOCUMENT_PATH,
-        *(
-            path.relative_to(inventory_root)
-            for path in (inventory_root / ".github/workflows").glob("*.y*ml")
-        ),
+        *(path.relative_to(inventory_root) for path in _workflow_paths(inventory_root)),
     )
     for relative in paths:
         path = inventory_root / relative

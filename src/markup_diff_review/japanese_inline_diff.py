@@ -6,6 +6,7 @@ from functools import lru_cache
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 from markup_diff_review.asciidoctor_runtime import (
     AsciidoctorRuntimeError,
@@ -138,12 +139,14 @@ def _split_words(node: Path, texts: tuple[str, ...]) -> tuple[tuple[str, ...], .
         node: 現在の実行形態で利用するNode.js。
         texts: 上限内で分割を要求する本文。
     """
+    # 配布物から展開されたNode.jsは初回起動に時間がかかることがある。
+    timeout_seconds = 5 if getattr(sys, "frozen", False) else 2
     result = subprocess.run(
         (str(node), "-e", _SEGMENT_SCRIPT),
         input=json.dumps(texts, ensure_ascii=True),
         capture_output=True,
         encoding="utf-8",
-        timeout=2,
+        timeout=timeout_seconds,
         check=True,
         creationflags=subprocess_creation_flags(),
     )

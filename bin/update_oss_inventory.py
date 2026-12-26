@@ -25,6 +25,8 @@ NODE_PREPARATION_SCRIPTS = (
     Path("bin/prepare-asciidoctor-runtime.sh"),
     Path("bin/prepare-asciidoctor-runtime.ps1"),
 )
+PREVIEW_WORKFLOW = Path(".github/workflows/pr-document-previews.yml")
+PREVIEW_UV = "uv (公開PRプレビュー)"
 SOURCE_PATHS = (
     Path("pyproject.toml"),
     Path("uv.lock"),
@@ -37,17 +39,21 @@ SOURCE_PATHS = (
     Path("src/markup_diff_review/asciidoctor_runtime.py"),
     Path("src/markup_diff_review/git_capability.py"),
     Path("antora/antora-playbook.yml"),
+    PREVIEW_WORKFLOW,
     METADATA_PATH,
     LICENSES_PATH / "manifest.json",
 )
 # 用途説明は現在の直接依存を対象とし、間接依存は親の指定から掲載する。
 PURPOSES = {
+    "anyio": "Starletteの非同期処理",
     "beautifulsoup4": "HTML解析・本文抽出",
     "fastapi": "ローカルWeb API",
     "jinja2": "HTMLテンプレート",
     "lxml": "HTML・XML処理",
     "markdown-it-py": "Markdown変換",
     "mdit-py-plugins": "脚注・数式・タスクリストなど",
+    "soupsieve": "CSSセレクター評価",
+    "starlette": "ASGI・静的ファイル配信",
     "typer": "CLI",
     "uvicorn": "Webサーバー",
     "babel": "翻訳文言の抽出・カタログ生成",
@@ -58,6 +64,7 @@ PURPOSES = {
     "pytest-cov": "カバレッジ収集",
     "pytest-playwright": "ブラウザテスト",
     "ruff": "静的解析",
+    "setuptools": "PyInstallerのビルド補助・lxmlのwheel再構築",
 }
 
 
@@ -425,6 +432,13 @@ def _npm_inventory(
     return section, packages
 
 
+def _workflow_paths(root: Path) -> list[Path]:
+    """root内の有効なworkflowと公開テンプレートを重複なしで返す。"""
+    workflows = (root / ".github/workflows").glob("*.y*ml")
+    templates = (root / PREVIEW_WORKFLOW.parent).glob("*.y*ml")
+    return sorted(set(workflows).union(templates))
+
+
 def generate_inventory(root: Path) -> str:
     """rootの依存定義と固定設定から、導入環境によらない一覧全文を返す。"""
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
@@ -493,6 +507,17 @@ def generate_inventory(root: Path) -> str:
     if ui_match is None:
         raise ValueError("Antora UIの取得URLがない")
     ui_url = ui_match.group(1)
+    # 公開プレビューで固定したuvを、通常の開発環境で使うuvと分けて記録する。
+    preview_uv_versions = re.findall(
+        r"^[ \t]*python -m pip install uv==(\d+\.\d+\.\d+)[ \t]*$",
+        (root / PREVIEW_WORKFLOW).read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    preview_uv_version = metadata["tools"][PREVIEW_UV]["verified_version"]
+    if preview_uv_versions != [preview_uv_version]:
+        raise ValueError(
+            "公開プレビューのuv固定版と確認済みのOSSメタデータが一致しない"
+        )
     external_rows = [
         (
             "Python",
@@ -506,6 +531,7 @@ def generate_inventory(root: Path) -> str:
         ("Git", f"{git_version}以上（同梱しない）", "Git管理文書・2リビジョンの比較"),
         ("Node.js", node_versions[0], "配布用AsciiDoc変換ランタイム"),
         ("uv", "未固定", "Python依存管理・コマンド実行"),
+        (PREVIEW_UV, preview_uv_version, "公開PRの文書差分を生成する比較CLIの導入"),
         ("npm", "未固定（開発用Node.jsの付属版）", "JavaScript依存の導入"),
         ("Chromium", "Playwrightに対応する版", "e2eブラウザ"),
         ("Antora Default UI", f"取得元: ``{ui_url}``", "文書サイトUI"),
@@ -523,7 +549,7 @@ def generate_inventory(root: Path) -> str:
         for row in external_rows
         if row[0] not in ("PlantUML", "Structurizr CLI", "Java", "Graphviz")
     ]
-    workflows = sorted((root / ".github/workflows").glob("*.y*ml"))
+    workflows = _workflow_paths(root)
     action_rows = sorted(
         {
             (action, path.relative_to(root).as_posix())
@@ -594,7 +620,9 @@ uv run python bin/update_oss_inventory.py --check
 """
     sources = "\n".join(
         f"* link:{{repo-file-root}}{path.as_posix()}[{path.as_posix()}]"
-        for path in (*SOURCE_PATHS, *(path.relative_to(root) for path in workflows))
+        for path in dict.fromkeys(
+            (*SOURCE_PATHS, *(path.relative_to(root) for path in workflows))
+        )
     )
     return "\n".join(
         [

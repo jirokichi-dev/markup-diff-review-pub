@@ -31,6 +31,7 @@ from distribution_materials import (
     read_json,
     safe_path,
     verify_assets,
+    windows_python_version,
 )
 from relink_windows import extract_archive
 
@@ -42,7 +43,9 @@ PREFIX = "runtime/rust-pydantic-core/"
 
 
 def parent_assets(root: Path) -> list[dict[str, Any]]:
-    """rootのlockfileからCPython 3.12 Windows x64のpydantic-core取得物を返す。"""
+    """rootから配布用CPythonのABIに合うpydantic-core取得物を返す。"""
+    major, minor, _ = windows_python_version(root).split(".")
+    abi = f"cp{major}{minor}"
     lock = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
     candidates = [item for item in lock["package"] if item["name"] == "pydantic-core"]
     if len(candidates) != 1:
@@ -51,7 +54,7 @@ def parent_assets(root: Path) -> list[dict[str, Any]]:
     wheels = [
         item
         for item in package["wheels"]
-        if item["url"].endswith("cp312-cp312-win_amd64.whl")
+        if item["url"].endswith(f"-{abi}-{abi}-win_amd64.whl")
     ]
     if len(wheels) != 1:
         raise ValueError("対象のpydantic-core wheelを確認する必要がある")

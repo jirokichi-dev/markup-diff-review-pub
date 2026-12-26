@@ -7,10 +7,13 @@ import difflib
 import json
 import os
 from pathlib import Path
+import platform
+import re
 import shutil
 import socket
 import subprocess
 import sys
+import sysconfig
 import tarfile
 import time
 from urllib.request import urlopen
@@ -28,6 +31,7 @@ from distribution_materials import (
     safe_path,
     validate_ledger,
     verify_assets,
+    windows_python_version,
 )
 
 
@@ -77,8 +81,15 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> None:
 
 def relink(cache: Path, work: Path, sdk: str) -> dict:
     """cacheの固定資料をworkへ展開し、sdkを指定して改変・リンク・実起動を検証する。"""
-    if sys.platform != "win32" or sys.version_info[:3] != (3, 12, 10):
-        raise ValueError("Windows x64 CPython 3.12.10で実行すること")
+    python_version = windows_python_version(ROOT)
+    if (
+        sys.platform != "win32"
+        or platform.machine().lower() != "amd64"
+        or sys.implementation.name != "cpython"
+        or platform.python_version() != python_version
+        or sysconfig.get_config_var("Py_GIL_DISABLED")
+    ):
+        raise ValueError(f"Windows x64の通常版CPython {python_version}で実行すること")
     if not shutil.which("msbuild") or not shutil.which("cl"):
         raise ValueError("Visual Studio 2022 x64 Native Tools環境が必要である")
     sdk = sdk.rstrip("\\/")
@@ -189,7 +200,10 @@ def relink(cache: Path, work: Path, sdk: str) -> dict:
             [
                 sys.executable,
                 "-c",
-                "import json; from lxml import etree; print(json.dumps({'libxml2': etree.LIBXML_COMPILED_VERSION, 'libxslt': etree.LIBXSLT_COMPILED_VERSION}))",
+                "import json; from lxml import etree; print(json.dumps({"
+                "'libxml2': etree.LIBXML_COMPILED_VERSION, "
+                "'libxslt': etree.LIBXSLT_COMPILED_VERSION, "
+                "'libiconv': etree.ICONV_COMPILED_VERSION}))",
             ],
             cwd=work,
             env=original_env,
@@ -198,12 +212,10 @@ def relink(cache: Path, work: Path, sdk: str) -> dict:
             check=True,
         ).stdout
     )
-    # wheel自身が返すリンク版も、ソース・release日時からの対応付けと照合する。
+    # wheelのヘッダー由来の版を、元ビルドログと固定ソースの照合結果へ結び付ける。
     for name, observed in original_versions.items():
         source = next(item for item in ledger["native_sources"] if item["name"] == name)
-        import re
-
-        version = re.search(r"\d+\.\d+\.\d+", source["version"])
+        version = re.match(r"\d+(?:\.\d+)+", source["version"])
         if version is None or list(map(int, version.group().split("."))) != observed:
             raise ValueError(f"原版wheelと固定ソースの版が異なる: {name}")
     original = subprocess.run(

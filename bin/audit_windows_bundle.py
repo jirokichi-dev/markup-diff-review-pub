@@ -134,6 +134,17 @@ def audit_bundle(artifact: Path, package_dir: Path) -> dict[str, Any]:
         expected = (package_dir / "licenses" / relative).read_bytes()
         if archive.extract(bundled) != expected:
             raise ValueError(f"exeのOSS通知が一致しない: {relative}")
+    # 配布ZIPからそのまま同梱するNode.js通知は、WindowsのCRLFだけを正規化して照合する。
+    node_notice = "runtime/node/LICENSE"
+    bundled_node_notice = names.get(f"markup_diff_review/{node_notice}")
+    if bundled_node_notice is None:
+        raise ValueError("exeにNode.js配布物のOSS通知がない")
+    expected_node_notice = (package_dir / "licenses" / node_notice).read_bytes()
+    if (
+        archive.extract(bundled_node_notice).replace(b"\r\n", b"\n")
+        != expected_node_notice
+    ):
+        raise ValueError("exeのNode.js配布物のOSS通知が一致しない")
     entries = []
     modules = []
     for normalized, original in sorted(names.items()):
@@ -193,6 +204,12 @@ def main() -> None:
             "expat": pyexpat.EXPAT_VERSION,
             "mpdecimal": _decimal.__libmpdec_version__,
         }
+        if zlib_ng := getattr(zlib, "ZLIBNG_VERSION", None):
+            report["build_python_runtime_versions"]["zlib-ng"] = zlib_ng
+        if sys.version_info >= (3, 14):
+            from compression import zstd
+
+            report["build_python_runtime_versions"]["zstd"] = zstd.zstd_version
     # DLL名から由来を推測せず、同じhashのビルド入力の所在を記録する。
     analysis = args.analysis or Path("build") / args.artifact.stem / "Analysis-00.toc"
     if analysis.is_file():

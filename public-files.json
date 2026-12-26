@@ -6,11 +6,11 @@
     },
     ".github/workflows/macos-builds.yml": {
       "mode": 420,
-      "sha256": "747cb498907ed3451aaa1a2f41ad8e6da79cb81d854e1f1d5a0d93eab54a065a"
+      "sha256": "d2f06095ec8e7db8cec8b48561e72feac543736e6290beaf722c7942ef9a3477"
     },
     ".github/workflows/pr-document-previews.yml": {
       "mode": 420,
-      "sha256": "ab1b11e91f39a0daa8be080d3ca620c1d76b50033457a5b65b99ef8af4c3752b"
+      "sha256": "bcc46bafc7d1fefd6e71070913e761b211b5c18b6de0b7c0b86ed69c1ee83c93"
     },
     ".github/workflows/request-pr-document-preview.yml": {
       "mode": 420,
@@ -18,7 +18,7 @@
     },
     ".github/workflows/windows-tests.yml": {
       "mode": 420,
-      "sha256": "6fbc8377b04529f071c98a49a8bb56baf366cb6c906f1f4de2c7adbbbf270038"
+      "sha256": "02d265e1c74426400d1b509a20369d84fe7e7ab66a584bc4acd868b6af0b3a1a"
     },
     ".gitignore": {
       "mode": 420,
@@ -42,7 +42,7 @@
     },
     "bin/audit_windows_bundle.py": {
       "mode": 420,
-      "sha256": "b478b596d8e8b8e4ff5864b8a53b82069c313613c628032b1e52fe373fb585a1"
+      "sha256": "551d7d631aee5304ab4e9f583ab247aa278eae6a6c9280f8d2b69a73d5fe0e86"
     },
     "bin/build-exe.ps1": {
       "mode": 420,
@@ -74,7 +74,7 @@
     },
     "bin/distribution_materials.py": {
       "mode": 420,
-      "sha256": "e6ce2ddd775748ca28bfe8766970725b2324d09fe43c5793b6db1b3f7e16057c"
+      "sha256": "4e822a7d69761b70214f90378f8931443c0a54ef52496deb3813f13f13bcbe33"
     },
     "bin/install-msix-certificate.bat": {
       "mode": 420,
@@ -102,11 +102,11 @@
     },
     "bin/prepare-asciidoctor-runtime.ps1": {
       "mode": 420,
-      "sha256": "5443791884c779d9f035a02dfc3bf0918046a06daf969bfaed3c42f88bbe382d"
+      "sha256": "6f14b5cd4d1ffb2eb8714f048c4618290dc4f3af8db12265063811ec5b9319b4"
     },
     "bin/prepare-asciidoctor-runtime.sh": {
       "mode": 493,
-      "sha256": "67e65c280dfabe76d27313ea55a46cfe1da2aa3e8a94187793210879cdcc91d0"
+      "sha256": "83e88eb81c62b8320ef4c16258b8ff9131bdc0adbc6101eade51414c9e2bbecf"
     },
     "bin/public_source_checks.py": {
       "mode": 420,
@@ -114,11 +114,11 @@
     },
     "bin/relink_windows.py": {
       "mode": 420,
-      "sha256": "2136ae9204d4b26c6546a2a6bc13df54369906888d2b0fcc0dbc649adf68c1e3"
+      "sha256": "e2d7cee5c6993ab934e708c83b051c1f477147a672cf76a5af19792bc6c25eef"
     },
     "bin/run-sample-asciidoc-edge-cases.sh": {
       "mode": 493,
-      "sha256": "4cebae95012c45ab1f8068c368f46f875a1ec24b057b4a7544c5a25c89742f52"
+      "sha256": "ad57fb8d5f9249c293e98e220aaf3bff764ab025f233900aee7fb4db6f825322"
     },
     "bin/run-sample-example01.sh": {
       "mode": 493,
@@ -138,55 +138,59 @@
     },
     "bin/update_oss_inventory.py": {
       "mode": 420,
-      "sha256": "29744076830255f11bcb555f73aab84df0040b79f479eb117f1e71fe049acd0f"
+      "sha256": "8d4932d6b775212c5a806c119553f12c176ca6a503c8d1cabbcfce00501056bc"
     },
     "bin/update_rust_notices.py": {
       "mode": 420,
-      "sha256": "8086de404c624829d46544f09d4ba3de2bcb08317cb41a27c17c8bf8775f7a96"
+      "sha256": "01fcc176d2b2ac976005b5b8bea5744f05cbcb7546dbe6a1973e9ed3a21cc8ed"
+    },
+    "docs/audits/lxml-6.2.1-source-trace.json": {
+      "mode": 420,
+      "sha256": "398d34bad0fcebdb5aaf8f82cae405a212e9630ece2bf6bc2312fc33b584a2c0"
     },
     "docs/audits/pydantic-core-windows-20261031.json": {
       "mode": 420,
-      "sha256": "b034630d7d974d34d8e4f72695e9ceb6606f58476e513ad62c9e97f48b742939"
+      "sha256": "0ddc4eeaa13045d84fccea015a2d608d66d640ef9b69386c79f570da238b1eb8"
     },
     "docs/dependencies.adoc": {
       "mode": 420,
-      "sha256": "a6437939e368a09e09cff7317f4f246a91604080e9dcf19910eda19b1d4e9ee0"
+      "sha256": "ae040defdd54b9aae457bc08de5cabc33ac04e84971c64b541069aa81fd04b17"
     },
     "docs/design/markup-diff-review-test-plan.adoc": {
       "mode": 420,
-      "sha256": "11c1891e9ce254821d5da37ddd827ea34c6dcbf11657bfc6ef41b63e1fd9aa3a"
+      "sha256": "8eefa5643efc74b901ce801d9a35b71f0edfd3e40153ad9ff0fb6e370d992f2d"
     },
     "docs/distribution/pydantic-core-Cargo.lock": {
       "mode": 420,
-      "sha256": "c3c27fc600d7dafd149229c6501271dbc5f6b4f7b1bfa116b32e77217c2b5038"
+      "sha256": "1ddf927d1c3788643c4b92a25060ef5bea64d0b081bda7c517193fb531506444"
     },
     "docs/distribution/pydantic-core-rust-policy.json": {
       "mode": 420,
-      "sha256": "f806bc824fd5ec4ca2ceaa4b3b2295e45c9c0f2bfe17a5c352631667c120ab29"
+      "sha256": "c3995ca049d2f7249888dc0364df2b944031400921b454abd807cd8d26babf84"
     },
     "docs/distribution/rebuild-windows.md": {
       "mode": 420,
-      "sha256": "805c24253db41e300a9cc5b4713365afad3ddd2390d6d4089924582671bd16e3"
+      "sha256": "5676bda9242b16865cc3f514be14635c876343b239829eba3eef9303e849dbac"
     },
     "docs/distribution/recipient-guide.md": {
       "mode": 420,
-      "sha256": "2a91bcdc702bf063bfa4cbc5377b550a9509e6aa5a798feda1ccc7f38b7b89a7"
+      "sha256": "b660e230b020a191121a5dacc7c3e1968f2fd9b33b5807b63e7566968ef80660"
     },
     "docs/distribution/recipient-terms.md": {
       "mode": 420,
-      "sha256": "4e997c90f5634242e7ed5f5e38987a5386483ddd35bc81b6d511492ec5ea0b77"
+      "sha256": "52f12535434460977d6b2e6049aaa766b403b562bee8349045dec2407cf8ce7f"
     },
     "docs/distribution/vscode-vsix.md": {
       "mode": 420,
-      "sha256": "35b04a95fca99f10fd114be134c5e7641d092a7b53982094bcd83f10be340774"
+      "sha256": "99f1c4ed0d3686790a61c23f158e1e4368bcc4702c597ef160f45b699cc28586"
     },
     "docs/distribution/windows-x64.json": {
       "mode": 420,
-      "sha256": "0eb62beaeed54d330e26bd29dea562abb27f0d3556831964ade70d8740a8d884"
+      "sha256": "68af60412cd08fca33b53149c266712e6b4e8bdff440271ce60a00b9b954aa88"
     },
     "docs/history.adoc": {
       "mode": 420,
-      "sha256": "971e9db4cf1723959ea4f04b325391476104ecf57499c12f77f868132153144d"
+      "sha256": "92c580f9f058587048666ea6f1bed781d833b95ebacc176e8e476b688cc2ba95"
     },
     "docs/images/markup-diff-review-demo.gif": {
       "mode": 420,
@@ -194,11 +198,11 @@
     },
     "docs/oss-inventory.adoc": {
       "mode": 420,
-      "sha256": "81dc8ba51d6e7fab24493c2c60271353190fa1db412a6b96a6b557b78394fa6c"
+      "sha256": "c34a9e5f0599950f5357866cbfe2fb8c0c96dc35e9ff8aa0f959940a2689bd89"
     },
     "docs/oss-metadata.json": {
       "mode": 420,
-      "sha256": "df5de0bba1330fab265b31b6778efdbefd8e9b2d6b6f5abf59e12d289bd0743b"
+      "sha256": "854b62f1c3b6232ee9e6affd5bfc1f486868af2747ae462998bb7bff4225c003"
     },
     "docs/specs.adoc": {
       "mode": 420,
@@ -206,7 +210,7 @@
     },
     "extensions/vscode/README.md": {
       "mode": 420,
-      "sha256": "38b1e3ea49a7976769df13e6aebf7cbd38c05342eeafb5647b2a1428479819e6"
+      "sha256": "78554cd32dd523f9b213072509befc559c8d228edbb753ffa3643bbb6215b8d9"
     },
     "extensions/vscode/bridge.py": {
       "mode": 420,
@@ -254,7 +258,7 @@
     },
     "pyproject.toml": {
       "mode": 420,
-      "sha256": "3f274439d5e9a11bf5916beffe405a5d3597218a3957dda70b570961225122d6"
+      "sha256": "767fb1949e6b9d0d572f0f630f6079b620fc2e9acfc0983ccecba99d0c2d55ca"
     },
     "sample/asciidoc-edge-cases/.gitignore": {
       "mode": 420,
@@ -262,7 +266,7 @@
     },
     "sample/asciidoc-edge-cases/README.adoc": {
       "mode": 420,
-      "sha256": "189107b8dbf075b79650259fc3de7cff4032627e649e973f37dfaa335b59875d"
+      "sha256": "57237463a7dad55dc998f8fbc2abfb91245140cfd69d8c2078c069eaacccc1b9"
     },
     "sample/asciidoc-edge-cases/antora-playbook-new.yml": {
       "mode": 420,
@@ -374,11 +378,11 @@
     },
     "sample/asciidoc-edge-cases/package-lock.json": {
       "mode": 420,
-      "sha256": "b5e82bf4f04fcc1b68d5b612e454c6fbe599c6c1165ffe2ddf77ef7255352872"
+      "sha256": "0696d50e24d0c0d7f3766522392f10852abc256b870fa32e3678eff822067c72"
     },
     "sample/asciidoc-edge-cases/package.json": {
       "mode": 420,
-      "sha256": "17ecf65c0a183cf6a4aa464fb01bccee187f1b6122545b4c39e10a549ccef917"
+      "sha256": "3104f03154ea973be4279a0f19639f49cb2655972cb8c7daa17b0a0fd0ef2472"
     },
     "sample/example01/README.md": {
       "mode": 420,
@@ -550,15 +554,15 @@
     },
     "src/markup_diff_review/__init__.py": {
       "mode": 420,
-      "sha256": "dcb276af90503136480d7bcd0f6b2ec16450abaceb192d9abd905d42b5f28935"
+      "sha256": "a179e05dcba50b8056a9b1e5c261c165293b93495894b8f9bc76df47a680502d"
     },
     "src/markup_diff_review/asciidoctor_runtime.py": {
       "mode": 420,
-      "sha256": "be8e81a4b16badf6894b68e01f0b1ef2845b6080011ffe38d94d0150262b6482"
+      "sha256": "e174f67370d83d5213a84abf0d69ce266b79099f9386a19b404210659497b3d3"
     },
     "src/markup_diff_review/build_exe.py": {
       "mode": 420,
-      "sha256": "19769cc7a6fb08de75e9daccf016bd0b7383323d57df663b048194438343ea96"
+      "sha256": "9d320505e738fd197e45cf97f0603af45a3ab90bf3749e9fa5e952522d79c515"
     },
     "src/markup_diff_review/cli.py": {
       "mode": 420,
@@ -610,7 +614,7 @@
     },
     "src/markup_diff_review/japanese_inline_diff.py": {
       "mode": 420,
-      "sha256": "33a3c9383b3025bce7f0ea9e4fa78ed8da294500f68f9e615f9599c7ac96f3bb"
+      "sha256": "de405c5e5a1378a0d46684415e96aea1157339277592f4b9077edb343ead4d5c"
     },
     "src/markup_diff_review/licenses/annotated-doc/00-LICENSE": {
       "mode": 420,
@@ -662,7 +666,7 @@
     },
     "src/markup_diff_review/licenses/lxml/01-LICENSES.txt": {
       "mode": 420,
-      "sha256": "ddf783560b658ccfcb5127496687353e76f02c02973b7ff8fa6374be4d1c5a1b"
+      "sha256": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c"
     },
     "src/markup_diff_review/licenses/lxml/02-elementtree.txt": {
       "mode": 420,
@@ -670,7 +674,7 @@
     },
     "src/markup_diff_review/licenses/manifest.json": {
       "mode": 420,
-      "sha256": "8907609c739be24600945d9907b30fbdb7777bdb90bbbbe4f6da5a95cfc9467c"
+      "sha256": "c9ed867da3fa5352a5422faa008f45250fff1d79c8fc84c56bf75871bea16e3d"
     },
     "src/markup_diff_review/licenses/markdown-it-py/00-LICENSE": {
       "mode": 420,
@@ -742,15 +746,15 @@
     },
     "src/markup_diff_review/licenses/runtime/cpython/Doc-license.rst": {
       "mode": 420,
-      "sha256": "341832873fd316a37927e79385093fbbfd40a467428480835fe435a80cadf4e5"
+      "sha256": "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd"
     },
     "src/markup_diff_review/licenses/runtime/cpython/LICENSE.txt": {
       "mode": 420,
-      "sha256": "a4771d2216653fca4e3472566a762ba8ce5358f6f6599455fe7cfaceb60d14b3"
+      "sha256": "939d8e9fa591cbaff0d51e777edb4c1002045d2600ce43a1ae28530cecfc5b88"
     },
     "src/markup_diff_review/licenses/runtime/cpython/expat-COPYING": {
       "mode": 420,
-      "sha256": "122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534"
+      "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
     },
     "src/markup_diff_review/licenses/runtime/cpython/hacl-0-NOTICE.txt": {
       "mode": 420,
@@ -758,27 +762,47 @@
     },
     "src/markup_diff_review/licenses/runtime/cpython/hacl-1-NOTICE.txt": {
       "mode": 420,
-      "sha256": "54079ca9757dbaa2a54053fbd9be60f77c5e06695fa997191fc141cd20d41d59"
+      "sha256": "41e75e8d17f54de252b7d8e1d1ebcd0687612baaa6fdc346298c9a99d2f01d02"
     },
     "src/markup_diff_review/licenses/runtime/cpython/hacl-2-NOTICE.txt": {
       "mode": 420,
-      "sha256": "6b7cb4bd5441f287eeb8b745073c11bc5d2974252bec3b6d8c101ff67f918a26"
+      "sha256": "3756cafb65c05e4460ca8bc4490daf6dcb27ba4e8b5adad784c59f0a5090df9f"
+    },
+    "src/markup_diff_review/licenses/runtime/cpython/mpdecimal-COPYRIGHT.txt": {
+      "mode": 420,
+      "sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2"
+    },
+    "src/markup_diff_review/licenses/runtime/cpython/zlib-ng-LICENSE.md": {
+      "mode": 420,
+      "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee"
+    },
+    "src/markup_diff_review/licenses/runtime/cpython/zstd-divsufsort-NOTICE.txt": {
+      "mode": 420,
+      "sha256": "49ea9487741f926c49d0e6a4da9ffde7e315d413f5f823830acd743fdedb2afa"
+    },
+    "src/markup_diff_review/licenses/runtime/cpython/zstd-threading-NOTICE.txt": {
+      "mode": 420,
+      "sha256": "bc7cabc82e9e352141083bba3fd2b193c53fa6efc47de4997061d868f0999934"
+    },
+    "src/markup_diff_review/licenses/runtime/cpython/zstd-xxhash-NOTICE.txt": {
+      "mode": 420,
+      "sha256": "568b93918150d15c819edf317bc248a949723dcf1f7d1c7e1c38635d8813a135"
     },
     "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/00-COPYING.LIB": {
       "mode": 420,
-      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+      "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
     },
     "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/01-iconv.c": {
       "mode": 420,
-      "sha256": "9fffb3f5516afb569ab252d24a8759d8bc4748f82708611b3ae9321e3054d47d"
+      "sha256": "beab354c6e93c2d1ecfa32c64e54704a81558c028dcdbda53dc9657d89ced799"
     },
     "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/02-localcharset.c": {
       "mode": 420,
       "sha256": "8688d109c42fea2a15d0c92c3cfbeb35888a6d94ba6ce9bb459f6071b6178e29"
     },
-    "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/03-relocatable.c": {
+    "src/markup_diff_review/licenses/runtime/lxml-native/libiconv/03-compat.c": {
       "mode": 420,
-      "sha256": "fccff72dd31144cee83402a5d93adabaea5fb95694d426e3d6db27d20c3b3f84"
+      "sha256": "6fae62c36806818088dfa0002733219f651d460a9f28ab96f6163db665033729"
     },
     "src/markup_diff_review/licenses/runtime/lxml-native/libxml2/00-Copyright": {
       "mode": 420,
@@ -810,7 +834,7 @@
     },
     "src/markup_diff_review/licenses/runtime/node/LICENSE": {
       "mode": 420,
-      "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
+      "sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/ahash/00-LICENSE-APACHE": {
       "mode": 420,
@@ -828,13 +852,13 @@
       "mode": 420,
       "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
     },
-    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/allocator-api2/00-LICENSE-APACHE": {
+    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/arrayvec/00-LICENSE-APACHE": {
       "mode": 420,
-      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
     },
-    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/allocator-api2/01-LICENSE-MIT": {
+    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/arrayvec/01-LICENSE-MIT": {
       "mode": 420,
-      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      "sha256": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871"
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/base64/00-LICENSE-APACHE": {
       "mode": 420,
@@ -842,7 +866,7 @@
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/base64/01-LICENSE-MIT": {
       "mode": 420,
-      "sha256": "0dd882e53de11566d50f8e8e2d5a651bcf3fabee4987d70f306233cf39094ba7"
+      "sha256": "ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c"
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/bitvec/00-LICENSE.txt": {
       "mode": 420,
@@ -955,6 +979,14 @@
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/idna_adapter/01-LICENSE-MIT": {
       "mode": 420,
       "sha256": "8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726"
+    },
+    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/indexmap/00-LICENSE-APACHE": {
+      "mode": 420,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/indexmap/01-LICENSE-MIT": {
+      "mode": 420,
+      "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/itoa/00-LICENSE-APACHE": {
       "mode": 420,
@@ -1122,7 +1154,7 @@
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/rust-std/03-COPYRIGHT-library.html.txt": {
       "mode": 420,
-      "sha256": "c0a0b66f233b198917ad3c193dad13fd65075a1b0b60bd8374c7b41f01f923a2"
+      "sha256": "8d60d849a075491b3ebe0500b2f8712594a2265b615021cb7914d4b40a6328ed"
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/serde/00-LICENSE-APACHE": {
       "mode": 420,
@@ -1167,14 +1199,6 @@
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/stable_deref_trait/01-LICENSE-MIT": {
       "mode": 420,
       "sha256": "5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7"
-    },
-    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/static_assertions/00-LICENSE-APACHE": {
-      "mode": 420,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    "src/markup_diff_review/licenses/runtime/rust-pydantic-core/static_assertions/01-LICENSE-MIT": {
-      "mode": 420,
-      "sha256": "ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061"
     },
     "src/markup_diff_review/licenses/runtime/rust-pydantic-core/strum/00-LICENSE": {
       "mode": 420,
@@ -1350,7 +1374,7 @@
     },
     "src/markup_diff_review/repository.py": {
       "mode": 420,
-      "sha256": "17fec0515cb2cca6e22506fd366b3415f0b226215491f6fbe31ca0c554d60b1c"
+      "sha256": "a64e12f150392a2b2a6687efba1b0ee379f45b11a5981ac267af7e60ac9d66b3"
     },
     "src/markup_diff_review/review_package.py": {
       "mode": 420,
@@ -1362,7 +1386,7 @@
     },
     "src/markup_diff_review/runtime/asciidoctor/THIRD_PARTY_NOTICES.adoc": {
       "mode": 420,
-      "sha256": "450950806ceca5a5a3792da1bc8dd41b83aa7aa2f2d8e13a05788951460faa33"
+      "sha256": "af45b4162852f8f1498d9a8f2a398456b8910d120437c58c1b80f9ebeb20e4cc"
     },
     "src/markup_diff_review/runtime/asciidoctor/package-lock.json": {
       "mode": 420,
@@ -1642,11 +1666,7 @@
     },
     "tests/fixtures/asciidoc-edge-cases/source-manifest.json": {
       "mode": 420,
-      "sha256": "714805f444e0368a8db8404df042e9b02091c6a999400f77550a5d22d0b5e52f"
-    },
-    "tests/fixtures/native-baseline.json": {
-      "mode": 420,
-      "sha256": "bf6ba7149f50494d7b85841b3ad23cbfd6556703860f165e84fa63e66d2aead3"
+      "sha256": "7cc5df379f29909bf4bee4e37920a8d55b9f472af125e1991a9073ef3f61f6f6"
     },
     "tests/unit/test_application_settings.py": {
       "mode": 420,
@@ -1662,7 +1682,7 @@
     },
     "tests/unit/test_cli.py": {
       "mode": 420,
-      "sha256": "59e003d320321d863460784200e9553314a69e2d2807f7dcfc3abf8651076766"
+      "sha256": "859c741749bd3619a4fd03ee0a3d354927e33608036bdf8e6bb3754c598f9fbe"
     },
     "tests/unit/test_comparison_job.py": {
       "mode": 420,
@@ -1678,7 +1698,7 @@
     },
     "tests/unit/test_distribution_materials.py": {
       "mode": 420,
-      "sha256": "e7f23d295887ed5307073172bc8c023017ecc9cb31210e6b47488d72f2072440"
+      "sha256": "323f6fd30d7cacdbba370f7704101e2107700565a5eb03e28fddfca816199969"
     },
     "tests/unit/test_e2e_fixture.py": {
       "mode": 420,
@@ -1686,7 +1706,7 @@
     },
     "tests/unit/test_extractor.py": {
       "mode": 420,
-      "sha256": "af7e20017bb8aca592fb2dbca9db5ed55db337fb32bc79fdc71b0038cfed6259"
+      "sha256": "69ed1c21b87e993785c192407ce4f3f05bbb528a8f977fed46d4fe0972a6786c"
     },
     "tests/unit/test_fingerprint.py": {
       "mode": 420,
@@ -1726,7 +1746,7 @@
     },
     "tests/unit/test_oss_inventory.py": {
       "mode": 420,
-      "sha256": "8cd61f377604b45b4f15e3875309da4d4c669cce55c864459666355a6a56687b"
+      "sha256": "bc043fee65e35d4ed44479682035e46b71fbe56da5735fd59c73f97676de15b9"
     },
     "tests/unit/test_oss_licenses.py": {
       "mode": 420,
@@ -1742,7 +1762,7 @@
     },
     "tests/unit/test_repository.py": {
       "mode": 420,
-      "sha256": "e4ae8f414b35e12b5352d71639a7267d77d5f4eba09e2eb786fb30ccc603056f"
+      "sha256": "f7e3b721516c09814d550ef9ecf05b374116e9cdcc16d358791956bd61baaecd"
     },
     "tests/unit/test_review_package.py": {
       "mode": 420,
@@ -1754,7 +1774,7 @@
     },
     "tests/unit/test_rust_notices.py": {
       "mode": 420,
-      "sha256": "101fe693a5f5a67a4a2e86b90681d032213ce06fd8daecc52f2fdfbac9475fb4"
+      "sha256": "b320e68baacf892af5c9146a940dc35a44c104452a57ec081c97940d76699d0f"
     },
     "tests/unit/test_samples.py": {
       "mode": 420,
@@ -1766,11 +1786,11 @@
     },
     "tests/unit/test_server.py": {
       "mode": 420,
-      "sha256": "16d1336ace0fe471a3e6a45cc6c0e8ead50c436f37fa24c8a4adaf70e0c59496"
+      "sha256": "d9472094c23505790334e1250588c70f401f13e614e9f20fe547ed72fa4e15d1"
     },
     "tests/unit/test_settings_repository.py": {
       "mode": 420,
-      "sha256": "efa69761927d86016efbd0130e19b21ee5a0c18190d8d1c73d291cc66d7e3b28"
+      "sha256": "c9d0caf55476add9e46431bf96ad5a05b16171e08a12f9367dc9998e74a38d5b"
     },
     "tests/unit/test_single_instance.py": {
       "mode": 420,
@@ -1786,7 +1806,7 @@
     },
     "tests/unit/test_windows_oss_audit.py": {
       "mode": 420,
-      "sha256": "8ad80e64048889a053bfa87bd2336cda9cb1bea9e152a2ec81f5415497581094"
+      "sha256": "c65c4e704245ff26e1eea88323a949ef64bcc29088f501b652c1091e9ec24f01"
     },
     "tests/unit/test_windows_tray.py": {
       "mode": 420,
@@ -1794,7 +1814,7 @@
     },
     "uv.lock": {
       "mode": 420,
-      "sha256": "76aab2a28453979b2d78232eebb230373e82a27836d01a44d7cf214d65383cb4"
+      "sha256": "8cec6f26d117fef9c85bd69f44ddfaa703fc83763ee42dc1bca6e84dc3f7e995"
     }
   },
   "schema": 1

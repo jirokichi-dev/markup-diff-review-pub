@@ -84,6 +84,8 @@ def test_adr_sc_048_windows_python_notice(tmp_path: Path, change: str) -> None:
         "timsort_notice",
         "content",
         "manifest",
+        "node_notice_missing",
+        "node_notice_content",
         "dev_module",
         "dev_binary",
         "tray_module",
@@ -118,6 +120,17 @@ def test_adr_sc_048_bundle_notices(tmp_path: Path, change: str) -> None:
         for path in staged.rglob("*")
         if path.is_file()
     ]
+    if change != "node_notice_missing":
+        upstream_notice = tmp_path / "LICENSE"
+        canonical_notice = (PACKAGE_DIR / "licenses/runtime/node/LICENSE").read_bytes()
+        upstream_notice.write_bytes(
+            b"stale Node.js notice"
+            if change == "node_notice_content"
+            else canonical_notice.replace(b"\n", b"\r\n")
+        )
+        entries.append(
+            ("markup_diff_review/runtime/node/LICENSE", str(upstream_notice), True, "x")
+        )
     native = tmp_path / "python312.dll"
     native.write_bytes(b"synthetic native file")
     entries.append(("python312.dll", str(native), True, "b"))
@@ -177,10 +190,10 @@ def test_adr_sc_048_bundle_notices(tmp_path: Path, change: str) -> None:
 
 @pytest.mark.scenario("ADR-SC-048")
 def test_adr_sc_048_build_environment() -> None:
-    """ADR-SC-048: 配布ビルドが開発依存を分離し、optional importも除外する。"""
+    """ADR-SC-048: 修正版setuptoolsを使用し、実行ファイルへの混入を防ぐ。"""
     project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())
     groups = project["dependency-groups"]
-    assert groups["build"] == ["pyinstaller>=6.0.0"]
+    assert groups["build"] == ["pyinstaller>=6.0.0", "setuptools>=84.1.0"]
     assert {"include-group": "build"} in groups["dev"]
     for name in ("build-exe.sh", "build-exe.ps1"):
         script = (PROJECT_ROOT / "bin" / name).read_text()

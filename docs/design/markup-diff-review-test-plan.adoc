@@ -1028,6 +1028,12 @@ ADR-SC-002: article.docを優先し、ナビゲーション要素を除外する
 
 実装: link:../../tests/unit/test_extractor.py[tests/unit/test_extractor.py] `test_adr_sc_002_extracts_article_doc_and_excludes_navigation`
 
+== ADR-SC-002: test_adr_sc_002_applies_custom_body_and_exclusion_selectors
+
+ADR-SC-002: 個別の本文候補と除外をCSSセレクターで評価する。
+
+実装: link:../../tests/unit/test_extractor.py[tests/unit/test_extractor.py] `test_adr_sc_002_applies_custom_body_and_exclusion_selectors`
+
 == ADR-SC-003: test_adr_sc_003_splits_antora_body_into_review_blocks
 
 ADR-SC-003: 見出し、段落、リスト、表、コードをブロック化できることを検証する。
@@ -1388,6 +1394,18 @@ ADR-SC-005: コメント保存、再取得、resolved切り替えを検証する
 
 実装: link:../../tests/unit/test_repository.py[tests/unit/test_repository.py] `test_adr_sc_005_saves_lists_and_resolves_comments`
 
+== ADR-SC-005: test_adr_sc_005_closes_connections_after_repository_operations
+
+ADR-SC-005: DBの初期化と読み書きの接続を操作終了時に閉じる。
+
+実装: link:../../tests/unit/test_repository.py[tests/unit/test_repository.py] `test_adr_sc_005_closes_connections_after_repository_operations`
+
+== ADR-SC-005: test_adr_sc_005_rolls_back_and_closes_connection_on_failure
+
+ADR-SC-005: 操作中の例外またはcommit失敗でrollbackし接続を閉じる。
+
+実装: link:../../tests/unit/test_repository.py[tests/unit/test_repository.py] `test_adr_sc_005_rolls_back_and_closes_connection_on_failure`
+
 == ADR-SC-042: test_adr_sc_042_switches_comment_status_without_changing_comment_identity
 
 ADR-SC-042: 状態と更新日時だけを変更し別コメントを維持する。
@@ -1537,6 +1555,12 @@ ADR-SC-056: 両画面が比較済み候補を再利用し、状態と比較条�
 ADR-SC-055: 語区間の一括処理と文字単位・区間単位の復帰を確認する。
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_055_japanese_inline_batch_and_fallback`
+
+== ADR-SC-055: test_adr_sc_055_bundled_word_segmenter_allows_cold_start
+
+ADR-SC-055: 配布用Node.jsの初回起動に必要な待機時間を確保する。
+
+実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_055_bundled_word_segmenter_allows_cold_start`
 
 == ADR-SC-055: test_adr_sc_055_highlights_only_changed_characters_in_long_regions
 
@@ -1960,7 +1984,7 @@ ADR-SC-007: 比較フォームのJSが連続submitを抑止できることを検
 
 == ADR-SC-026: test_adr_sc_026_versions_static_assets_and_seeds_request_id
 
-ADR-SC-026: staticの内容版と通常送信用request IDをHTMLへ設定する。
+ADR-SC-026: request IDの初期値と内容版付きURLでの静的配信を確認する。
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_026_versions_static_assets_and_seeds_request_id`
 
@@ -2350,7 +2374,7 @@ ADR-SC-048: tmp_pathの実CArchiveを検査し、changeによる通知不整合�
 
 == ADR-SC-048: test_adr_sc_048_build_environment
 
-ADR-SC-048: 配布ビルドが開発依存を分離し、optional importも除外する。
+ADR-SC-048: 修正版setuptoolsを使用し、実行ファイルへの混入を防ぐ。
 
 実装: link:../../tests/unit/test_windows_oss_audit.py[tests/unit/test_windows_oss_audit.py] `test_adr_sc_048_build_environment`
 

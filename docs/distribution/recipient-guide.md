@@ -27,7 +27,7 @@ v1.0.0は対象タグのソースを配布する。GitHub ReleaseのSource code�
 
 ## 再リンク
 
-`rebuild-windows.md`のGit、Visual Studio C++ x64、対象Windows SDK、Python 3.12.10 x64等を用意する。Gitはソースへのpatch適用に使用する。標準ビルドツールと固定Python/Node/npm依存の初回準備には公式配布元への接続が必要になる場合がある。
+`rebuild-windows.md`のGit、Visual Studio C++ x64、対象Windows SDK、Python 3.14.11 x64等を用意する。Gitはソースへのpatch適用に使用する。標準ビルドツールと固定Python/Node/npm依存の初回準備には公式配布元への接続が必要になる場合がある。
 
 アプリソースのルートで、次のPowerShell例により同梱取得物をcacheへ置く。`$record`は展開した資料の場所へ設定する。
 

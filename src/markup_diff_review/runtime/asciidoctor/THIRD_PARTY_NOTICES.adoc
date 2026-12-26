@@ -4,4 +4,4 @@ The bundled Asciidoctor.js runtime is installed from the npm lockfile in this di
 Package names, versions, licenses, and upstream license texts are retained under `node_modules` in packaged artifacts.
 
 * Asciidoctor.js / `asciidoctor` 4.0.6: MIT License
-* Node.js 24.22.1: MIT License and bundled third-party notices
+* Node.js 24.24.0: MIT License and bundled third-party notices

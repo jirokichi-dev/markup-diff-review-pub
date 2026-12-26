@@ -17,10 +17,10 @@
 | 部品 | 版と取得元 | 条件と照合 |
 | --- | --- | --- |
 | Markup Diff Review・Pythonブリッジ | 同じソース版の1.0.1。拡張マニフェストは0.0.2 | 本体と拡張のMIT許諾本文を保持する。ビルドでは製品のテンプレート・静的資産・管理中の第三者通知も収集する |
-| CPython | Windows x64は公式3.12.10。macOSは実際にビルドしたPythonの版と取得元を記録する | ビルド元CPythonに付属するLICENSE.txtを収録し、内包ライブラリの通知を現物と照合する。Windowsでは公式配布物のVisual C++ランタイムを含む場合があり、適用契約・同梱ファイルの由来・受領条件は[受領者向け条件](recipient-terms.md)に従って確認する |
-| Python依存 | uv.lockの対象プラットフォーム用配布物。lxml 6.1.1、pydantic-core 2.46.4、MarkupSafe 3.0.3など | ライセンス本文と著作権・付属通知を保持する。Windowsの固定wheelは[監査台帳](windows-x64.json)で確認する。lxml内包ライブラリおよびpydantic-coreのRust内包部品は拡張子で判定せず、対象wheelの由来とビルド入力に照合する |
+| CPython | Windows x64は公式3.14.11。macOSは実際にビルドしたPythonの版と取得元を記録する | ビルド元CPythonに付属するLICENSE.txtを収録し、内包ライブラリの通知を現物と照合する。Windowsでは公式配布物のVisual C++ランタイムを含む場合があり、適用契約・同梱ファイルの由来・受領条件は[受領者向け条件](recipient-terms.md)に従って確認する |
+| Python依存 | uv.lockの対象プラットフォーム用配布物。lxml 6.1.1、pydantic-core 2.50.5、MarkupSafe 3.0.3など | ライセンス本文と著作権・付属通知を保持する。Windowsの固定wheelは[監査台帳](windows-x64.json)で確認する。lxml内包ライブラリおよびpydantic-coreのRust内包部品は拡張子で判定せず、対象wheelの由来とビルド入力に照合する |
 | PyInstaller | uv.lockの6.21.0と固定フック | 実行ファイルに入るbootloaderに[PyInstallerの例外条項](https://pyinstaller.org/en/v6.21.0/license.html)を確認する。ビルドツールの版と利用したbootloaderを記録する |
-| Node.js | 公式配布物24.22.1。OS・アーキテクチャ別のSHA-256を準備スクリプトで照合する | MITおよび内包部品の通知を含む配布物の LICENSE を保持する。対象バイナリと同じ版を照合する。[Node.js公式配布元](https://nodejs.org/download/release/v24.22.1/) |
+| Node.js | 公式配布物24.24.0。OS・アーキテクチャ別のSHA-256を準備スクリプトで照合する | MITおよび内包部品の通知を含む配布物の LICENSE を保持する。対象バイナリと同じ版を照合する。[Node.js公式配布元](https://nodejs.org/download/release/v24.24.0/) |
 | Asciidoctor.js | npm lockfileの asciidoctor と @asciidoctor/core は4.0.6 | MITの許諾とバンドルに含まれる通知を実物と照合する。固定npm依存とそれぞれのライセンス原文を保持する。[Asciidoctor.js公式ソース](https://github.com/asciidoctor/asciidoctor.js) |
 | Git | 2.30.0以上を利用者の環境から呼び出す | Git本体や補助プログラムは収録対象外である。配布する場合はGPLv2と対象パッケージの付属部品の条件を確認する。[Gitのライセンス](https://git-scm.com/about) |
 

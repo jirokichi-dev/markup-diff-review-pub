@@ -17,6 +17,10 @@ from typer.testing import CliRunner
 
 from markup_diff_review import __version__
 from markup_diff_review import cli as cli_module
+from markup_diff_review.asciidoctor_runtime import (
+    EXPECTED_ASCIIDOCTOR_VERSION,
+    EXPECTED_NODE_VERSION,
+)
 from markup_diff_review.git_capability import GitCapability
 from markup_diff_review.single_instance import WebServiceInstanceLock
 
@@ -534,8 +538,8 @@ def test_adr_sc_024_packaged_runtime_cli_checks_tray_dependencies(
         cli_module,
         "inspect_runtime",
         lambda: SimpleNamespace(
-            node_version="24.22.1",
-            asciidoctor_version="4.0.6",
+            node_version=EXPECTED_NODE_VERSION,
+            asciidoctor_version=EXPECTED_ASCIIDOCTOR_VERSION,
         ),
     )
     monkeypatch.setattr(cli_module, "should_use_windows_tray", lambda: True)
@@ -689,7 +693,10 @@ def test_adr_sc_023_diagnostic_cli_skips_web_service_lock(
     monkeypatch.setattr(
         cli_module,
         "inspect_runtime",
-        lambda: SimpleNamespace(node_version="24.22.1", asciidoctor_version="4.0.6"),
+        lambda: SimpleNamespace(
+            node_version=EXPECTED_NODE_VERSION,
+            asciidoctor_version=EXPECTED_ASCIIDOCTOR_VERSION,
+        ),
     )
     monkeypatch.setattr(
         cli_module,

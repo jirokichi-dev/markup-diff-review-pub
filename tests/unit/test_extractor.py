@@ -576,6 +576,33 @@ def test_adr_sc_002_extracts_article_doc_and_excludes_navigation() -> None:
     ]
 
 
+@pytest.mark.scenario("ADR-SC-002")
+def test_adr_sc_002_applies_custom_body_and_exclusion_selectors() -> None:
+    """ADR-SC-002: 個別の本文候補と除外をCSSセレクターで評価する。"""
+    html = """
+    <article class="doc"><p>Default article</p></article>
+    <main>
+      <section><p>Fallback section</p></section>
+      <div><section data-content="guide">
+        <h2>Guide</h2>
+        <div><p>Visible detail</p><p class="draft">Draft detail</p></div>
+        <p data-role="related">Related links</p>
+      </section></div>
+    </main>
+    """
+
+    blocks = extract_blocks(
+        html,
+        body_selectors=("#missing", 'main div > section[data-content="guide"]', "main"),
+        excluded_selectors=('div > p.draft, p[data-role="related"]',),
+    )
+
+    assert [(block.kind, block.text) for block in blocks] == [
+        ("heading", "Guide"),
+        ("paragraph", "Visible detail"),
+    ]
+
+
 @pytest.mark.scenario("ADR-SC-003")
 def test_adr_sc_003_splits_antora_body_into_review_blocks() -> None:
     """ADR-SC-003: 見出し、段落、リスト、表、コードをブロック化できることを検証する。"""

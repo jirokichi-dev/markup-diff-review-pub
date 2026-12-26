@@ -5,17 +5,17 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-NODE_VERSION="24.22.1"
+NODE_VERSION="24.24.0"
 MACHINE="$(uname -m)"
 
 case "$MACHINE" in
   arm64)
     NODE_ARCHIVE="node-v${NODE_VERSION}-darwin-arm64.tar.xz"
-    NODE_SHA256="654ba79de6155647e22321932b45f2a1ccb705976cc337c9b8e278beb085a628"
+    NODE_SHA256="b44dda7ea8b483f634fc68905757ce3f75f20a52467d748a12dfc364eb605960"
     ;;
   x86_64)
     NODE_ARCHIVE="node-v${NODE_VERSION}-darwin-x64.tar.xz"
-    NODE_SHA256="65e450f90a6eaacd5000f611861c4ce65fadc87f813795dc4ed0c0e5f2fca2d4"
+    NODE_SHA256="9f749d88dc6e897408052afabe47634f9543b3f79a1e019324cbc8adba4c4862"
     ;;
   *)
     echo "対象外のmacOSアーキテクチャである: $MACHINE" >&2

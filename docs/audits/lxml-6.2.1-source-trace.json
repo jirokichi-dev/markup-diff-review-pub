@@ -1,0 +1,145 @@
+{
+  "scope": "lxml 6.2.1 wheel selection, fixed source and notice review",
+  "lxml_release": "https://github.com/lxml/lxml/releases/tag/lxml-6.2.1",
+  "lxml_wheel_workflow": "https://github.com/lxml/lxml/blob/a5004e9b37769ef8d57671de3743f87ef8a5d59c/.github/workflows/wheels.yml",
+  "windows_x64_cp314": {
+    "adopted_wheel": {
+      "filename": "lxml-6.2.1-cp314-cp314-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/48/35/d901dff630dee146b0c3efeb4d1038c46bb30654bcb021d6f0f797bb4acc/lxml-6.2.1-cp314-cp314-win_amd64.whl",
+      "sha256": "4507e3c6e0586c7d26aae76afe0c397a438f428ec8b9924ed60b2a482b6c24c7",
+      "job": "https://github.com/lxml/lxml/actions/runs/46260964995/job/141366687131"
+    },
+    "archive_selection": "The wheel job downloads and unpacks four named win64 ZIPs and records the wheel SHA-256. The wheel hash matches GitHub Release, PyPI and uv.lock.",
+    "prebuilt_release": "https://github.com/lxml/libxml2-win-binaries/releases/tag/2026.11.23",
+    "prebuilt_commit": "09829d8af2e63fff6891c7b9e1627fa53cb921b7",
+    "prebuilt_build_script": "https://github.com/lxml/libxml2-win-binaries/blob/09829d8af2e63fff6891c7b9e1627fa53cb921b7/build.ps1",
+    "prebuilt_workflow_run": "https://github.com/lxml/libxml2-win-binaries/actions/runs/45160834355",
+    "prebuilt_msc_full_ver": 194435230,
+    "libraries": {
+      "libxml2": {
+        "version": "2.11.9",
+        "source_commit": "c8797dc3b7964fabdb94d0b3176afb461afbd40b",
+        "source_archive": "https://codeload.github.com/winlibs/libxml2/tar.gz/c8797dc3b7964fabdb94d0b3176afb461afbd40b",
+        "static_archive": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/libxml2-2.11.9.win64.msvc-194435230.zip",
+        "static_archive_sha256": "a9cc45f33cd1c1c6a3dae7d55c160a1a2aead021a27e2df25c8906df61c4a57b"
+      },
+      "libxslt": {
+        "version": "1.1.45 (libexslt 0.8.25)",
+        "source_commit": "c0076eaa6e0d1f99e01107e8db225a308eb1e543",
+        "source_archive": "https://codeload.github.com/winlibs/libxslt/tar.gz/c0076eaa6e0d1f99e01107e8db225a308eb1e543",
+        "static_archive": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/libxslt-1.1.45.win64.msvc-194435230.zip",
+        "static_archive_sha256": "7901a51a9468782689684673b9a19767540f927605180db7bcbfdb315cb5c8a9"
+      },
+      "libiconv": {
+        "version": "1.19",
+        "source_commit": "accac417318a3eef7402685a268cab8037e62ba1",
+        "source_archive": "https://codeload.github.com/winlibs/libiconv/tar.gz/accac417318a3eef7402685a268cab8037e62ba1",
+        "static_archive": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/iconv-1.19.win64.msvc-194435230.zip",
+        "static_archive_sha256": "d4d1e254ca6cee309661227023d507fef14b6b6b592464ee8f131565984655c4"
+      },
+      "zlib": {
+        "version": "1.4",
+        "source_commit": "cf7eb981cf4fce56a88608c68fd3f255a2c452c9",
+        "source_archive": "https://codeload.github.com/winlibs/zlib/tar.gz/cf7eb981cf4fce56a88608c68fd3f255a2c452c9",
+        "static_archive": "https://github.com/lxml/libxml2-win-binaries/releases/download/2026.11.23/zlib-1.4.win64.msvc-194435230.zip",
+        "static_archive_sha256": "626496cd45ac8c5f70023403d08d97f7f4d7817e7a46d1dcf7055df530fb2aa5"
+      }
+    },
+    "wheel_headers_identical_to_static_archives": [
+      {
+        "wheel_path": "lxml/includes/libxml/xmlversion.h",
+        "static_asset": "libxml2-static",
+        "static_path": "include/libxml/xmlversion.h",
+        "sha256": "0d8266c772dedb12e43e3f5d4607fa14053e2f4f3d26f8a72a2d2cdf3379f664"
+      },
+      {
+        "wheel_path": "lxml/includes/libxslt/xsltconfig.h",
+        "static_asset": "libxslt-static",
+        "static_path": "include/libxslt/xsltconfig.h",
+        "sha256": "2b9b220fc3c4f7b0923f8982725641094bfbb9ffee54284dced9283d5c405e71"
+      },
+      {
+        "wheel_path": "lxml/includes/libexslt/exsltconfig.h",
+        "static_asset": "libxslt-static",
+        "static_path": "include/libexslt/exsltconfig.h",
+        "sha256": "b7a12fdc986ad665460018c17829739d0ad093edd14b00ae2271c0f4c9fc0e95"
+      },
+      {
+        "wheel_path": "lxml/includes/extlibs/zlib.h",
+        "static_asset": "zlib-static",
+        "static_path": "include/zlib.h",
+        "sha256": "e7b8df3b58d8b89d41f51c7a14851e737cf242ad7a0537fa1fe3599969e82205"
+      },
+      {
+        "wheel_path": "lxml/includes/extlibs/zconf.h",
+        "static_asset": "zlib-static",
+        "static_path": "include/zconf.h",
+        "sha256": "7fd372e808702e2c213968320b83ea7c9d9b0ae551af8ef71ed080c7a94f0641"
+      }
+    ],
+    "libxml2_backport_range": "https://github.com/winlibs/libxml2/compare/bb84678855e3407fc88180295c992f9c984e28e0...c8797dc3b7964fabdb94d0b3176afb461afbd40b",
+    "libxml2_commit_count_since_previous_wheel": 19,
+    "libiconv_patch": {
+      "url": "https://github.com/lxml/libxml2-win-binaries/blob/09829d8af2e63fff6891c7b9e1627fa53cb921b7/libiconv.patch",
+      "sha256": "60e955176cf8864d3d0bedf3ea0b9b9ce289c9e285ecc603beec38cc11480547",
+      "checked": "git apply --check succeeded with CRLF patch context on the fixed libiconv source archive.",
+      "x64_static_project": "MSVC17/libiconv_static/libiconv_static.vcxproj",
+      "compiled_sources": [
+        "source/lib/iconv.c",
+        "source/libcharset/lib/localcharset.c",
+        "source/lib/compat.c"
+      ],
+      "effect_on_x64_static_project": "Updates the Windows SDK default. The relink command passes the active SDK explicitly."
+    },
+    "notice_review": "The manifest maps three lxml notices and eleven Windows native notices to the corresponding files or leading comment blocks. libiconv 1.19 builds compat.c and updates COPYING.LIB and iconv.c. libxml2 still compiles XPath with timsort.h; libxslt Copyright covers libexslt. zlib 1.4 LICENSE matches the existing notice.",
+    "relink_input_observation": {
+      "prebuilt_x64_coff_objects": {
+        "libxml2_a.lib": 43,
+        "libexslt_a.lib": 10,
+        "libxslt_a.lib": 19,
+        "zlib.lib": 15
+      },
+      "prebuilt_iconv_ltcg_objects_replaced_by_local_build": 3,
+      "note": "The pinned libxml2, libxslt, libexslt and zlib archives have standard AMD64 COFF object members. The original LTCG iconv archive is verified as a source input and replaced by an iconv build using the same active MSVC as the lxml rebuild."
+    }
+  },
+  "macos_and_linux_cp312": {
+    "wheels": {
+      "lxml-6.2.1-cp312-cp312-macosx_10_13_x86_64.whl": {
+        "job": "https://github.com/lxml/lxml/actions/runs/46260964995/job/141366687063",
+        "sha256": "ef22a4a644eb6beb0aa0922baf36b691aedac9e1ecff33c6af99a7ff8d44674e",
+        "url": "https://files.pythonhosted.org/packages/34/4d/f155880f284af773281530ed6081aeaffb3be81eb18dafc9e3e1ffe5a5e8/lxml-6.2.1-cp312-cp312-macosx_10_13_x86_64.whl"
+      },
+      "lxml-6.2.1-cp312-cp312-macosx_10_13_universal2.whl": {
+        "job": "https://github.com/lxml/lxml/actions/runs/46260964995/job/141366687005",
+        "sha256": "55b9e8ce2531603df4e7e82b2b9a8a9bbd76280cc690e305833e639e0824d85e",
+        "url": "https://files.pythonhosted.org/packages/0b/77/72079f7cdbce15378a5a615cb2ea6b9b6e94a6e5ad5ca6a1d9cc74693746/lxml-6.2.1-cp312-cp312-macosx_10_13_universal2.whl"
+      },
+      "lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl": {
+        "job": "https://github.com/lxml/lxml/actions/runs/46260964995/job/141366684087",
+        "sha256": "0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8",
+        "url": "https://files.pythonhosted.org/packages/34/63/2a5d801dd93a07a04e68fa90dd6ea666c4137607600bc2f4cd341f6be1d0/lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
+      },
+      "lxml-6.2.1-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl": {
+        "job": "https://github.com/lxml/lxml/actions/runs/46260964995/job/141366684103",
+        "sha256": "b9f181f15e04b7e06730c87d437a0b97fbc38d11c46ccf38fdf29af5185bdc7b",
+        "url": "https://files.pythonhosted.org/packages/88/da/6ea354cb584939749f11e05eb0a4410ff493dce96733f38a062f63568f1c/lxml-6.2.1-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl"
+      }
+    },
+    "build_log_library_versions": {
+      "libxml2": "2.14.6",
+      "libxslt": "1.1.43",
+      "libiconv": "1.18",
+      "zlib": "1.4"
+    },
+    "build_log_patches": [
+      "https://github.com/lxml/lxml/blob/a5004e9b37769ef8d57671de3743f87ef8a5d59c/libxml2-2.14.6-backport1.patch",
+      "https://github.com/lxml/lxml/blob/a5004e9b37769ef8d57671de3743f87ef8a5d59c/libxslt-1.1.43-backport1.patch"
+    ],
+    "scope": "macOS Intel and universal2 distribution candidates, and representative Linux glibc 2.26/2.28 x64 and arm64 wheels. Versions describe the upstream build inputs for those wheel jobs."
+  },
+  "pending": [
+    "Confirm the application exe native files and displayed and bundled notices on Windows x64.",
+    "Execute the modified libiconv relink probe, compare the rebuilt pyd with the verification exe and record the Windows build and launch evidence."
+  ]
+}
