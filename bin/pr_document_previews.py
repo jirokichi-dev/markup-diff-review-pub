@@ -10,6 +10,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -55,11 +56,12 @@ _CSS_URL = re.compile(r"url\(\s*(['\"]?)([^'\")]*?)\1\s*\)", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class Pull:
-    """公開リポジトリのPR番号、比較コミット、マージ状態。"""
+    """公開リポジトリのPR番号、比較コミット、タイトル、マージ状態。"""
 
     number: int
     base: str
     head: str
+    title: str
     merged: bool = False
 
 
@@ -130,14 +132,16 @@ def public_pull(record: dict[str, Any], site: Site) -> Pull | None:
     ):
         return None
     number = record["number"]
+    title = record["title"]
     if (
         type(number) is not int
         or number < 1
+        or not isinstance(title, str)
         or not _SHA.fullmatch(base["sha"])
         or not _SHA.fullmatch(head["sha"])
     ):
-        raise ValueError("Invalid PR number or commit returned by GitHub")
-    return Pull(number, base["sha"], head["sha"], merged)
+        raise ValueError("Invalid PR number, title or commit returned by GitHub")
+    return Pull(number, base["sha"], head["sha"], title, merged)
 
 
 def published_pulls(site: Site) -> dict[int, Pull]:
@@ -156,7 +160,10 @@ def published_pulls(site: Site) -> dict[int, Pull]:
 
 def snapshot(site: Site, pulls: dict[int, Pull]) -> str:
     """siteとpullsの組を比較可能なSHA-256へ変換する。"""
-    rows = [(pr.number, pr.base, pr.head, pr.merged) for _, pr in sorted(pulls.items())]
+    rows = [
+        (pr.number, pr.base, pr.head, pr.title, pr.merged)
+        for _, pr in sorted(pulls.items())
+    ]
     return hashlib.sha256(
         json.dumps([site.repository, site.revision, site.url, rows]).encode()
     ).hexdigest()
@@ -359,6 +366,94 @@ def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
     return bundle
 
 
+class _TopPageEnd(HTMLParser):
+    """信頼済みトップページのbodyとhtmlの閉じタグ位置を記録する。"""
+
+    def __init__(self) -> None:
+        """閉じタグの位置を未検出の状態で初期化する。"""
+        super().__init__()
+        self.body_end: tuple[int, int] | None = None
+        self.html_end: tuple[int, int] | None = None
+
+    def handle_endtag(self, tag: str) -> None:
+        """tagがbodyまたはhtmlなら、その開始位置を記録する。"""
+        if tag == "body":
+            self.body_end = self.getpos()
+        elif tag == "html":
+            self.html_end = self.getpos()
+
+
+def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
+    """indexの既存内容を保持し、siteに配置済みのpublishedを表で追記する。"""
+    if not index.exists():
+        index.write_text(
+            '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            "<title>PR document previews</title></head>"
+            '<body style="margin: 2rem; font-family: system-ui, sans-serif">'
+            "<h1>PR document previews</h1></body></html>\n",
+            encoding="utf-8",
+        )
+
+    section = ['<section aria-label="Published pull request previews">']
+    if published:
+        cell_style = (
+            'style="border: 1px solid #888; padding: 0.5rem; vertical-align: top"'
+        )
+        section.extend(
+            [
+                '<div style="overflow-x: auto">',
+                '<table style="border-collapse: collapse; width: 100%; text-align: left">',
+                "<caption>Published pull request previews</caption>",
+                "<thead><tr>",
+                *(
+                    f'<th scope="col" {cell_style}>{label}</th>'
+                    for label in (
+                        "PR preview",
+                        "PR title",
+                        "Base commit",
+                        "Head commit",
+                    )
+                ),
+                "</tr></thead><tbody>",
+            ]
+        )
+        for pull in published:
+            preview_url = escape(f"{site.url}/pr/{pull.number}/", quote=True)
+            commit_url = escape(
+                f"https://github.com/{site.repository}/commit/", quote=True
+            )
+            section.extend(
+                [
+                    "<tr>",
+                    f'<td {cell_style}><a href="{preview_url}">#{pull.number}</a></td>',
+                    f"<td {cell_style}>{escape(pull.title)}</td>",
+                    f'<td {cell_style}><a href="{commit_url}{pull.base}"><code>{pull.base}</code></a></td>',
+                    f'<td {cell_style}><a href="{commit_url}{pull.head}"><code>{pull.head}</code></a></td>',
+                    "</tr>",
+                ]
+            )
+        section.extend(["</tbody></table>", "</div>"])
+    else:
+        section.append("<p>No PR document previews are available.</p>")
+    section.append("</section>")
+
+    # 既存HTMLの文字コードや空白・改行を変えずに、実際の閉じタグ直前へ挿入する。
+    content = index.read_bytes()
+    parser = _TopPageEnd()
+    parser.feed(content.decode("latin-1"))
+    parser.close()
+    position = parser.body_end or parser.html_end
+    offset = len(content)
+    if position is not None:
+        line, column = position
+        offset = (
+            sum(len(part) + 1 for part in content.split(b"\n", line - 1)[:-1]) + column
+        )
+    insertion = ("\n" + "\n".join(section) + "\n").encode("ascii", "xmlcharrefreplace")
+    index.write_bytes(content[:offset] + insertion + content[offset:])
+
+
 def assemble(
     site: Site, pulls: dict[int, Pull], source: Path, destination: Path, cli: Path
 ) -> list[str]:
@@ -374,14 +469,9 @@ def assemble(
         destination.mkdir()
     preview_root = destination / "pr"
     preview_root.mkdir()
-    if not (destination / "index.html").exists():
-        (destination / "index.html").write_text(
-            '<!doctype html><html lang="en"><meta charset="utf-8">'
-            "<title>PR document previews</title><h1>PR document previews</h1></html>\n",
-            encoding="utf-8",
-        )
 
     lines = []
+    published = []
     for pull in sorted(pulls.values(), key=lambda pr: pr.number):
         shas = f"base: {pull.base}, head: {pull.head}"
         try:
@@ -410,6 +500,8 @@ def assemble(
         else:
             url = f"{site.url}/pr/{pull.number}/"
             lines.append(f"- PR #{pull.number} <{url}> ({shas})")
+            published.append(pull)
+    add_preview_index(destination / "index.html", site, published)
     return lines
 
 
@@ -446,7 +538,7 @@ def main(command: str) -> None:
             output("allowed", "true")
         else:
             summary(
-                "Skipped. Pages configuration or PR comparison state changed during the build."
+                "Skipped. Pages configuration or PR metadata changed during the build."
             )
         return
 

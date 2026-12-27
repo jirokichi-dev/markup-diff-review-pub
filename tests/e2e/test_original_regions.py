@@ -300,6 +300,25 @@ def test_adr_sc_054_original_compare_modes_preserve_state(
         )
     )
 
+    initial_url = page.url
+    expect(position).to_have_text("未選択 / 12")
+    expect(toolbar.get_by_role("button", name="前へ", exact=True)).to_be_disabled()
+    with page.expect_response("**/settings/original-compare-mode?mode=focus"):
+        enter.click()
+    expect(position).to_have_text("未選択 / 12")
+    toolbar.get_by_role("button", name="次へ", exact=True).click()
+    expect(position).to_have_text("1 / 12")
+    # 保存済みの集中モードで無効なfragmentを開いても未選択となり、左右キーで移動できる。
+    page.goto(f"{initial_url}#diff-target-999")
+    page.reload()
+    expect(comparison).to_have_attribute("data-original-mode", "focus")
+    expect(position).to_have_text("未選択 / 12")
+    page.keyboard.press("ArrowLeft")
+    expect(position).to_have_text("未選択 / 12")
+    page.keyboard.press("ArrowRight")
+    expect(position).to_have_text("1 / 12")
+    with page.expect_response("**/settings/original-compare-mode?mode=standard"):
+        exit_mode.click()
     toolbar.get_by_role("button", name="次へ", exact=True).click()
     expect(position).to_have_text("2 / 12")
     review_toggle.click()
@@ -521,7 +540,8 @@ def test_adr_sc_054_original_compare_modes_work_offline(
             expect(comparison).to_have_attribute("data-original-mode", "standard")
 
         enter.click()
-        for index in range(2, 13):
+        expect(position).to_have_text("未選択 / 12")
+        for index in range(1, 13):
             toolbar.get_by_role("button", name="次へ", exact=True).click()
             expect(position).to_have_text(f"{index} / 12")
         expect(toolbar.get_by_role("button", name="次へ", exact=True)).to_be_disabled()
@@ -617,12 +637,19 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
         reason_panel = page.get_by_role("complementary", name="変更理由")
         comments_panel = page.get_by_role("region", name="コメント (0)")
         comparison_viewport = page.locator(".original-comparison-viewport")
-        expect(position).to_contain_text("1 /")
+        expect(position).to_contain_text("未選択 /")
         total = int(position.inner_text().split("/")[1])
         assert total >= 10
         expect(toggle).to_have_attribute("aria-pressed", "false")
         expect(review_panel).to_be_hidden()
         toggle.click()
+        initial_metrics = _toolbar_metrics(page)
+        first.click()
+        first_metrics = _toolbar_metrics(page)
+        assert all(
+            abs(first_metrics[key] - value) < 1
+            for key, value in initial_metrics.items()
+        )
         if mode == "online":
             page.get_by_label("コメントを追加").fill("入力途中のコメントを保持する")
 
@@ -836,9 +863,10 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
             expect(page.locator("form")).to_have_count(0)
 
         first = page.get_by_role("button", name="先頭", exact=True)
-        for name in ("前へ", "次へ"):
-            expect(page.get_by_role("button", name=name, exact=True)).to_be_disabled()
+        next_button = page.get_by_role("button", name="次へ", exact=True)
+        expect(page.get_by_role("button", name="前へ", exact=True)).to_be_disabled()
         if status == "unchanged":
+            expect(next_button).to_be_disabled()
             # live通知はJS実行後にだけ設定されるため、静的HTMLだけの確認にしない。
             expect(page.locator("[data-original-navigation-live]")).to_have_text(
                 "表示対象の差分はない。"
@@ -865,9 +893,10 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
             continue
 
         expect(first).to_be_enabled()
-        expect(page.get_by_role("button", name="選択位置の詳細")).to_be_enabled()
+        expect(next_button).to_be_enabled()
+        expect(page.get_by_role("button", name="選択位置の詳細")).to_be_disabled()
         expect(page.locator("[data-original-navigation-position]")).to_have_text(
-            "1 / 1"
+            "未選択 / 1"
         )
         targets = [
             _frame(page, side).locator('[data-adr-diff-target="1"]').first
@@ -890,6 +919,7 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
               height: e.ownerDocument.defaultView.innerHeight
             })""")
             assert metrics["top"] > metrics["height"]
+            expect(target).not_to_have_attribute("data-adr-diff-selected", "true")
         parent_scroll = page.evaluate("window.scrollY")
         for attempt in range(2):
             if attempt:
@@ -898,7 +928,9 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
                     target.evaluate("""e => e.ownerDocument.defaultView.scrollTo({
                       top: 0, behavior: 'instant'
                     })""")
-            first.click()
+            (first if attempt else next_button).click()
+            expect(next_button).to_be_disabled()
+            expect(page.get_by_role("button", name="選択位置の詳細")).to_be_enabled()
             for target in targets:
                 _assert_target_at_scroll_margin(target)
                 expect(target).to_have_attribute("data-adr-diff-selected", "true")
@@ -937,7 +969,10 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     """ADR-SC-049: 連続差分の範囲、操作、ZIPのJS実行後表示を確認する。"""
     _open_compare(page, live_server, tmp_path)
     _assert_regions(page)
-    expect(page.locator("[data-original-navigation-position]")).to_have_text("1 / 3")
+    expect(page.locator("[data-original-navigation-position]")).to_have_text(
+        "未選択 / 3"
+    )
+    page.get_by_role("button", name="次へ", exact=True).click()
     page.get_by_role("button", name="変更理由・コメントを表示する").click()
     page.get_by_label("コメントを追加", exact=True).fill("範囲単位の確認コメント")
     page.get_by_role("button", name="コメントを保存").click()
@@ -973,6 +1008,7 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     page.get_by_role("link", name="元画面比較", exact=True).click()
     _assert_regions(page)
     page.get_by_role("button", name="変更理由・コメントを表示する").click()
+    page.get_by_role("button", name="次へ", exact=True).click()
     expect(page.get_by_text("範囲単位の確認コメント", exact=True)).to_be_visible()
     expect(page.locator("form")).to_have_count(0)
     page.get_by_role("button", name="先頭", exact=True).click()

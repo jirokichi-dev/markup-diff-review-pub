@@ -185,7 +185,7 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
             ".inline-diff-added, .inline-diff-deleted"
         ).all_text_contents()
     )
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    page.locator("[data-diff-comments-toggle]").first.click()
     page.locator('textarea[name="body"]').first.fill("本文だけを確認する")
     page.get_by_role("button", name="保存", exact=True).first.click()
     assert "heading_number_detection=off" in page.url
@@ -227,6 +227,7 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     page.goto((package_dir / "index.html").as_uri())
     page.get_by_role("link", name="mixed.html", exact=True).click()
     expect(page.locator(".detail-meta")).to_contain_text("1 diffs")
+    page.locator("[data-diff-comments-toggle]").first.click()
     expect(page.locator(".comment-body", has_text="本文だけを確認する")).to_be_visible()
     expect(page.locator('[name="heading_number_detection"]')).to_have_count(0)
     assert not any(

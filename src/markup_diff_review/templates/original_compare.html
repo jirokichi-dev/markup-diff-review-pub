@@ -44,7 +44,10 @@
 {%- endmacro %}
 {% block content %}
 {{ file_switch.dialog('/page/original-compare', 'original-compare') }}
-{% set initial_target = original_diff_targets[0] if original_diff_targets else none %}
+{# 差分の選択は有効なURL fragmentを確認できるJavaScript側で復元する。 #}
+{% set total = original_diff_targets | length %}
+{% set initial_position = _("未選択 / %(total)s")|format(total=total) if total else "0 / 0" %}
+{% set empty_message = _("差分を選択してください。") if total else _("表示対象の差分はない。") %}
 <section
   class="section original-compare"
   data-original-compare
@@ -89,30 +92,31 @@
         <span data-original-review-info-state>{{ 'ON' if review_info == 'visible' else 'OFF' }}</span>
       </button>
       <nav class="original-diff-navigation" aria-label="{{ _("元画面の差分ナビゲーション") }}" data-original-diff-navigation>
-        {# 差分1件でも初期選択済みの先頭へ再移動できるようにする。 #}
-        <button type="button" class="secondary" aria-label="{{ _("先頭") }}" title="{{ _("先頭") }}" data-original-navigation-action="first"{% if not initial_target %} disabled{% endif %}><span class="original-nav-label">{{ _("先頭") }}</span><span class="original-nav-short" aria-hidden="true">⇤</span></button>
+        {# 差分1件でも初回移動と先頭への再移動を有効にする。 #}
+        <button type="button" class="secondary" aria-label="{{ _("先頭") }}" title="{{ _("先頭") }}" data-original-navigation-action="first"{% if not total %} disabled{% endif %}><span class="original-nav-label">{{ _("先頭") }}</span><span class="original-nav-short" aria-hidden="true">⇤</span></button>
         <button type="button" class="secondary" aria-label="{{ _("前へ") }}" title="{{ _("前へ") }}" aria-keyshortcuts="ArrowLeft" data-original-navigation-action="previous" disabled><span class="original-nav-label">{{ _("前へ") }}</span><span class="original-nav-short" aria-hidden="true">‹</span></button>
         <span class="original-navigation-count">
           {# 9→10など表示番号の桁数が変わっても、次ボタンの位置を保つ。 #}
-          <span class="original-navigation-measure" aria-hidden="true">{{ original_diff_targets | length }} / {{ original_diff_targets | length }}</span>
+          <span class="original-navigation-measure" aria-hidden="true">{{ total }} / {{ total }}</span>
+          <span class="original-navigation-measure" aria-hidden="true">{{ initial_position }}</span>
           <output class="original-navigation-position" data-original-navigation-position aria-live="polite">
-            {{ '1 / ' ~ (original_diff_targets | length) if initial_target else '0 / 0' }}
+            {{ initial_position }}
           </output>
         </span>
-        <button type="button" class="secondary" aria-label="{{ _("次へ") }}" title="{{ _("次へ") }}" aria-keyshortcuts="ArrowRight" data-original-navigation-action="next"{% if not initial_target or original_diff_targets | length == 1 %} disabled{% endif %}><span class="original-nav-label">{{ _("次へ") }}</span><span class="original-nav-short" aria-hidden="true">›</span></button>
+        <button type="button" class="secondary" aria-label="{{ _("次へ") }}" title="{{ _("次へ") }}" aria-keyshortcuts="ArrowRight" data-original-navigation-action="next"{% if not total %} disabled{% endif %}><span class="original-nav-label">{{ _("次へ") }}</span><span class="original-nav-short" aria-hidden="true">›</span></button>
         <p class="visually-hidden" data-original-navigation-live aria-live="polite"></p>
       </nav>
       <div class="original-navigation-location">
         <span>{{ _("選択中:") }}</span>
-        <span data-original-navigation-location title="{{ initial_target.location.heading_label if initial_target else _('なし') }}">{{ initial_target.location.heading_label if initial_target else _('なし') }}</span>
+        <span data-original-navigation-location title="{{ _('なし') }}">{{ _('なし') }}</span>
         <button
           type="button"
           class="original-location-open"
           data-original-location-open
-          aria-label="{{ _("選択位置の詳細%(else)s")|format(else=(': ' ~ initial_target.location.heading_label if initial_target else '')) }}"
+          aria-label="{{ _("選択位置の詳細") }}"
           aria-haspopup="dialog"
           aria-controls="original-location-dialog"
-          {% if not initial_target %}disabled{% endif %}
+          disabled
         >{{ _("詳細") }}</button>
       </div>
       <div class="original-focus-actions" data-original-focus-actions hidden>
@@ -136,7 +140,7 @@
       {{ file_switch.opener() }}
       {{ page_links() }}
       {% if not export_mode %}<a class="back-link" href="{{ url_for('oss_licenses') }}{% if oss_return_url %}?return_to={{ oss_return_url | urlencode }}{% endif %}" aria-label="{{ _("OSSライセンス") }}">{{ _("OSSライセンス") }}</a>{% endif %}
-      <button type="button" aria-haspopup="dialog" aria-controls="original-location-dialog" data-original-location-open{% if not initial_target %} disabled{% endif %}>{{ _("選択位置の詳細") }}</button>
+      <button type="button" aria-haspopup="dialog" aria-controls="original-location-dialog" data-original-location-open disabled>{{ _("選択位置の詳細") }}</button>
     </nav>
     <ul class="original-highlight-legend" aria-label="{{ _("差分状態の凡例") }}">
       <li class="original-highlight-legend-added"><span aria-hidden="true"></span>{{ _("追加") }}</li>
@@ -151,10 +155,10 @@
       <h2 id="original-location-heading">{{ _("選択位置の詳細") }}</h2>
       <button type="button" class="secondary" data-original-location-close autofocus>{{ _("閉じる") }}</button>
     </div>
-    <div data-original-location-detail>{{ diff_location.render(initial_target.location, initial_target.status) if initial_target else '' }}</div>
+    <div data-original-location-detail></div>
     <details class="diff-location-technical">
       <summary>{{ _("差分ID") }}</summary>
-      <code data-original-navigation-id>{{ initial_target.block_id if initial_target else _('なし') }}</code>
+      <code data-original-navigation-id>{{ _('なし') }}</code>
     </details>
   </dialog>
   {# コメントと変更理由を、左右の元画面の横スクロールから分離する。 #}
@@ -165,16 +169,10 @@
         <span class="status" data-original-reason-status hidden></span>
       </div>
       <p class="original-reason-empty" data-original-reason-empty>
-        {% if initial_target %}
-          {{ _("元画面を読み込んでいる。") }}
-        {% else %}
-          {{ _("表示対象の差分はない。") }}
-        {% endif %}
+        {{ empty_message }}
       </p>
       <div class="original-reason-content" data-original-reason-content hidden>
-        <div data-original-location>
-          {{ diff_location.render(initial_target.location, initial_target.status, [initial_target]) if initial_target else '' }}
-        </div>
+        <div data-original-location></div>
         <p class="original-reason-current" data-original-reason-current aria-live="polite"></p>
         <ul class="original-reason-list" data-original-reason-list></ul>
         <details class="original-reason-technical" data-original-reason-technical hidden>
@@ -197,10 +195,10 @@
     </div>
     <section class="original-comments-panel" aria-labelledby="original-comments-heading" tabindex="0">
       <div class="original-comments-header">
-        <h2 id="original-comments-heading">{{ _("コメント (") }}<span data-original-comment-count>{{ initial_target.comments | length if initial_target else 0 }}</span>)</h2>
+        <h2 id="original-comments-heading">{{ _("コメント (") }}<span data-original-comment-count>0</span>)</h2>
       </div>
       <div class="original-comment-list" data-original-comment-list>
-        {{ render_original_comments(initial_target) }}
+        <p class="original-comment-empty">{{ empty_message }}</p>
       </div>
       {% if not export_mode %}
       <form class="original-comment-form" method="post" action="/comments" data-original-comment-form>
@@ -227,12 +225,12 @@
         <input type="hidden" name="status_filter_applied" value="{{ '1' if status_filter.applied else '' }}">
         <input type="hidden" name="selected_statuses" value="{{ status_filter.statuses | join(',') }}">
         <input type="hidden" name="page_path" value="{{ detail.summary.relative_path }}">
-        <input type="hidden" name="diff_block_id" value="{{ initial_target.block_id if initial_target else '' }}" data-original-comment-diff-id>
+        <input type="hidden" name="diff_block_id" value="" data-original-comment-diff-id>
         <input type="hidden" name="return_view" value="original_compare">
-        <input type="hidden" name="return_fragment" value="{{ 'diff-target-1' if initial_target else '' }}" data-original-comment-return-fragment>
+        <input type="hidden" name="return_fragment" value="" data-original-comment-return-fragment>
         <label for="original-comment-body">{{ _("コメントを追加") }}</label>
-        <textarea id="original-comment-body" name="body" rows="2" placeholder="{{ _("コメント") }}" required{% if not initial_target %} disabled{% endif %}></textarea>
-        <button type="submit"{% if not initial_target %} disabled{% endif %}>{{ _("コメントを保存") }}</button>
+        <textarea id="original-comment-body" name="body" rows="2" placeholder="{{ _("コメント") }}" required disabled></textarea>
+        <button type="submit" disabled>{{ _("コメントを保存") }}</button>
       </form>
       {% endif %}
       <div hidden data-original-comment-templates>

@@ -130,6 +130,48 @@ function Test-Server {
     } catch { return $false }
 }
 
+<# .SYNOPSIS Explorer復元時のプロセス・通知領域・サーバーの観測値を記録する。
+.PARAMETER Restart 復元工程と再起動前のPID・session ID。
+#>
+function Get-ExplorerRestartDiagnostic {
+    param([System.Collections.IDictionary]$Restart)
+    $diagnostic = [ordered]@{
+        stage = $Restart.stage
+        session_id = $Restart.session_id
+        old_explorer_ids = @($Restart.old_explorer_ids)
+        current_explorer_ids = $null
+        new_explorer_ids = $null
+        expected_app_ids = @($Restart.expected_app_ids)
+        current_app_ids = $null
+        notification_area_ready = $null
+        tray_present = $null
+        tray_visible = $null
+        http_ready = $null
+        probe_errors = @()
+    }
+    try {
+        $diagnostic.current_explorer_ids = @(Get-Process -Name explorer -ErrorAction SilentlyContinue |
+            Where-Object { $_.SessionId -eq $Restart.session_id } | ForEach-Object { $_.Id })
+        $diagnostic.new_explorer_ids = @($diagnostic.current_explorer_ids |
+            Where-Object { $_ -notin $Restart.old_explorer_ids })
+    } catch { $diagnostic.probe_errors += "explorer: $($_.Exception.GetType().Name)" }
+    try {
+        $diagnostic.current_app_ids = @(Get-Process -Name $processName -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.Id })
+    } catch { $diagnostic.probe_errors += "application: $($_.Exception.GetType().Name)" }
+    try {
+        $diagnostic.notification_area_ready = [WindowsTrayDriver]::NotificationAreaReady()
+    } catch { $diagnostic.probe_errors += "notification_area: $($_.Exception.GetType().Name)" }
+    try {
+        $diagnostic.tray_present = $null -ne [WindowsTrayDriver]::FindTray($false)
+        $diagnostic.tray_visible = $null -ne [WindowsTrayDriver]::FindTray($true)
+    } catch { $diagnostic.probe_errors += "tray: $($_.Exception.GetType().Name)" }
+    try {
+        $diagnostic.http_ready = Test-Server
+    } catch { $diagnostic.probe_errors += "http: $($_.Exception.GetType().Name)" }
+    return $diagnostic
+}
+
 <# .SYNOPSIS 既存callbackログの件数を数える。
 .PARAMETER Text 数えるログ本文。
 #>
@@ -223,6 +265,7 @@ function Reset-HttpConnection {
     } finally { $client.Dispose() }
 }
 
+$restartContext = $null
 try {
     # OS既定ブラウザは変更せず、使い捨てrunnerのEdge初回案内だけ抑制する。
     New-Item -Path $edgePolicy -Force | Out-Null
@@ -275,27 +318,39 @@ try {
         $appIds = @(Get-Process -Name $processName | ForEach-Object { $_.Id })
         $explorers = @(Get-Process explorer | Where-Object { $_.SessionId -eq $sessionId })
         $oldExplorerIds = @($explorers | ForEach-Object { $_.Id })
+        $restartContext = [ordered]@{
+            stage = "old_explorer_exit"
+            session_id = $sessionId
+            old_explorer_ids = $oldExplorerIds
+            expected_app_ids = $appIds
+        }
         if ($oldExplorerIds.Count -eq 0) { throw "Explorerが起動していない。" }
         $explorers | Stop-Process -Force
         [void](Wait-State "old Explorer exited" { @(Get-Process -Id $oldExplorerIds -ErrorAction SilentlyContinue).Count -eq 0 })
         Start-Process "explorer.exe"
+        $restartContext.stage = "new_explorer_process"
         [void](Wait-State "new Explorer process" {
             @(Get-Process explorer -ErrorAction SilentlyContinue | Where-Object {
                 $_.SessionId -eq $sessionId -and $_.Id -notin $oldExplorerIds
             }).Count -gt 0
         })
         # Windows 11のoverflow内の項目は、展開するまでUIAツリーに現れない。
+        $restartContext.stage = "visible_tray"
         [void](Get-Tray)
+        $restartContext.stage = "app_pid_http"
         foreach ($appId in $appIds) {
             if ($null -eq (Get-Process -Id $appId -ErrorAction SilentlyContinue)) {
                 throw "Explorer再起動中にアプリのPIDが変わった。"
             }
         }
         if (-not (Test-Server)) { throw "Explorer再起動でサーバーが停止した。" }
+        $restartContext.stage = "restored_menu"
         $menu = Open-Menu "explorer-restored"
         Assert-Browser {
             [WindowsTrayDriver]::Click([WindowsTrayDriver]::FindItem($menu, "Web UIを開く"), $false)
         } "explorer_restart_and_action"
+        $restartContext.stage = "restored"
+        $report.explorer_restart = Get-ExplorerRestartDiagnostic $restartContext
     }
 
     Stop-App $false
@@ -318,6 +373,11 @@ try {
 } catch {
     $report.success = $false
     $report.error = $_.Exception.ToString() + "`n" + $_.ScriptStackTrace
+    if ($null -ne $restartContext -and $restartContext.stage -ne "restored") {
+        try {
+            $report.explorer_restart = Get-ExplorerRestartDiagnostic $restartContext
+        } catch { Write-Warning "Explorer復元の診断取得失敗: $($_.Exception.GetType().Name)" }
+    }
     if (Test-Path -LiteralPath $logPath) {
         $logTail = Read-Log
         Write-Host $logTail.Substring([Math]::Max(0, $logTail.Length - 6000))

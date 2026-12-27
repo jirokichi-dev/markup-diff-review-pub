@@ -3,6 +3,7 @@
 {% import "comment_controls.html" as comment_controls with context %}
 {% import "diff_location.html" as diff_location %}
 {% block title %}{{ detail.summary.relative_path }}{% endblock %}
+{% block body_class %}diff-detail-page{% endblock %}
 {% import "file_switch.html" as file_switch with context %}
 {% block heading %}{{ detail.summary.relative_path }}{% endblock %}
 {% block heading_actions %}{{ file_switch.opener() }}{% endblock %}
@@ -77,11 +78,7 @@
               {% endfor %}
             </dl>
           {% endif %}
-          <details class="reference-technical-details">
-            <summary>{{ _("技術詳細") }}</summary>
-            {% if change.old_summary is not none %}<pre>{{ _("更新前: %(old_summary)s")|format(old_summary=(change.old_summary)) }}</pre>{% endif %}
-            {% if change.new_summary is not none %}<pre>{{ _("更新後: %(new_summary)s")|format(new_summary=(change.new_summary)) }}</pre>{% endif %}
-          </details>
+
         </article>
       {% endfor %}
     </section>
@@ -126,7 +123,8 @@
       <summary>{{ _("インラインリンク属性の技術詳細") }}</summary>
       {% for change in changes %}
         <div class="reference-technical-item">
-          <strong>{{ _("添付") if change.kind == "attachment" else _("リンク") }}「{{ change.label }}」</strong>
+          <strong>{{ _("添付") if change.kind == "attachment" else _("リンク") }}「{{ change.label }}」{% if change.occurrence is not none %}{{ _("（%(occurrence)s件目）")|format(occurrence=change.occurrence) }}{% endif %}</strong>
+          {% if change.row_index is not none and change.cell_index is not none %}<span class="reference-change-location">{{ _("行 %(value1)s / 列 %(value12)s")|format(value1=change.row_index + 1, value12=change.cell_index + 1) }}</span>{% endif %}
           {% if change.old_summary is not none %}<pre>{{ _("更新前: %(old_summary)s")|format(old_summary=(change.old_summary)) }}</pre>{% endif %}
           {% if change.new_summary is not none %}<pre>{{ _("更新後: %(new_summary)s")|format(new_summary=(change.new_summary)) }}</pre>{% endif %}
         </div>
@@ -420,11 +418,48 @@
     {{ render_image_dependencies(table.new_image_dependencies, _("更新後")) }}
   {% endif %}
 {% endmacro %}
-{% macro render_comments_and_form(diff_blocks) %}
+{% macro render_diff_heading(label, status, location, info_diffs, comment_diffs, technical_changes, region_id, show_actions=true) %}
+  <div class="change-bubble-heading">
+    <h2>{{ label }}</h2>
+    {% if show_actions %}
+    <div class="diff-heading-actions">
+      <details class="diff-info-control" data-diff-info>
+        <summary class="diff-action-icon" aria-label="{{ _("差分情報") }}" title="{{ _("差分情報") }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        </summary>
+        <div class="diff-info-popover">
+          <div class="diff-info-heading"><h3>{{ _("差分情報") }}</h3><button type="button" class="secondary diff-close-button" data-diff-info-close>{{ _("閉じる") }}</button></div>
+          <div class="diff-info-status"><span>{{ _("状態") }}</span> <span class="status status-{{ status }}">{{ status }}</span></div>
+          {{ diff_location.render(location, status, info_diffs) }}
+          {{ render_technical_reference_changes(technical_changes) }}
+        </div>
+      </details>
+      {% if comment_diffs %}
+        {% set count = namespace(value=0) %}
+        {% for diff in comment_diffs %}{% set count.value = count.value + (detail.comments_by_block.get(diff.block_id, ()) | length) %}{% endfor %}
+        <button type="button" class="diff-action-icon diff-comment-toggle" data-diff-comments-toggle aria-controls="{{ region_id }}" aria-expanded="false" aria-label="{{ _("コメント (%(count)s)")|format(count=count.value) }}" title="{{ _("コメント (%(count)s)")|format(count=count.value) }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 11a8 8 0 0 1-8 8H9l-5 3 1.3-6A8 8 0 1 1 20 11Z"/><path d="M8 11h.01M12 11h.01M16 11h.01" stroke-linecap="round"/></svg>
+          {% if count.value %}<span class="diff-comment-badge" aria-hidden="true">{{ count.value }}</span>{% endif %}
+        </button>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endmacro %}
+{% macro render_comments_and_form(diff_blocks, region_id) %}
+  {% if diff_blocks %}
+  <div class="diff-comment-region" id="{{ region_id }}" data-diff-comment-region hidden>
   {% for diff in diff_blocks %}
     {% set comments = detail.comments_by_block.get(diff.block_id, []) %}
-    {% if comments or not export_mode %}
-    <section class="comments" aria-label="{{ _("コメント") }}">
+    {% set form_id = region_id ~ '-form-' ~ loop.index %}
+    <section class="comments" aria-label="{{ _("コメント") }}" data-diff-comment-id="{{ diff.block_id }}" data-comment-count="{{ comments | length }}">
+      <div class="diff-comment-heading">
+        <h3>{{ _("コメント (%(count)s)")|format(count=comments | length) }}{% if diff_blocks | length > 1 %}<span class="diff-comment-target">{{ _("差分ID") }} <code>{{ diff.block_id }}</code></span>{% endif %}</h3>
+        <div class="diff-comment-heading-actions">
+          {% if not export_mode %}<button type="button" class="secondary diff-comment-compose" data-comment-compose aria-controls="{{ form_id }}" aria-expanded="false">{{ _("コメントを書く") }}</button>{% endif %}
+          <button type="button" class="secondary diff-close-button" data-diff-comments-close>{{ _("閉じる") }}</button>
+        </div>
+      </div>
       {% if comments %}
         <div class="comment-list">
           {% for comment in comments %}
@@ -448,44 +483,23 @@
             </article>
           {% endfor %}
         </div>
+      {% elif export_mode %}
+        <p class="empty">{{ _("この差分のコメントはない。") }}</p>
       {% endif %}
       {% if not export_mode %}
-      <details class="comment-panel" data-comment-panel>
-        <summary class="comment-summary">{{ _("コメントを書く") }}</summary>
-        <form class="comment-form" method="post" action="/comments">
-          {% if state.comparison_mode == 'git_asciidoc' %}
-            <input type="hidden" name="comparison_mode" value="git_asciidoc">
-            <input type="hidden" name="adoc_file" value="{{ state.adoc_file or '' }}">
-            <input type="hidden" name="comparison_session" value="{{ state.comparison_session or '' }}">
-          {% elif state.comparison_mode == 'git_revisions' %}
-            <input type="hidden" name="comparison_mode" value="git_revisions">
-            <input type="hidden" name="comparison_session" value="{{ state.comparison_session or '' }}">
-          {% else %}
-            <input type="hidden" name="old_site" value="{{ state.old_site }}">
-            <input type="hidden" name="new_site" value="{{ state.new_site }}">
-          {% endif %}
-          <input type="hidden" name="db_path" value="{{ state.db_path }}">
-          {% if state.comparison_job %}<input type="hidden" name="comparison_job" value="{{ state.comparison_job }}">{% endif %}
-          <input type="hidden" name="user" value="{{ state.user }}">
-          <input type="hidden" name="display_mode" value="{{ display_mode }}">
-          <input type="hidden" name="review_info" value="{{ review_info }}">
-          <input type="hidden" name="japanese_inline" value="{{ 'beta' if state.japanese_inline_beta else '' }}">
-          <input type="hidden" name="heading_anchor_detection" value="{{ detail.settings_override.heading_anchor_id }}">
-          <input type="hidden" name="link_attribute_detection" value="{{ detail.settings_override.link_attributes }}">
-          <input type="hidden" name="heading_number_detection" value="{{ detail.settings_override.heading_numbers }}">
-          <input type="hidden" name="status_filter_applied" value="{{ '1' if status_filter.applied else '' }}">
-          <input type="hidden" name="selected_statuses" value="{{ status_filter.statuses | join(',') }}">
-          <input type="hidden" name="page_path" value="{{ detail.summary.relative_path }}">
-          <input type="hidden" name="diff_block_id" value="{{ diff.block_id }}">
-          <input type="hidden" name="return_fragment" value="" data-diff-return-fragment>
-          <textarea name="body" rows="3" placeholder="{{ _("コメント") }}"></textarea>
-          <button type="submit">{{ _("保存") }}</button>
+        <form class="comment-form" id="{{ form_id }}" method="post" action="/comments" hidden>
+          {{ comment_controls.comment_context_fields(state, detail, status_filter, display_mode, review_info, diff.block_id) }}
+          <textarea name="body" rows="3" placeholder="{{ _("コメント") }}" aria-label="{{ _("コメント本文") }}" required></textarea>
+          <div class="diff-comment-form-actions">
+            <button type="button" class="secondary" data-comment-compose-cancel>{{ _("キャンセル") }}</button>
+            <button type="submit">{{ _("保存") }}</button>
+          </div>
         </form>
-      </details>
       {% endif %}
     </section>
-    {% endif %}
   {% endfor %}
+  </div>
+  {% endif %}
 {% endmacro %}
 {% block header_actions %}
 <div class="header-actions">
@@ -604,6 +618,7 @@
     {% if detail.display_items %}
       <div class="content-flow diff-view diff-view-{{ display_mode }}" data-diff-display-mode="{{ display_mode }}">
       {% for item in detail.display_items %}
+        {% set region_id = "diff-comments-" ~ loop.index %}
         {% if item.kind == "content" %}
           <article class="content-segment content-segment-unchanged">
             {{ render_blocks(item.blocks) }}
@@ -614,20 +629,15 @@
           </article>
         {% elif item.kind == "table" %}
           <article class="change-block change-block-{{ item.table.status }} table-diff-block">
-            <div class="diff-header">
-              <span class="status status-{{ item.table.status }}">{{ item.table.status }}</span>
-              {{ diff_location.render(item.table.location, item.table.status, item.table.diff_blocks) }}
-            </div>
             <div class="change-single">
               <div class="change-bubble change-bubble-table">
-                <h2>{{ _("表差分") }}</h2>
+                {{ render_diff_heading(_("表差分"), item.table.status, item.table.location, item.table.rows | selectattr('block_id') | unique(attribute='block_id') | list, item.table.diff_blocks, item.table.reference_changes + item.table.technical_reference_changes, region_id) }}
                 {{ render_table(item.table) }}
                 {{ render_structure_changes(item.table.structure_changes) }}
                 {{ render_reference_changes(item.table.reference_changes) }}
-                {{ render_technical_reference_changes(item.table.technical_reference_changes) }}
               </div>
             </div>
-            {{ render_comments_and_form(item.table.diff_blocks) }}
+            {{ render_comments_and_form(item.table.diff_blocks, region_id) }}
           </article>
         {% elif item.diff %}
           {% set diff = item.diff %}
@@ -644,33 +654,31 @@
               data-diff-comment-count="{{ detail.comments_by_block.get(diff.block_id, ()) | length }}"
               data-diff-context="{{ diff.location.navigation_label if diff.location else '' }}"
             >
-              <div class="diff-header">
-                <span class="status status-{{ diff.status }}">{{ diff.status }}</span>
-                {{ diff_location.render(diff.location, diff.status, [diff]) }}
-              </div>
+              {% set comment_diffs = [diff] if diff.show_comments else [] %}
+              {% set technical_changes = diff.reference_changes + diff.technical_reference_changes %}
               {% set asset_mode = "preview-only" if diff.asset_changes else "context" %}
               {% if diff.status == "changed" %}
                 <div class="change-pair">
                   <div class="change-bubble change-bubble-old">
-                    <h2>{{ _("更新前（削除）") if display_mode == "unified" else _("更新前") }}</h2>
+                    {{ render_diff_heading(_("更新前（削除）") if display_mode == "unified" else _("更新前"), diff.status, diff.location, [diff], comment_diffs, technical_changes, region_id, show_actions=display_mode == "unified") }}
                     {{ render_blocks(diff.old_blocks, asset_mode) }}
                   </div>
                   <div class="change-bubble change-bubble-new">
-                    <h2>{{ _("更新後（追加）") if display_mode == "unified" else _("更新後") }}</h2>
+                    {{ render_diff_heading(_("更新後（追加）") if display_mode == "unified" else _("更新後"), diff.status, diff.location, [diff], comment_diffs, technical_changes, region_id, show_actions=display_mode != "unified") }}
                     {{ render_blocks(diff.new_blocks, asset_mode) }}
                   </div>
                 </div>
               {% elif diff.status == "added" %}
                 <div class="change-single">
                   <div class="change-bubble change-bubble-new">
-                    <h2>{{ _("追加") }}</h2>
+                    {{ render_diff_heading(_("追加"), diff.status, diff.location, [diff], comment_diffs, technical_changes, region_id) }}
                     {{ render_blocks(diff.new_blocks, asset_mode) }}
                   </div>
                 </div>
               {% elif diff.status == "deleted" %}
                 <div class="change-single">
                   <div class="change-bubble change-bubble-old">
-                    <h2>{{ _("削除") }}</h2>
+                    {{ render_diff_heading(_("削除"), diff.status, diff.location, [diff], comment_diffs, technical_changes, region_id) }}
                     {{ render_blocks(diff.old_blocks, asset_mode) }}
                   </div>
                 </div>
@@ -681,8 +689,7 @@
               {{ render_structure_changes(diff.structure_changes) }}
               {{ render_heading_anchor_changes(diff.heading_anchor_changes) }}
               {{ render_reference_changes(diff.reference_changes) }}
-              {{ render_technical_reference_changes(diff.technical_reference_changes) }}
-              {% if diff.show_comments %}{{ render_comments_and_form((diff,)) }}{% endif %}
+              {{ render_comments_and_form(comment_diffs, region_id) }}
             </article>
           {% endif %}
         {% endif %}
@@ -694,4 +701,7 @@
   </div>
 </section>
 {% endblock %}
-{% block extra_scripts %}{{ file_switch.script() }}{% endblock %}
+{% block extra_scripts %}
+  {{ file_switch.script() }}
+  {% if not export_mode %}<script src="{{ url_for('static', path='/diff-controls.js') }}?v={{ static_asset_versions['diff-controls.js'] }}"></script>{% endif %}
+{% endblock %}

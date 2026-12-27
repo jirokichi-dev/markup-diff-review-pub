@@ -47,6 +47,10 @@ Start Markup Diff Review, open *Settings*, select *English* under *Display langu
 
 ページ一覧の「日本語の差分強調（β）」は、既存のNode.jsで日本語の語境界を求める。標準が初期表示で、語句単位を選ぶとその比較の差分詳細と元画面比較に適用する。差分詳細でも切り替えられる。語分割の上限に達した長文では、一致する先頭と末尾を除いて変更範囲を強調する。
 
+元画面比較を差分指定なしで開くと未選択となり、標準・集中モードの「次へ」で1件目から確認できる。閲覧専用ZIPでも同じ操作を利用できる。
+
+差分詳細の比較欄の情報アイコンでファイル・見出し位置や技術詳細を確認し、コメントアイコンでコメントを確認・記録する。左右に並ぶ場合は更新後、上下に並ぶ場合は更新前の見出し右端にアイコンを配置する。閲覧専用ZIPでも同様に開閉できる。
+
 差分詳細と元画面比較の「ファイルを切り替え」で、同じ比較結果の別ファイルを検索して開く。元画面比較の集中モードや狭い画面では「その他」から開く。閲覧専用ZIPでも同梱ファイルを切り替えられる。
 
 * 生成済みサイト: 変更前・変更後のHTML出力フォルダーを指定する。
@@ -86,9 +90,9 @@ AsciiDoc単体変換はAntoraのUI・resource ID参照を再現しない。2リ�
 
 公開用ソースに含まれる ``PR document previews`` workflowを公開リポジトリの既定ブランチへ反映し、Settings → Pages → Build and deploymentでSourceを ``GitHub Actions`` に設定し、HTTPSを有効にする。``github-pages`` environmentのデプロイ元には既定ブランチを許可する。既存サイトがある場合は、従来の信頼済みビルド出力をworkflowの組み立て処理へ渡し、このworkflowがまとめて配信する。静的サイトの既定入力は既定ブランチの ``pages-site/`` であり、``pr/`` はプレビュー用に予約する。
 
-PR作成・更新後、Actionsの実行サマリーに比較したbase/head SHAとプレビューのHTTPS URLが表示される。GitHubがforkからの実行に承認を求めた場合は、権限のある利用者が ``Request PR document previews`` を承認した後に反映される。``pr/<PR番号>/`` で差分一覧・差分詳細・元画面比較を開き、一覧の上部から元のGitHub PRへ移動できる。PRをマージした後も、GitHubが保存した比較SHAを使い、同じURLで閲覧できる。未マージで閉じたPRは、次の正常なデプロイでプレビューが撤去される。``PR document previews`` の手動実行でも、公開対象のPRとサイトを再照合できる。
+GitHub Pagesのトップページには、生成・検証に成功したPRの文書差分リンク（PR番号）、PRタイトル、比較元・比較先commitのGitHub詳細リンクを一覧表として表示する。公開中のPRが0件の場合は空であることを表示する。PR作成・更新後、Actionsの実行サマリーに比較したbase/head SHAとプレビューのHTTPS URLが表示される。GitHubがforkからの実行に承認を求めた場合は、権限のある利用者が ``Request PR document previews`` を承認した後に反映される。``pr/<PR番号>/`` で差分一覧・差分詳細・元画面比較を開き、一覧の上部から元のGitHub PRへ移動できる。PRをマージした後も、GitHubが保存した比較SHAを使い、同じURLで閲覧できる。未マージで閉じたPRは、次の正常なデプロイでプレビューが撤去される。``PR document previews`` の手動実行でも、公開対象のPRとサイトを再照合できる。
 
-実環境では、既存サイトを用意してから、base側にも独自変更があるPRとforkのPRを開く。ログインしていないブラウザで既存サイトと両プレビューを開き、SHA、画面切替、画像を確認する。一方のPRをマージして公開mainに後続変更を入れた後、同じURLで比較SHAと差分が維持されていることを確認する。もう一方のPRを未マージで閉じた後にそのプレビューが撤去され、マージ済みのプレビューと既存サイトが残ることを確認する。非公開環境では、Actionsの実行結果で生成とデプロイがスキップされたことを確認する。
+実環境では、既存サイトを用意してから、base側にも独自変更があるPRとforkのPRを開く。ログインしていないブラウザでトップページの既存内容とPR一覧表を開き、PRタイトル、差分リンク、比較SHAのコミットリンク、両プレビューの画面切替と画像を確認する。PRタイトルの変更が一覧へ反映されることを確認する。一方のPRをマージして公開mainに後続変更を入れた後、同じURLで比較SHAと差分が維持されていることを確認する。もう一方のPRを未マージで閉じた後にそのプレビューが撤去され、マージ済みのプレビューと既存サイトが残ることを確認する。非公開環境では、Actionsの実行結果で生成とデプロイがスキップされたことを確認する。
 
 [[bundled-content]]
 == ライセンスと通知
@@ -118,6 +122,8 @@ uv build
 機能テストの対応は link:docs/design/markup-diff-review-test-plan.adoc[テスト計画]、利用OSSと生成元は link:docs/oss-inventory.adoc[OSS一覧]、利用根拠は link:docs/dependencies.adoc[依存の利用根拠] を参照する。ネイティブなWindowsトレイ操作はWindows上の実成果物を指定して検証する。
 
 公開用のソース集合・hash・Git metadataは``uv run python bin/public_source_checks.py``で確認する。GitHubのcheckoutでは``--repository-url https://github.com/<owner>/<repository>``へ実際の公開先を指定する。公開用Gitには実際の公開アカウントから取得したnoreplyメールを設定する。
+
+Git履歴の検査には全履歴が必要である。``shallow-git-history``と表示された場合は``git fetch --unshallow``で全履歴を取得する。CIではcheckoutの``fetch-depth: 0``を指定する。
 
 手動CIはWindows/macOSで依存同期・lint・pytest・ビルドを行う。Windowsでは対象commitのソースをZIPとして展開し、開発用依存を入れる前の起動も検証する。ビルド結果はCIの中で検証する。
 

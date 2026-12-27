@@ -118,6 +118,26 @@ public static class WindowsTrayDriver
         return null;
     }
 
+    /// <summary>実入力を行わず、通知領域のUIA要素が見えるかを調べる。</summary>
+    public static bool NotificationAreaReady()
+    {
+        foreach (var root in ShellRoots())
+        {
+            if (root.Current.ClassName != "Shell_TrayWnd") continue;
+            var items = root.FindAll(TreeScope.Descendants,
+                new OrCondition(
+                    new PropertyCondition(AutomationElement.ClassNameProperty, "TrayNotifyWnd"),
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, "SystemTrayIcon")));
+            foreach (AutomationElement item in items)
+            {
+                var info = item.Current;
+                if (!info.IsOffscreen && info.BoundingRectangle.Width > 0)
+                    return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>OSのoverflowボタンを実際にクリックする。</summary>
     public static bool OpenOverflow()
     {

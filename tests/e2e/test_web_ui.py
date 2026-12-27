@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from typing import Any, Literal, Protocol
 from urllib.parse import parse_qs, urlparse
 import zipfile
@@ -55,6 +57,55 @@ TABLE_DIFF_PAGE_PATH = "example/table-diff.html"
 MANY_DIFF_PAGE_PATH = "example/many-diffs.html"
 
 
+def _expect_git_comparison_completed(
+    page: Page,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    timeout: int = COMPARISON_JOB_COMPLETION_TIMEOUT_MS,
+) -> None:
+    """比較完了を待ち、失敗時は捕捉済みの工程と変換診断を報告する。
+
+    Args:
+        page: 比較中のブラウザページ。
+        caplog: 比較開始前からアプリのINFO以上を捕捉するfixture。
+        timeout: ページ一覧を待つ上限のミリ秒数。
+    """
+    started = time.monotonic()
+    try:
+        expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+            timeout=timeout
+        )
+    except AssertionError as exc:
+        records = tuple(caplog.records)
+        finished = time.time()
+        steps = [
+            record
+            for record in records
+            if record.name == "markup_diff_review.comparison_job"
+            and record.getMessage().startswith("Comparison job step started ")
+        ]
+        stages = [
+            f"{record.getMessage()} elapsed_seconds={max(0.0, end - record.created):.3f}"
+            for record, end in zip(
+                steps, [step.created for step in steps[1:]] + [finished]
+            )
+        ]
+        diagnostics = [
+            record.getMessage()
+            for record in records
+            if record.name.startswith("markup_diff_review.")
+            and record.levelno >= logging.WARNING
+        ]
+        raise AssertionError(
+            f"Git comparison wait failed timeout_ms={timeout} "
+            f"elapsed_seconds={time.monotonic() - started:.3f}\n"
+            "Observed comparison stages (last stage through failure):\n"
+            + ("\n".join(stages) or "no stage observed")
+            + "\nConversion and comparison diagnostics:\n"
+            + ("\n".join(diagnostics) or "no warning or error observed")
+        ) from exc
+
+
 def _wait_for_diff_target_scroll(page: Page, target: Locator) -> None:
     """対象が表示され、平滑スクロールの座標が連続フレームで停止するまで待つ。
 
@@ -83,6 +134,37 @@ def _wait_for_diff_target_scroll(page: Page, target: Locator) -> None:
         )
     finally:
         state.dispose()
+
+
+def _show_detail_comment_region(page: Page, target: Locator) -> None:
+    """差分詳細の対象コメント領域を必要な場合だけ展開する。
+
+    Args:
+        page: 差分詳細を表示するページ。
+        target: 領域内のコメントまたはフォーム。
+    """
+    region = target.locator("xpath=ancestor::div[@data-diff-comment-region]")
+    if not region.is_visible():
+        region_id = region.get_attribute("id")
+        page.locator(
+            f'[data-diff-comments-toggle][aria-controls="{region_id}"]'
+        ).click()
+    expect(region).to_be_visible()
+
+
+def _open_comment_form(page: Page, form: Locator | None = None) -> None:
+    """対象の差分コメント入力フォームを開く。
+
+    Args:
+        page: 差分詳細を表示するページ。
+        form: 対象フォーム。省略時は先頭の差分を使用する。
+    """
+    if form is None:
+        form = page.locator(".comment-form").first
+    _show_detail_comment_region(page, form)
+    if not form.is_visible():
+        form.locator("xpath=..").get_by_role("button", name="コメントを書く").click()
+    expect(form).to_be_visible()
 
 
 def _show_original_review_info(page: Page) -> None:
@@ -566,7 +648,7 @@ def test_adr_sc_025_e2e_overrides_diff_detection_settings_for_one_page(
     assert "heading_anchor_detection=on" in page.url
     assert "link_attribute_detection=off" in page.url
 
-    page.get_by_text("コメントを書く").first.click()
+    _open_comment_form(page)
     page.locator('textarea[name="body"]').first.fill("設定上書き中のコメント")
     page.get_by_role("button", name="保存").first.click()
     expect(
@@ -985,7 +1067,7 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
     on_switch.click()
     expect(addition).to_have_text("使")
     page.get_by_role("button", name="先頭の差分").click()
-    page.get_by_text("コメントを書く", exact=True).click()
+    _open_comment_form(page)
     draft = page.locator('textarea[name="body"]')
     draft.fill("切り替え中の下書き")
     page.get_by_role("link", name="日本語の差分強調（β） OFF").click()
@@ -1014,6 +1096,7 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
     page.get_by_role("link", name="差分詳細", exact=True).click()
     page.get_by_role("link", name="日本語の差分強調（β） ON").click()
     expect(addition).to_have_text("使")
+    _show_detail_comment_region(page, saved)
     expect(saved).to_be_visible()
     off_switch.click()
     expect(addition).to_have_text("使用者")
@@ -1716,7 +1799,7 @@ def test_adr_sc_007_e2e_navigates_diff_targets_on_narrow_viewport(
     expect(first_button).to_be_disabled()
     expect(previous_button).to_be_disabled()
     expect(first_target).to_have_attribute("aria-current", "location")
-    expect(first_target.get_by_text("選択中", exact=True)).to_be_visible()
+    expect(first_target.get_by_text("選択中", exact=True)).to_have_count(0)
     assert first_target.evaluate("element => document.activeElement === element")
     assert urlparse(page.url).fragment == "diff-target-1"
 
@@ -1748,7 +1831,7 @@ def test_adr_sc_007_e2e_navigates_diff_targets_on_narrow_viewport(
     )
 
     first_button.click()
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("Navigation E2E comment.")
     page.get_by_role("button", name="保存").first.click()
 
@@ -1802,12 +1885,12 @@ def test_adr_sc_044_e2e_updates_diff_navigation_comment_counts(
     expect(markers.nth(1)).to_contain_text("（0）")
 
     first_marker.click()
-    first_panel = page.locator("details.comment-panel").first
+    first_panel = page.locator(".comment-form").first
     for expected_count, body in enumerate(
         ("レール件数の1件目", "レール件数の2件目"),
         start=1,
     ):
-        first_panel.locator("summary").click()
+        _open_comment_form(page, first_panel)
         first_panel.locator('textarea[name="body"]').fill(body)
         first_panel.get_by_role("button", name="保存").click()
         expect(page.locator("#diff-target-1")).to_have_attribute(
@@ -1837,15 +1920,15 @@ def test_adr_sc_044_e2e_updates_diff_navigation_comment_counts(
     expect(first_marker).to_contain_text(f"1 {status_label}（1）")
 
     # ZIP内で複数件、1件、0件を同時に確認できるコメント分布へ整える。
-    first_panel.locator("summary").click()
+    _open_comment_form(page, first_panel)
     first_panel.locator('textarea[name="body"]').fill("ZIPレール件数の2件目")
     first_panel.get_by_role("button", name="保存").click()
     expect(first_marker).to_contain_text(f"1 {status_label}（2）")
 
     second_marker = markers.nth(1)
     second_marker.click()
-    second_panel = page.locator("details.comment-panel").nth(1)
-    second_panel.locator("summary").click()
+    second_panel = page.locator(".comment-form").nth(1)
+    _open_comment_form(page, second_panel)
     second_panel.locator('textarea[name="body"]').fill("ZIPレール件数の1件目")
     second_panel.get_by_role("button", name="保存").click()
     expect(second_marker).to_contain_text("（1）")
@@ -1972,6 +2055,7 @@ def test_adr_sc_045_e2e_displays_long_diff_locations_without_overflow(
     )
 
     location = page.locator(".change-block .diff-location").first
+    page.locator(".change-block [data-diff-info] summary").first.click()
     expect(location).to_be_visible()
     expect(location).to_contain_text(page_path)
     for heading in (*common_headings, *old_h6, *new_h6):
@@ -1989,10 +2073,13 @@ def test_adr_sc_045_e2e_displays_long_diff_locations_without_overflow(
     summary.focus()
     summary.press("Enter")
     expect(ranges.first).to_have_attribute("open", "")
+    page.locator(".change-block [data-diff-info] > summary").first.click()
     table_block = page.locator(".table-diff-block")
     expect(table_block).to_be_visible()
+    table_block.locator("[data-diff-info] > summary").click()
     expect(table_block.locator(".diff-location")).to_contain_text(page_path)
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    _open_comment_form(page)
+    page.locator(".change-block [data-diff-info] > summary").first.click()
     comment_form = page.locator(".comment-form").first
     expect(comment_form).to_be_visible()
 
@@ -2249,9 +2336,11 @@ def test_adr_sc_007_e2e_renders_inline_link_attribute_diffs(
     expect(
         page.locator(".content-table-cell-changed", has_text="Target")
     ).to_be_visible()
-    technical_details = page.locator("details.reference-technical-details")
+    technical_details = page.locator(
+        "[data-diff-info] details.reference-technical-only"
+    )
     expect(technical_details.first).not_to_have_attribute("open", "")
-    assert technical_details.count() >= 2
+    assert technical_details.count() >= 1
     for content in page.locator(".content-text").all_inner_texts():
         assert "[link text=" not in content
     _capture_screenshot(
@@ -2321,7 +2410,7 @@ def test_adr_sc_007_e2e_switches_changed_display_mode_and_preserves_comment(
         "detail-unified",
     )
 
-    page.get_by_text("コメントを書く").first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("Unified E2E comment.")
     page.get_by_role("button", name="保存").first.click()
 
@@ -2426,7 +2515,7 @@ def test_adr_sc_007_e2e_saves_comment_and_preserves_filter(
         include_unchanged=True,
     )
 
-    page.get_by_text("コメントを書く").first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("E2E review comment.")
     page.get_by_role("button", name="保存").first.click()
 
@@ -3174,14 +3263,14 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
     old_second = old_frame.locator('[data-adr-diff-target="2"]')
     new_second = new_frame.locator('[data-adr-diff-target="2"]')
 
-    expect(position).to_have_text("1 / 2")
-    expect(selected_id).not_to_have_text("なし")
+    expect(position).to_have_text("未選択 / 2")
+    expect(selected_id).to_have_text("なし")
     # 先頭選択中も同じ差分位置へ再移動できる。
     expect(page.get_by_role("button", name="先頭")).to_be_enabled()
     expect(page.get_by_role("button", name="前へ")).to_be_disabled()
     expect(page.get_by_role("button", name="次へ")).to_be_enabled()
-    expect(old_first).to_have_attribute("data-adr-diff-selected", "true")
-    expect(new_first).to_have_attribute("data-adr-diff-selected", "true")
+    expect(old_first).not_to_have_attribute("data-adr-diff-selected", "true")
+    expect(new_first).not_to_have_attribute("data-adr-diff-selected", "true")
     assert (
         old_frame.locator("body").evaluate(
             "body => body.ownerDocument.defaultView.scrollY"
@@ -3195,6 +3284,12 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
         == 0
     )
 
+    assert not page.url.endswith("#diff-target-1")
+    page.get_by_role("button", name="次へ").click()
+    expect(position).to_have_text("1 / 2")
+    expect(old_first).to_have_attribute("data-adr-diff-selected", "true")
+    expect(new_first).to_have_attribute("data-adr-diff-selected", "true")
+    expect(selected_id).not_to_have_text("なし")
     page.get_by_role("button", name="次へ").click()
     expect(position).to_have_text("2 / 2")
     expect(page.get_by_role("button", name="次へ")).to_be_disabled()
@@ -3276,6 +3371,9 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
 
     page.get_by_role("link", name="この差分の詳細を開く").click()
     expect(page.get_by_role("heading", name="review.html")).to_be_visible()
+    _show_detail_comment_region(
+        page, page.locator(".comment-body", has_text="元画面で確認したコメント")
+    )
     expect(
         page.locator(".comment-body", has_text="元画面で確認したコメント")
     ).to_be_visible()
@@ -3328,6 +3426,8 @@ def test_adr_sc_032_e2e_scrolls_both_sides_to_added_and_deleted_gap_markers(
     )
     new_added = new_frame.get_by_text("追加される段落", exact=True)
 
+    expect(position).to_have_text("未選択 / 2")
+    page.get_by_role("button", name="次へ").click()
     expect(position).to_have_text("1 / 2")
     expect(old_deleted).to_have_attribute("data-adr-diff-selected", "true")
     expect(new_deleted_gap).to_have_attribute("data-adr-diff-selected", "true")
@@ -3391,7 +3491,7 @@ def test_adr_sc_039_e2e_edits_and_deletes_comments_in_both_views(
     )
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="統合表示").click()
-    page.get_by_text("コメントを書く").first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("Original E2E comment")
     page.get_by_role("button", name="保存").first.click()
 
@@ -3406,8 +3506,8 @@ def test_adr_sc_039_e2e_edits_and_deletes_comments_in_both_views(
     )
     assert original_updated_at is not None
 
-    untouched_panel = page.locator("details.comment-panel").nth(1)
-    untouched_panel.locator("summary").click()
+    untouched_panel = page.locator(".comment-form").nth(1)
+    _open_comment_form(page, untouched_panel)
     untouched_panel.locator('textarea[name="body"]').fill("Untouched E2E comment")
     untouched_panel.get_by_role("button", name="保存").click()
     expect(
@@ -3415,6 +3515,7 @@ def test_adr_sc_039_e2e_edits_and_deletes_comments_in_both_views(
     ).to_be_visible()
     detail_comment = page.locator(".comment-item", has_text="Original E2E comment")
 
+    _show_detail_comment_region(page, detail_comment)
     detail_comment.get_by_role("button", name="編集").click()
     detail_edit_form = detail_comment.locator("[data-comment-edit-form]")
     expect(detail_edit_form).to_be_visible()
@@ -3510,12 +3611,12 @@ def test_adr_sc_042_e2e_resolves_and_reopens_comments_in_both_views(
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="統合表示").click()
 
-    first_panel = page.locator("details.comment-panel").first
-    first_panel.locator("summary").click()
+    first_panel = page.locator(".comment-form").first
+    _open_comment_form(page, first_panel)
     first_panel.locator('textarea[name="body"]').fill("Resolve this E2E comment")
     first_panel.get_by_role("button", name="保存").click()
-    second_panel = page.locator("details.comment-panel").nth(1)
-    second_panel.locator("summary").click()
+    second_panel = page.locator(".comment-form").nth(1)
+    _open_comment_form(page, second_panel)
     second_panel.locator('textarea[name="body"]').fill("Untouched E2E comment")
     second_panel.get_by_role("button", name="保存").click()
 
@@ -3525,6 +3626,7 @@ def test_adr_sc_042_e2e_resolves_and_reopens_comments_in_both_views(
     expect(page.get_by_text("2 comments", exact=True)).to_be_visible()
     target_comment = page.locator(".comment-item", has_text="Resolve this E2E comment")
     untouched_comment = page.locator(".comment-item", has_text="Untouched E2E comment")
+    _show_detail_comment_region(page, target_comment)
     expect(target_comment).to_have_attribute("data-comment-status", "open")
     expect(target_comment.get_by_text("未解決（open）", exact=True)).to_be_visible()
     expect(target_comment.get_by_role("button", name="解決済みにする")).to_be_visible()
@@ -3662,7 +3764,7 @@ def test_adr_sc_043_e2e_shows_comment_datetimes_in_jst(
         runtime_name="adr-sc-043-comment-datetime",
         include_unchanged=False,
     )
-    page.get_by_text("コメントを書く").first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("JST datetime E2E comment")
     page.get_by_role("button", name="保存").first.click()
 
@@ -3731,7 +3833,7 @@ def test_adr_sc_032_e2e_scrolls_to_start_of_long_block_mid_document(
     old_long_block = old_frame.locator('[data-adr-diff-target="3"]')
     new_long_block = new_frame.locator('[data-adr-diff-target="3"]')
 
-    expect(position).to_have_text("1 / 4")
+    expect(position).to_have_text("未選択 / 4")
     for target in (old_long_block, new_long_block):
         initial_metrics = target.evaluate("""element => ({
               height: element.getBoundingClientRect().height,
@@ -3741,9 +3843,9 @@ def test_adr_sc_032_e2e_scrolls_to_start_of_long_block_mid_document(
         assert initial_metrics["height"] > initial_metrics["viewportHeight"]
         assert initial_metrics["top"] > initial_metrics["viewportHeight"]
 
-    page.get_by_role("button", name="次へ").click()
-    page.get_by_role("button", name="次へ").click()
-    expect(position).to_have_text("3 / 4")
+    for index in range(1, 4):
+        page.get_by_role("button", name="次へ").click()
+        expect(position).to_have_text(f"{index} / 4")
     _assert_long_original_target_starts_in_view(old_long_block)
     _assert_long_original_target_starts_in_view(new_long_block)
     assert page.evaluate("window.scrollY") == 0
@@ -3804,6 +3906,15 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     assert visible_frame_box["height"] < initial_frame_box["height"]
     assert "review_info=visible" in page.url
 
+    expect(comment_body).to_be_disabled()
+    expect(review_panel.locator("[data-original-reason-empty]")).to_have_text(
+        "差分を選択してください。"
+    )
+    expect(review_panel.locator("[data-original-comment-list]")).to_have_text(
+        "差分を選択してください。"
+    )
+    page.get_by_role("button", name="次へ").click()
+    expect(comment_body).to_be_enabled()
     comment_body.fill("切替中の入力を保持する")
     page.get_by_role("button", name="次へ").click()
     expect(position).to_have_text("2 / 2")
@@ -4017,6 +4128,7 @@ def test_adr_sc_026_e2e_shows_git_asciidoc_conversion_total(
     e2e_artifact_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """ADR-SC-026: 単一AsciiDocの存在する2版をHTML生成総数へ表示する。"""
     repository = tmp_path / "git-asciidoc-progress"
@@ -4045,6 +4157,9 @@ def test_adr_sc_026_e2e_shows_git_asciidoc_conversion_total(
             実際のAsciidoctor変換結果。
         """
         if not conversion_started.is_set():
+            logging.getLogger("markup_diff_review.asciidoctor_runtime").warning(
+                "synthetic conversion diagnostic"
+            )
             conversion_started.set()
             release_conversion.wait(timeout=10)
             context = server_module.current_job_context()
@@ -4065,6 +4180,7 @@ def test_adr_sc_026_e2e_shows_git_asciidoc_conversion_total(
         return original_prepare(*args, **kwargs, converter=pause_converter)
 
     monkeypatch.setattr(server_module, "prepare_git_comparison", prepare_with_pause)
+    caplog.set_level(logging.INFO, logger="markup_diff_review")
     try:
         page.goto(live_server.url)
         page.get_by_role("radio", name="Git管理の文書").check()
@@ -4077,6 +4193,14 @@ def test_adr_sc_026_e2e_shows_git_asciidoc_conversion_total(
         expect(page.get_by_role("heading", name="比較用HTML生成")).to_be_visible()
         expect(page.get_by_text("5工程中3工程目", exact=True)).to_be_visible()
         expect(page.get_by_text("0 / 2", exact=True)).to_be_visible()
+        with pytest.raises(AssertionError, match="timeout_ms=200") as timeout_error:
+            _expect_git_comparison_completed(page, caplog, timeout=200)
+        diagnostic = str(timeout_error.value)
+        assert "step=1/5" in diagnostic
+        assert "step=2/5" in diagnostic
+        assert "step=3/5 name=比較用HTML生成" in diagnostic
+        assert "elapsed_seconds=" in diagnostic
+        assert "synthetic conversion diagnostic" in diagnostic
         release_conversion.set()
         expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
             timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
@@ -4393,6 +4517,7 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
     live_server: _LiveServer,
     e2e_artifact_dir: Path,
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """ADR-SC-010: GitのHEADと現在版を変換し、既存の差分詳細とコメントでレビューする。"""
     repository = tmp_path / "git-asciidoc"
@@ -4420,11 +4545,11 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
     page.get_by_label("文書ファイル").fill(str(source))
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
+    caplog.set_level(logging.INFO, logger="markup_diff_review")
+    caplog.clear()
     page.get_by_role("button", name="比較").click()
 
-    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
-        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
-    )
+    _expect_git_comparison_completed(page, caplog)
     expect(_page_link(page, "guide.html")).to_be_visible()
     assert "markup-diff-review-git-" not in page.url
     _page_link(page, "guide.html").click()
@@ -4446,6 +4571,7 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
         )
     ).to_be_visible()
     _show_original_review_info(page)
+    page.get_by_role("button", name="次へ").click()
     page.get_by_label("コメントを追加").fill("Git review comment")
     page.get_by_role("button", name="コメントを保存").click()
     expect(page.get_by_role("heading", name="元画面比較: guide.html")).to_be_visible()
@@ -4454,6 +4580,9 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
     assert "markup-diff-review-git-" not in page.url
     page.get_by_role("link", name="この差分の詳細を開く").click()
     expect(page.get_by_role("heading", name="guide.html")).to_be_visible()
+    _show_detail_comment_region(
+        page, page.locator(".comment-body", has_text="Git review comment")
+    )
     expect(page.locator(".comment-body", has_text="Git review comment")).to_be_visible()
 
 
@@ -4877,6 +5006,7 @@ def test_adr_sc_012_e2e_compares_git_revisions_through_existing_review(
         )
     ).to_be_visible()
     _show_original_review_info(page)
+    page.get_by_role("button", name="次へ").click()
     page.get_by_label("コメントを追加").fill("Revision review comment")
     page.get_by_role("button", name="コメントを保存").click()
     expect(
@@ -4889,6 +5019,9 @@ def test_adr_sc_012_e2e_compares_git_revisions_through_existing_review(
     assert "markup-diff-review-revisions-" not in page.url
     page.get_by_role("link", name="この差分の詳細を開く").click()
     expect(page.get_by_role("heading", name="docs/modified.html")).to_be_visible()
+    _show_detail_comment_region(
+        page, page.locator(".comment-body", has_text="Revision review comment")
+    )
     expect(
         page.locator(".comment-body", has_text="Revision review comment")
     ).to_be_visible()
@@ -4924,6 +5057,390 @@ def test_adr_sc_009_e2e_detects_image_only_page_change(
     expect(
         technical_details.locator(".asset-preview-meta dt", has_text="sha256").first
     ).not_to_be_visible()
+
+
+@pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-058")
+@pytest.mark.screen(SCREEN_ID_DIFF_DETAIL)
+def test_adr_sc_058_e2e_compact_diff_controls_online_and_zip(
+    page: Page,
+    live_server: _LiveServer,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+    tmp_path: Path,
+) -> None:
+    """ADR-SC-058: 両表示モードと展開済みZIPで省スペース操作を検証する。"""
+    old_site = tmp_path / "old-site"
+    new_site = tmp_path / "new-site"
+    for root in (old_site, new_site):
+        root.mkdir()
+    page_path = "compact.html"
+    old_site.joinpath(page_path).write_text(
+        '<article class="doc"><h1>Compact comparison</h1><p>Before review text.</p>'
+        "<p>Stable separator.</p><p>End of review.</p></article>",
+        encoding="utf-8",
+    )
+    new_site.joinpath(page_path).write_text(
+        '<article class="doc"><h1>Compact comparison</h1><p>After review text.</p>'
+        '<p>Stable separator.</p><p>Added <a href="guide.html">Guide</a>.</p>'
+        "<p>End of review.</p></article>",
+        encoding="utf-8",
+    )
+    _open_generated_diff_detail(
+        page,
+        live_server,
+        e2e_artifact_dir,
+        old_site=old_site,
+        new_site=new_site,
+        page_path=page_path,
+        runtime_name="adr-sc-058-compact-controls",
+    )
+
+    def cards() -> tuple[Locator, Locator]:
+        """通常変更とインラインリンクを含む追加差分を取得する。"""
+        return (
+            page.locator(".change-block-changed", has_text="Before review text."),
+            page.locator(".change-block-added", has_text="Guide"),
+        )
+
+    def assert_action_placement(changed: Locator, side: str) -> None:
+        """変更差分のアイコンが指定した側の見出しに一組だけあることを確認する。"""
+        expect(changed.locator(".diff-heading-actions")).to_have_count(1)
+        expect(
+            changed.locator(
+                f".change-bubble-{side} .change-bubble-heading [data-diff-info]"
+            )
+        ).to_have_count(1)
+        expect(
+            changed.locator(
+                f".change-bubble-{side} .change-bubble-heading [data-diff-comments-toggle]"
+            )
+        ).to_have_count(1)
+
+    def assert_compact(read_only: bool, mode: str) -> None:
+        """閉じた状態、情報、コメントの共通契約を確認する。"""
+        changed, added = cards()
+        expect(changed).to_have_count(1)
+        expect(added).to_have_count(1)
+        expect(
+            page.locator(".diff-header, .diff-navigation-selected-label")
+        ).to_have_count(0)
+        assert_action_placement(changed, "new" if mode == "side-by-side" else "old")
+        if mode == "side-by-side":
+            old_text = changed.locator(
+                ".change-bubble-old .content-text"
+            ).bounding_box()
+            new_text = changed.locator(
+                ".change-bubble-new .content-text"
+            ).bounding_box()
+            assert old_text is not None and new_text is not None
+            assert abs(old_text["y"] - new_text["y"]) < 1
+        expect(changed.locator(".diff-info-popover")).to_be_hidden()
+        expect(changed.locator("[data-diff-comment-region]")).to_be_hidden()
+        expect(changed.locator(".diff-comment-badge")).to_have_text("1")
+        expect(added.locator(".diff-comment-badge")).to_have_count(0)
+        expect(changed.locator(".reference-technical-only")).to_have_count(0)
+        expect(added.locator(".reference-technical-only")).to_be_hidden()
+        _capture_screenshot(
+            page,
+            e2e_artifact_dir,
+            browser_name,
+            SCREEN_ID_DIFF_DETAIL,
+            f"compact-{mode}-{'zip' if read_only else 'web'}",
+            scenario_id="ADR-SC-058",
+        )
+
+        initial_box = added.bounding_box()
+        assert initial_box is not None
+        initial_height = initial_box["height"]
+        added.locator("[data-diff-info] > summary").click()
+        info = added.locator(".diff-info-popover")
+        expect(info).to_be_visible()
+        expect(info).to_contain_text(page_path)
+        expect(info).to_contain_text("added")
+        location_details = info.locator(".diff-location-technical")
+        if location_details.get_attribute("open") is None:
+            location_details.locator("summary").click()
+        expect(location_details.locator("code")).to_be_visible()
+        technical_details = info.locator(".reference-technical-only")
+        if technical_details.get_attribute("open") is None:
+            technical_details.locator("summary").click()
+        expect(technical_details.locator("pre")).to_contain_text("guide.html")
+        expanded_box = added.bounding_box()
+        assert expanded_box is not None
+        assert abs(expanded_box["height"] - initial_height) < 1
+        _capture_screenshot(
+            page,
+            e2e_artifact_dir,
+            browser_name,
+            SCREEN_ID_DIFF_DETAIL,
+            f"compact-info-{mode}-{'zip' if read_only else 'web'}",
+            scenario_id="ADR-SC-058",
+        )
+        info.get_by_role("button", name="閉じる").click()
+        expect(info).to_be_hidden()
+
+        changed.locator("[data-diff-comments-toggle]").click()
+        region = changed.locator("[data-diff-comment-region]")
+        expect(region).to_be_visible()
+        expect(region.locator(".comment-body")).to_have_text("既存コメントの例")
+        expect(region.locator(".comment-meta time")).to_have_count(2)
+        if read_only:
+            expect(page.locator("form")).to_have_count(0)
+            expect(region.get_by_role("button", name="コメントを書く")).to_have_count(0)
+        else:
+            expect(region.locator(".comment-form")).to_be_hidden()
+            expect(region.get_by_role("button", name="編集")).to_be_visible()
+            expect(region.get_by_role("button", name="解決済みにする")).to_be_visible()
+        _capture_screenshot(
+            page,
+            e2e_artifact_dir,
+            browser_name,
+            SCREEN_ID_DIFF_DETAIL,
+            f"compact-comments-{mode}-{'zip' if read_only else 'web'}",
+            scenario_id="ADR-SC-058",
+        )
+        region.get_by_role("button", name="閉じる").click()
+        expect(region).to_be_hidden()
+
+    changed, _ = cards()
+    expect(changed.locator(".diff-comment-badge")).to_have_count(0)
+    changed.locator("[data-diff-comments-toggle]").click()
+    form = changed.locator(".comment-form")
+    expect(form).to_be_visible()
+    expect(form.locator("textarea")).to_be_focused()
+    form.locator("textarea").fill("既存コメントの例")
+    form.get_by_role("button", name="保存").click()
+    expect(changed.locator(".comment-body")).to_be_visible()
+    expect(changed.locator(".diff-comment-badge")).to_have_text("1")
+    changed.get_by_role("button", name="閉じる").click()
+    assert_compact(False, "side-by-side")
+    # 狭幅へ変更しても同じコメント・情報操作を移動し、開閉状態を保つ。
+    changed.locator("[data-diff-comments-toggle]").click()
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert_action_placement(changed, "old")
+    expect(changed.locator("[data-diff-comment-region]")).to_be_visible()
+    changed.locator("[data-diff-comment-region]").get_by_role(
+        "button", name="閉じる"
+    ).click()
+    assert_compact(False, "side-by-side-mobile")
+    page.set_viewport_size({"width": 1366, "height": 900})
+    assert_action_placement(changed, "new")
+    page.get_by_role("link", name="統合表示").click()
+    assert_compact(False, "unified")
+
+    page.get_by_role("link", name="ページ一覧").click()
+    with page.expect_download() as download_info:
+        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
+    archive_path = tmp_path / "compact.zip"
+    download_info.value.save_as(archive_path)
+    extracted = tmp_path / "compact-zip"
+    with zipfile.ZipFile(archive_path) as archive:
+        archive.extractall(extracted)
+    page.goto((extracted / "index.html").resolve().as_uri())
+    _page_link(page, page_path).click()
+    assert page.url.startswith("file:")
+    assert_compact(True, "side-by-side")
+    changed.locator("[data-diff-comments-toggle]").click()
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert_action_placement(changed, "old")
+    expect(changed.locator("[data-diff-comment-region]")).to_be_visible()
+    changed.locator("[data-diff-comment-region]").get_by_role(
+        "button", name="閉じる"
+    ).click()
+    assert_compact(True, "side-by-side-mobile")
+    page.set_viewport_size({"width": 1366, "height": 900})
+    assert_action_placement(changed, "new")
+    page.get_by_role("link", name="統合表示").click()
+    assert_compact(True, "unified")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert_compact(True, "unified-mobile")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+@pytest.mark.e2e
+@pytest.mark.scenario("ADR-SC-058")
+@pytest.mark.screen(SCREEN_ID_DIFF_DETAIL)
+def test_adr_sc_058_e2e_long_info_popup_is_scrollable_online_and_zip(
+    page: Page,
+    live_server: _LiveServer,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+    tmp_path: Path,
+) -> None:
+    """ADR-SC-058: 長い差分情報の折返し・内部スクロールを両形式で検証する。"""
+    page.set_viewport_size({"width": 1366, "height": 900})
+    old_site = tmp_path / "old-site"
+    new_site = tmp_path / "new-site"
+    page_path = "/".join(("manual", "a" * 120, "b" * 120, "c" * 120, "long.html"))
+    headings = ("階" * 200, "A" * 200, "節" * 200, "B" * 200, "項" * 200, "C" * 200)
+    shared_html = "".join(
+        f"<h{level}>{heading}</h{level}>"
+        for level, heading in enumerate(headings, start=1)
+    )
+    long_href = "relative/" + "u" * 2100 + ".html"
+    long_title = "属性" * 600
+    for root, href, title in (
+        (old_site, "before.html", "Before"),
+        (new_site, long_href, long_title),
+    ):
+        target = root / page_path
+        target.parent.mkdir(parents=True)
+        target.write_text(
+            '<html><body><article class="doc">'
+            f'{shared_html}<p>Review <a href="{href}" title="{title}">Guide</a>.</p>'
+            "</article></body></html>",
+            encoding="utf-8",
+        )
+
+    _open_generated_diff_detail(
+        page,
+        live_server,
+        e2e_artifact_dir,
+        old_site=old_site,
+        new_site=new_site,
+        page_path=page_path,
+        runtime_name="adr-sc-058-long-info-popup",
+    )
+
+    def assert_scrollable_info(mode: str, output: str) -> None:
+        """長い情報の全文、表示寸法、スクロールによる末尾到達を確認する。"""
+        card = page.locator(".change-block-changed")
+        expect(card).to_have_count(1)
+        expect(card.locator(".diff-info-popover")).to_be_hidden()
+        expect(page.locator("[data-diff-display-mode]")).to_have_attribute(
+            "data-diff-display-mode", mode
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        closed_box = card.bounding_box()
+        assert closed_box is not None
+        card.locator("[data-diff-info] > summary").click()
+        info = card.locator(".diff-info-popover")
+        expect(info).to_be_visible()
+        location = info.locator(".diff-location")
+        expect(location).to_contain_text(page_path)
+        for heading in headings:
+            expect(location).to_contain_text(heading)
+        diff_id = card.get_attribute("data-diff-id")
+        assert diff_id
+        technical_id = location.locator(".diff-location-technical")
+        if technical_id.get_attribute("open") is None:
+            technical_id.locator("summary").click()
+        expect(technical_id.locator("code")).to_have_text(diff_id)
+        technical_links = info.locator(".reference-technical-only")
+        if technical_links.get_attribute("open") is None:
+            technical_links.locator("summary").click()
+        last_summary = technical_links.locator("pre").last
+        expect(last_summary).to_contain_text(long_href)
+        expect(last_summary).to_contain_text(long_title)
+
+        open_box = card.bounding_box()
+        assert open_box is not None
+        assert abs(open_box["width"] - closed_box["width"]) < 1
+        assert abs(open_box["height"] - closed_box["height"]) < 1
+        metrics = info.evaluate("""element => {
+            const box = element.getBoundingClientRect();
+            const heading = element.closest(".change-bubble-heading").getBoundingClientRect();
+            const root = document.documentElement;
+            return {
+                left: box.left,
+                right: box.right,
+                width: box.width,
+                height: box.height,
+                headingLeft: heading.left,
+                headingRight: heading.right,
+                clientWidth: element.clientWidth,
+                scrollWidth: element.scrollWidth,
+                clientHeight: element.clientHeight,
+                scrollHeight: element.scrollHeight,
+                pageWidth: root.clientWidth,
+                pageScrollWidth: root.scrollWidth,
+                viewportHeight: innerHeight
+            };
+        }""")
+        assert metrics["left"] >= max(0, metrics["headingLeft"]) - 1, metrics
+        assert (
+            metrics["right"] <= min(metrics["pageWidth"], metrics["headingRight"]) + 1
+        ), metrics
+        assert metrics["width"] <= 481, metrics
+        assert (
+            metrics["height"] <= min(metrics["viewportHeight"] * 0.6, 460) + 1
+        ), metrics
+        assert metrics["scrollWidth"] <= metrics["clientWidth"] + 1, metrics
+        assert metrics["pageScrollWidth"] <= metrics["pageWidth"] + 1, metrics
+        assert metrics["scrollHeight"] > metrics["clientHeight"], metrics
+        assert page.locator(".diff-navigation-rail").evaluate("""rail =>
+            Array.from(rail.querySelectorAll(".diff-navigation-marker")).every(marker =>
+                marker.getBoundingClientRect().width <= rail.clientWidth + 1)
+        """)
+
+        # ポップアップ内部へのホイール操作で長い属性値の末尾へ到達できる。
+        info.scroll_into_view_if_needed()
+        info.evaluate("element => { element.scrollTop = 0; }")
+        info.hover(position={"x": 20, "y": metrics["height"] / 2})
+        page.mouse.wheel(0, metrics["scrollHeight"])
+        page.wait_for_function(
+            "element => element.scrollTop >= element.scrollHeight - element.clientHeight - 1",
+            arg=info.element_handle(),
+        )
+        scroll = info.evaluate("""element => {
+            return {
+                top: element.scrollTop,
+                maximum: element.scrollHeight - element.clientHeight,
+                contentBottom: element.querySelector(".reference-technical-only").getBoundingClientRect().bottom,
+                popupBottom: element.getBoundingClientRect().bottom
+            };
+        }""")
+        assert scroll["top"] > 0, scroll
+        assert abs(scroll["top"] - scroll["maximum"]) <= 1, scroll
+        assert scroll["contentBottom"] <= scroll["popupBottom"] + 1, scroll
+        info.scroll_into_view_if_needed()
+        _capture_screenshot(
+            page,
+            e2e_artifact_dir,
+            browser_name,
+            SCREEN_ID_DIFF_DETAIL,
+            f"long-info-{mode}-{output}-scrolled",
+            scenario_id="ADR-SC-058",
+            full_page=False,
+        )
+        info.evaluate("element => { element.scrollTop = 0; }")
+        _capture_screenshot(
+            page,
+            e2e_artifact_dir,
+            browser_name,
+            SCREEN_ID_DIFF_DETAIL,
+            f"long-info-{mode}-{output}",
+            scenario_id="ADR-SC-058",
+            full_page=False,
+        )
+        info.get_by_role("button", name="閉じる").click()
+        expect(info).to_be_hidden()
+
+    def assert_modes(output: str) -> None:
+        """左右比較と統合表示を広幅・狭幅で実行する。"""
+        page.get_by_role("link", name="左右比較").click()
+        for mode in ("side-by-side", "unified"):
+            if mode == "unified":
+                page.get_by_role("link", name="統合表示").click()
+            for width, height in ((1366, 900), (390, 844), (390, 640)):
+                page.set_viewport_size({"width": width, "height": height})
+                assert_scrollable_info(mode, output)
+            page.set_viewport_size({"width": 1366, "height": 900})
+
+    assert_modes("web")
+    page.get_by_role("link", name="ページ一覧").click()
+    with page.expect_download() as download_info:
+        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
+    archive_path = tmp_path / "long-info.zip"
+    download_info.value.save_as(archive_path)
+    extracted = tmp_path / "long-info-zip"
+    with zipfile.ZipFile(archive_path) as archive:
+        archive.extractall(extracted)
+    page.goto((extracted / "index.html").resolve().as_uri())
+    _page_link(page, page_path).click()
+    assert page.url.startswith("file:")
+    assert_modes("zip")
 
 
 @pytest.mark.e2e
@@ -4982,7 +5499,7 @@ def test_adr_sc_036_e2e_opens_exported_package_offline(
         timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
     )
     _page_link(page, "review.html").click()
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("Offline review comment")
     page.get_by_role("button", name="保存").first.click()
     expect(page.get_by_text("Package Reviewer: Offline review comment")).to_be_visible()
@@ -5021,6 +5538,7 @@ def test_adr_sc_036_e2e_opens_exported_package_offline(
     assert_favicon_loaded()
     expect(page.locator(".diff-view-side-by-side")).to_be_visible()
     expect(page.locator('.asset-preview img[alt="Review diagram"]')).to_be_visible()
+    _show_detail_comment_region(page, page.locator(".comment-item").first)
     expect(page.get_by_text("Package Reviewer: Offline review comment")).to_be_visible()
     expect(
         page.locator(".comment-meta").get_by_text("未解決（open）", exact=True)
@@ -5043,6 +5561,7 @@ def test_adr_sc_036_e2e_opens_exported_package_offline(
     page.get_by_role("link", name="統合表示").click()
     assert_favicon_loaded()
     expect(page.locator(".diff-view-unified")).to_be_visible()
+    _show_detail_comment_region(page, page.locator(".comment-item").first)
     expect(page.get_by_text("Package Reviewer: Offline review comment")).to_be_visible()
     assert page.locator('a[href^="http:"]').count() == 0
     assert page.locator('a[href^="https:"]').count() == 0
@@ -5106,7 +5625,7 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
         timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
     )
     _page_link(page, "review.html").click()
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("Original offline comment")
     page.get_by_role("button", name="保存").first.click()
     page.get_by_role("link", name="ページ一覧").click()
@@ -5144,6 +5663,7 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
     ).to_have_attribute("aria-pressed", "false")
     expect(page.get_by_text("Original offline comment")).to_be_hidden()
     _show_original_review_info(page)
+    page.get_by_role("button", name="次へ").click()
     expect(page.get_by_text("Original offline comment")).to_be_visible()
     expect(page.locator("form")).to_have_count(0)
     navigation_position = page.locator("[data-original-navigation-position]")
@@ -5212,7 +5732,7 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
         timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
     )
     _page_link(page, "guide.html").click()
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("CLIで閲覧する保存済みコメント")
     page.get_by_role("button", name="保存").first.click()
     comment = "CLIで閲覧する保存済みコメント"
@@ -5289,6 +5809,7 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
     page.goto((extracted / "index.html").resolve().as_uri())
     expect(page.get_by_role("heading", name="閲覧専用レビュー")).to_be_visible()
     _page_link(page, "guide.html").click()
+    _show_detail_comment_region(page, page.locator(".comment-item", has_text=comment))
     expect(page.get_by_text(comment, exact=False)).to_be_visible()
     page.get_by_role("link", name="統合表示", exact=True).click()
     expect(page.locator(".diff-view-unified")).to_be_visible()
@@ -5298,6 +5819,7 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
     original_comment = page.get_by_text(comment, exact=False)
     expect(original_comment).to_be_hidden()
     review_toggle.click()
+    page.get_by_role("button", name="次へ", exact=True).click()
     expect(original_comment).to_be_visible()
     page.get_by_role("button", name="次へ", exact=True).click()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("2 / 2")

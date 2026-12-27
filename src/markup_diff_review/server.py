@@ -99,6 +99,7 @@ from markup_diff_review.git_capability import GitCapability, inspect_git_capabil
 from markup_diff_review.git_comparison import prepare_git_comparison
 from markup_diff_review.git_revision_comparison import prepare_git_revision_comparison
 from markup_diff_review.models import (
+    DEFAULT_USER,
     BlockKind,
     BlockStructureMetadata,
     BlockStructureMetadataKey,
@@ -190,6 +191,7 @@ TEMPLATES.env.globals["static_asset_versions"] = {
     for name in (
         "app.css",
         "app.js",
+        "diff-controls.js",
         "file-switch.js",
         "i18n.js",
         "original-overlay.css",
@@ -197,7 +199,6 @@ TEMPLATES.env.globals["static_asset_versions"] = {
     )
 }
 DEFAULT_DB_PATH = default_db_path()
-DEFAULT_USER = "Reviewer"
 LOGGER = get_logger(__name__)
 SLOW_PAGE_SUMMARY_LOG_LIMIT = 5
 FOLDER_SELECTION_UNAVAILABLE_MESSAGE = N_(
@@ -3415,6 +3416,7 @@ def _write_review_package_archive(
                 (static / "i18n.js").read_bytes(),
                 f"const reviewPackageSwitchEntries = {json.dumps(switch_entries)};".encode(),
                 (static / "review-package.js").read_bytes(),
+                (static / "diff-controls.js").read_bytes(),
                 (static / "file-switch.js").read_bytes(),
             )
         ),
@@ -8210,6 +8212,9 @@ def _comment_return_url(
         )
     return_fragment = _navigation_return_fragment(form.get("return_fragment"))
     if return_fragment:
+        # 差分詳細のコメント操作後は、対象領域を一度だけ再展開する。
+        if form.get("return_view") != "original_compare":
+            return_url += "&open_comments=1"
         return f"{return_url}#{return_fragment}"
     return return_url
 

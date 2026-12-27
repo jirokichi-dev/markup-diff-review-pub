@@ -78,6 +78,20 @@ def test_adr_sc_024_packaged_native_tray() -> None:
     }
     assert set(report["checks"]) == expected
     assert report["dpi"] >= 96
+    restart = report["explorer_restart"]
+    assert restart["stage"] == "restored"
+    assert {
+        "old_explorer_ids",
+        "current_explorer_ids",
+        "new_explorer_ids",
+        "expected_app_ids",
+        "current_app_ids",
+        "notification_area_ready",
+        "tray_present",
+        "tray_visible",
+        "http_ready",
+        "probe_errors",
+    } <= restart.keys()
     assert len(report["icon_matches"]) >= 6
     assert min(report["icon_matches"]) >= 0.90
     assert [cycle["cycle"] for cycle in report["reset_shutdown_cycles"]] == [1, 2]

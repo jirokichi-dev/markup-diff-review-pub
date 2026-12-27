@@ -6,7 +6,6 @@ const folderMessage = document.querySelector("[data-folder-message]");
 const compareForm = document.querySelector("[data-compare-form]");
 const compareButton = document.querySelector("[data-compare-button]");
 const compareMessage = document.querySelector("[data-compare-message]");
-const commentPanels = document.querySelectorAll("[data-comment-panel]");
 const comparisonRequestIdPattern = /^[A-Za-z0-9_-]{16,128}$/;
 
 function updateComparisonMode() {
@@ -563,19 +562,6 @@ for (const button of fileButtons) {
   });
 }
 
-// コメントフォームを展開した利用者がすぐ本文を入力できるようにする。
-for (const panel of commentPanels) {
-  panel.addEventListener("toggle", () => {
-    if (!(panel instanceof HTMLDetailsElement) || !panel.open) {
-      return;
-    }
-    const textarea = panel.querySelector('textarea[name="body"]');
-    if (textarea instanceof HTMLTextAreaElement) {
-      textarea.focus();
-    }
-  });
-}
-
 // 差分詳細と動的に差し替わる元画面コメントの編集状態を同じ操作で管理する。
 document.addEventListener("click", (event) => {
   const eventTarget = event.target;
@@ -737,22 +723,6 @@ if (diffNavigation instanceof HTMLElement) {
     }
   }
 
-  function showSelectedLabel(target) {
-    document.querySelectorAll(".diff-navigation-selected-label").forEach((label) => {
-      label.remove();
-    });
-    const label = document.createElement("span");
-    label.className = "diff-navigation-selected-label";
-    label.textContent = _("選択中");
-    const host =
-      target instanceof HTMLTableRowElement
-        ? target.querySelector(".content-table-cell")
-        : target.querySelector(".diff-header");
-    if (host instanceof HTMLElement) {
-      host.prepend(label);
-    }
-  }
-
   function selectTarget(index, options = {}) {
     if (index < 0 || index >= targets.length) {
       return;
@@ -772,7 +742,6 @@ if (diffNavigation instanceof HTMLElement) {
     currentIndex = index;
     target.classList.add("diff-navigation-current");
     target.setAttribute("aria-current", "location");
-    showSelectedLabel(target);
     updateNavigationState();
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1077,6 +1046,9 @@ if (originalCompare instanceof HTMLElement) {
     )
     .sort((left, right) => left.index - right.index);
   const targetsByIndex = new Map(targets.map((target) => [target.index, target]));
+  const emptySelectionMessage = targets.length
+    ? _("差分を選択してください。")
+    : _("表示対象の差分はない。");
   const frameElements = new Map();
   // 元DOMを包み直さず、範囲表示だけをiframeごとに管理する。
   const frameRegions = new Map();
@@ -1726,7 +1698,7 @@ if (originalCompare instanceof HTMLElement) {
       } else {
         const empty = document.createElement("p");
         empty.className = "original-comment-empty";
-        empty.textContent = _("表示対象の差分はない。");
+        empty.textContent = emptySelectionMessage;
         commentList.replaceChildren(empty);
       }
     }
@@ -1786,10 +1758,12 @@ if (originalCompare instanceof HTMLElement) {
       navigationPrevious.disabled = position <= 1;
     }
     if (navigationNext instanceof HTMLButtonElement) {
-      navigationNext.disabled = position === 0 || position >= total;
+      navigationNext.disabled = total === 0 || position >= total;
     }
     if (navigationPosition instanceof HTMLOutputElement) {
-      navigationPosition.textContent = `${position} / ${total}`;
+      navigationPosition.textContent = total > 0 && position === 0
+        ? _("未選択 / %(total)s", { total })
+        : `${position} / ${total}`;
     }
     if (navigationId instanceof HTMLElement) {
       navigationId.textContent = target?.blockId || _("なし");
@@ -1810,7 +1784,7 @@ if (originalCompare instanceof HTMLElement) {
       const statusLabel = target ? statusLabels[target.status] || _("変更") : "";
       navigationLive.textContent = target
         ? _("差分 %(position)s / %(total)s、%(statusLabel)s、%(context)sを選択中", { position, total, statusLabel, context: target.locationTemplate?.dataset.originalLocationLabel || _("位置情報なし") })
-        : _("表示対象の差分はない。");
+        : emptySelectionMessage;
     }
   }
 
@@ -2040,7 +2014,7 @@ if (originalCompare instanceof HTMLElement) {
       return;
     }
     if (selectedTargetIndex === null) {
-      showReasonEmpty(_("表示対象の差分はない。"));
+      showReasonEmpty(emptySelectionMessage);
       return;
     }
     const selectedPair = preferredTargetElement(selectedTargetIndex);
@@ -2135,9 +2109,7 @@ if (originalCompare instanceof HTMLElement) {
     const currentPosition = targets.findIndex(
       (target) => target.index === selectedTargetIndex,
     );
-    if (currentPosition < 0) {
-      return;
-    }
+    // 未選択状態の次操作は文書順の先頭へ進む。
     const nextTarget = targets[currentPosition + offset];
     if (nextTarget !== undefined) {
       selectOriginalTarget(nextTarget.index, { focus: true, focusElement });
@@ -2204,18 +2176,14 @@ if (originalCompare instanceof HTMLElement) {
   const fragmentIndex = initialFragment
     ? Number.parseInt(initialFragment[1], 10)
     : null;
-  const initialTarget =
-    fragmentIndex !== null && targetsByIndex.has(fragmentIndex)
-      ? targetsByIndex.get(fragmentIndex)
-      : targets[0];
+  // 有効なfragmentを指定した表示だけ選択を復元し、通常の初期表示は未選択にする。
+  const initialTarget = targetsByIndex.get(fragmentIndex);
   if (initialTarget !== undefined) {
-    selectOriginalTarget(initialTarget.index, {
-      updateFragment: fragmentIndex !== initialTarget.index,
-    });
+    selectOriginalTarget(initialTarget.index, { updateFragment: false });
   } else {
     updateOriginalNavigation(null);
     updateOriginalComments(null);
-    showReasonEmpty(_("表示対象の差分はない。"));
+    showReasonEmpty(emptySelectionMessage);
   }
   updateOriginalHighlights();
   updateReviewInfoVisibility();

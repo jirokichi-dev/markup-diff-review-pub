@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 from zipfile import ZipFile
 
+from bs4 import BeautifulSoup
 import pytest
 
 import pr_document_previews as preview
@@ -18,6 +19,7 @@ def _pull_row(number: int, *, private: bool = False) -> dict:
     """numberとforkの公開範囲privateを持つ、合成のGitHub PR応答を返す。"""
     return {
         "number": number,
+        "title": f"PR {number} title",
         "state": "open",
         "merged_at": None,
         "base": {
@@ -106,27 +108,67 @@ def test_adr_sc_053_reconciles_all_live_previews(
     monkeypatch.setattr(preview, "make_package", make_stub)
     source = tmp_path / "pages-site"
     source.mkdir()
-    (source / "index.html").write_text("Existing site", encoding="utf-8")
+    existing = b"<!doctype html><html><body><h1>Existing site</h1></body></html>"
+    (source / "index.html").write_bytes(existing)
+    (source / "asset.txt").write_text("Existing asset", encoding="utf-8")
     before = preview.published_pulls(SITE)
     assert set(before) == {1, 2}
     first = tmp_path / "first"
     preview.assemble(SITE, before, source, first, Path("cli"))
     assert {path.name for path in (first / "pr").iterdir()} == {"1", "2"}
+    first_page = BeautifulSoup((first / "index.html").read_bytes(), "html.parser")
+    rows = first_page.select("tbody tr")
+    assert [row.select("td")[1].get_text() for row in rows] == [
+        "PR 1 title",
+        "PR 2 title",
+    ]
+    assert [link["href"] for link in rows[0].select("a")] == [
+        f"{SITE.url}/pr/1/",
+        f"https://github.com/{SITE.repository}/commit/{before[1].base}",
+        f"https://github.com/{SITE.repository}/commit/{before[1].head}",
+    ]
+    assert [cell.get_text() for cell in rows[0].select("td")] == [
+        "#1",
+        before[1].title,
+        before[1].base,
+        before[1].head,
+    ]
+    assert first_page.select_one("body > h1") is not None
+    assert (first / "asset.txt").read_text(encoding="utf-8") == "Existing asset"
+
+    title = '更新 <img src=x onerror="alert(1)"> & documentation'
+    pages[0][0]["title"] = title
+    renamed = preview.published_pulls(SITE)
+    assert renamed[1].title == title
+    assert renamed[1].base == before[1].base
+    assert renamed[1].head == before[1].head
+    assert preview.snapshot(SITE, before) != preview.snapshot(SITE, renamed)
 
     pages[0][0]["base"]["sha"] = "4" * 40
     changed = preview.published_pulls(SITE)
     assert changed[1].base == "4" * 40
-    assert preview.snapshot(SITE, before) != preview.snapshot(SITE, changed)
+    assert preview.snapshot(SITE, renamed) != preview.snapshot(SITE, changed)
     second = tmp_path / "second"
     lines = preview.assemble(SITE, changed, source, second, Path("cli"))
     assert (
         lines[0] == f"- PR #1 <{SITE.url}/pr/1/> (base: {'4' * 40}, head: {'3' * 40})"
     )
     assert {path.name for path in (second / "pr").iterdir()} == {"1", "2"}
+    second_page = BeautifulSoup((second / "index.html").read_bytes(), "html.parser")
+    rows = second_page.select("tbody tr")
+    assert len(rows) == 2
+    assert rows[0].select("td")[1].get_text() == title
+    assert rows[0].select("td")[2].get_text() == changed[1].base
+    assert rows[0].select("td")[2].select("a")[0]["href"] == (
+        f"https://github.com/{SITE.repository}/commit/{changed[1].base}"
+    )
+    assert not rows[0].select("img")
 
     pages[0][0].update(state="closed", merged_at="2026-01-01T00:00:00Z")
     merged = preview.published_pulls(SITE)
-    assert merged[1] == preview.Pull(1, changed[1].base, changed[1].head, merged=True)
+    assert merged[1] == preview.Pull(
+        1, changed[1].base, changed[1].head, title, merged=True
+    )
     assert preview.snapshot(SITE, changed) != preview.snapshot(SITE, merged)
     third = tmp_path / "third"
     preview.assemble(SITE, merged, source, third, Path("cli"))
@@ -151,7 +193,17 @@ def test_adr_sc_053_reconciles_all_live_previews(
     preview.assemble(later_site, removed, source, fourth, Path("cli"))
     assert (fourth / "pr/1/index.html").read_bytes() == index
     assert not (fourth / "pr/2").exists()
-    assert (fourth / "index.html").read_text(encoding="utf-8") == "Existing site"
+    fourth_page = BeautifulSoup((fourth / "index.html").read_bytes(), "html.parser")
+    rows = fourth_page.select("tbody tr")
+    assert len(rows) == 1
+    assert [cell.get_text() for cell in rows[0].select("td")] == [
+        "#1",
+        title,
+        merged[1].base,
+        merged[1].head,
+    ]
+    assert fourth_page.select_one("body > h1") is not None
+    assert (source / "index.html").read_bytes() == existing
 
 
 @pytest.mark.scenario("ADR-SC-053")
@@ -159,8 +211,8 @@ def test_adr_sc_053_rejects_unpublishable_package(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """ADR-SC-053: 予期しないファイル、異なるSHA、能動SVGを公開しない。"""
-    pull = preview.Pull(1, "2" * 40, "3" * 40)
-    other = preview.Pull(2, "2" * 40, "4" * 40)
+    pull = preview.Pull(1, "2" * 40, "3" * 40, "Rejected PR")
+    other = preview.Pull(2, "2" * 40, "4" * 40, "Published PR")
     mismatch = _bundle(tmp_path / "mismatch.zip", other)
     with pytest.raises(ValueError, match="comparison metadata"):
         preview.extract_package(mismatch, tmp_path / "wrong", SITE, pull)
@@ -192,3 +244,41 @@ def test_adr_sc_053_rejects_unpublishable_package(
     assert "validation failed" in lines[0]
     assert not (dest / "pr/1").exists()
     assert (dest / "pr/2/index.html").is_file()
+    top = BeautifulSoup((dest / "index.html").read_bytes(), "html.parser")
+    rows = top.select("tbody tr")
+    assert len(rows) == 1
+    assert rows[0].select("td")[1].get_text() == other.title
+    assert rows[0].select("a")[0]["href"] == f"{SITE.url}/pr/2/"
+
+
+@pytest.mark.scenario("ADR-SC-053")
+def test_adr_sc_053_preserves_existing_top_page_with_no_previews(
+    tmp_path: Path,
+) -> None:
+    """ADR-SC-053: 0件のときも既存HTMLと空状態をトップページに表示する。"""
+    source = tmp_path / "pages-site"
+    source.mkdir()
+    original = (
+        b'<!doctype html>\r\n<html lang="en"><body><h1>Existing site</h1>\r\n'
+        b'<script>const example = "</body>";</script>\r\n'
+        b"</body></html><!-- </body> -->\r\n"
+    )
+    (source / "index.html").write_bytes(original)
+    destination = tmp_path / "site"
+    assert preview.assemble(SITE, {}, source, destination, Path("cli")) == []
+    content = (destination / "index.html").read_bytes()
+    page = BeautifulSoup(content, "html.parser")
+    section = page.select_one("body > section")
+    assert section is not None
+    assert section.get_text(strip=True) == "No PR document previews are available."
+    start = content.index(b"\n<section aria-label=")
+    end = content.index(b"</section>\n") + len(b"</section>\n")
+    assert content[:start] + content[end:] == original
+
+    default = tmp_path / "default"
+    preview.assemble(SITE, {}, tmp_path / "absent", default, Path("cli"))
+    top = BeautifulSoup((default / "index.html").read_bytes(), "html.parser")
+    heading = top.select_one("body > h1")
+    assert heading is not None
+    assert heading.get_text() == "PR document previews"
+    assert "No PR document previews are available." in top.get_text()

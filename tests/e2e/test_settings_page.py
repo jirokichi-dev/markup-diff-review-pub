@@ -56,7 +56,18 @@ def test_adr_sc_051_e2e_settings_navigation_and_persistence(
     expect(page.get_by_role("heading", name="設定", exact=True)).to_be_visible()
     expect(page.get_by_role("switch", name="HTML", exact=True)).to_be_checked()
     expect(page.get_by_role("switch", name="HTML", exact=True)).to_be_disabled()
+    # 保存前の各選択状態を撮影し、既定値へ戻してから既存の設定テストを続ける。
+    language = page.get_by_label("表示言語", exact=True)
+    expect(language.locator("option")).to_have_text(
+        ["ブラウザの言語に従う", "日本語", "English"]
+    )
+    expect(language).to_have_value("auto")
     capture(page, e2e_artifact_dir, "adr-ui-008", "settings-defaults", browser_name)
+    for value, state in (("ja", "language-japanese"), ("en", "language-english")):
+        language.select_option(value)
+        expect(language).to_have_value(value)
+        capture(page, e2e_artifact_dir, "adr-ui-008", state, browser_name)
+    language.select_option("auto")
     for adoc, md in ((True, False), (False, True), (False, False), (True, True)):
         page.get_by_role("switch", name="AsciiDoc", exact=True).set_checked(adoc)
         page.get_by_role("switch", name="Markdown", exact=True).set_checked(md)
@@ -136,7 +147,7 @@ def test_adr_sc_051_e2e_reclassifies_existing_result_and_export(
     )
     page.get_by_role("link", name="content.html", exact=True).click()
     original_id = page.locator("[data-diff-target]").first.get_attribute("data-diff-id")
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    page.locator("[data-diff-comments-toggle]").first.click()
     page.get_by_placeholder("コメント", exact=True).first.fill(
         "全体設定を変えても保持するコメント"
     )

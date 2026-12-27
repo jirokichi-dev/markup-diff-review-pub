@@ -595,8 +595,7 @@ button:disabled {
 }
 
 .section-header,
-.detail-meta,
-.diff-header {
+.detail-meta {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -1134,20 +1133,6 @@ button:disabled {
 
 .content-table-row.diff-navigation-current > .content-table-cell {
   box-shadow: inset 0 3px 0 var(--accent), inset 0 -3px 0 var(--accent);
-}
-
-.diff-navigation-selected-label {
-  display: inline-flex;
-  width: auto;
-  margin-right: 8px;
-  padding: 2px 7px;
-  border: 2px solid var(--text);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.2;
 }
 
 .content-flow {
@@ -1839,29 +1824,21 @@ table.content-table.grid-all td {
 }
 
 .reference-attribute-list code,
-.reference-technical-details pre,
 .reference-technical-only pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.reference-technical-details,
 .reference-technical-only {
   color: var(--muted);
   font-size: 12px;
 }
 
-.reference-technical-details {
-  margin-top: 8px;
-}
-
-.reference-technical-details summary,
 .reference-technical-only summary {
   cursor: pointer;
   font-weight: 700;
 }
 
-.reference-technical-details pre,
 .reference-technical-only pre {
   margin: 6px 0 0;
   padding: 8px;
@@ -1903,21 +1880,6 @@ table.content-table.grid-all td {
   color: var(--text);
 }
 
-.change-block .diff-header {
-  background: var(--surface);
-}
-
-.diff-header {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.diff-header > .status {
-  align-self: flex-start;
-  margin-top: 2px;
-}
-
-.diff-header code,
 .diff-location code {
   overflow-wrap: anywhere;
   color: var(--muted);
@@ -2070,6 +2032,187 @@ table.content-table.grid-all td {
   margin-top: 8px;
 }
 
+/* 比較欄の既存見出し行に操作をまとめ、情報は重ねて表示する。 */
+.change-bubble-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.change-bubble-heading h2 {
+  margin: 0;
+  min-width: 0;
+}
+
+@media (min-width: 821px) {
+  .diff-view-side-by-side .change-pair .change-bubble-heading {
+    min-height: 28px;
+  }
+}
+
+.diff-heading-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.diff-info-control > summary {
+  list-style: none;
+}
+
+.diff-info-control > summary::-webkit-details-marker {
+  display: none;
+}
+
+.diff-action-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.diff-action-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.diff-action-icon:hover,
+.diff-action-icon:focus-visible,
+.diff-comment-toggle[aria-expanded="true"],
+.diff-info-control[open] > summary {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+.diff-comment-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 15px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.diff-info-popover {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  box-sizing: border-box;
+  width: min(100%, 480px);
+  max-height: min(60vh, 460px);
+  overflow: auto;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #24292f30;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.diff-info-heading,
+.diff-comment-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.diff-info-heading h3,
+.diff-comment-heading h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.diff-info-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.diff-info-popover .reference-technical-only {
+  margin-top: 8px;
+}
+
+.diff-close-button,
+.diff-comment-compose {
+  width: auto;
+  min-height: 28px;
+  padding: 4px 8px;
+}
+
+.diff-comment-heading-actions,
+.diff-comment-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.diff-comment-target {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.diff-comment-compose::before {
+  margin-right: 5px;
+  color: var(--accent);
+  content: "+";
+}
+
+.diff-comment-region [data-comment-view] {
+  min-width: 0;
+}
+
+.diff-comment-region .comment-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diff-comment-region [data-comment-view] {
+  flex: 1 1 420px;
+}
+
+.diff-comment-region .comment-actions {
+  flex: 0 1 auto;
+  margin-top: 0;
+}
+
+.diff-comment-region .comment-edit-form {
+  flex: 1 1 100%;
+}
+
 .comments {
   padding: 10px 12px 12px;
   border-top: 1px solid var(--line);
@@ -2142,47 +2285,6 @@ table.content-table.grid-all td {
   resize: vertical;
 }
 
-.comment-panel {
-  color: var(--text);
-}
-
-.comment-summary {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  width: auto;
-  max-width: 100%;
-  min-height: 34px;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  font-weight: 600;
-  list-style: none;
-}
-
-.comment-summary::-webkit-details-marker {
-  display: none;
-}
-
-.comment-summary::before {
-  width: 16px;
-  color: var(--accent);
-  content: "+";
-  font-weight: 700;
-  text-align: center;
-}
-
-.comment-panel[open] .comment-summary {
-  margin-bottom: 8px;
-}
-
-.comment-panel[open] .comment-summary::before {
-  content: "-";
-}
-
 .comment-form {
   display: grid;
   gap: 8px;
@@ -2190,8 +2292,8 @@ table.content-table.grid-all td {
 }
 
 .comment-form button {
-  justify-self: end;
-  width: 120px;
+  width: auto;
+  min-width: 80px;
 }
 
 /* 元画面比較では、標準の操作行と集中時のフローティングバーを共用する。 */
@@ -3029,13 +3131,30 @@ table.content-table.grid-all td {
     overflow-y: hidden;
   }
 
+  /* 長い差分位置でも各マーカーの幅を制限し、位置文字列を省略表示する。 */
   .diff-navigation-marker-item {
-    flex: 0 0 auto;
+    flex: 0 0 220px;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 長いページパスと操作群を折り返し、スマートフォンの画面幅に収める。 */
+  .diff-detail-page .app-header {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
   }
 
-  .diff-navigation-marker {
-    width: auto;
-    min-width: 220px;
+  .diff-detail-page .app-header > div:first-child {
+    width: 100%;
+  }
+
+  .diff-detail-page .app-header-controls,
+  .diff-detail-page .app-header > .header-actions {
+    margin-left: auto;
+    max-width: 100%;
   }
 }
 

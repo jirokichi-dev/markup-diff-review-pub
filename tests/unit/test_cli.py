@@ -6,17 +6,20 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from types import SimpleNamespace
 from typing import Any
 import zipfile
 
 import pytest
 import typer
+import uvicorn
 from click import unstyle
 from typer.testing import CliRunner
 
 from markup_diff_review import __version__
 from markup_diff_review import cli as cli_module
+from markup_diff_review import asciidoctor_runtime, server, windows_tray
 from markup_diff_review.asciidoctor_runtime import (
     EXPECTED_ASCIIDOCTOR_VERSION,
     EXPECTED_NODE_VERSION,
@@ -316,6 +319,38 @@ def test_adr_sc_006_console_script_exposes_help() -> None:
 
 
 @pytest.mark.scenario("ADR-SC-006")
+def test_adr_sc_006_help_defers_server_and_comparison_imports() -> None:
+    """ADR-SC-006: 別Pythonプロセスのhelpで実処理の依存を読み込まない。"""
+    result = subprocess.run(
+        [sys.executable, "-X", "importtime", "-m", "markup_diff_review.cli", "--help"],
+        capture_output=True,
+        check=False,
+        encoding="utf-8",
+        env=_non_utf8_console_script_env(),
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "--host" in unstyle(result.stdout)
+    imports = {
+        line.rsplit("|", 1)[-1].strip()
+        for line in result.stderr.splitlines()
+        if line.startswith("import time:")
+    }
+    assert "markup_diff_review.localization" in imports
+    assert not imports.intersection(
+        {
+            "fastapi",
+            "uvicorn",
+            "markup_diff_review.server",
+            "markup_diff_review.git_comparison",
+            "markup_diff_review.git_revision_comparison",
+            "markup_diff_review.asciidoctor_runtime",
+        }
+    )
+
+
+@pytest.mark.scenario("ADR-SC-006")
 def test_adr_sc_006_run_server_binds_configured_host_and_logs_version(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -346,7 +381,7 @@ def test_adr_sc_006_run_server_binds_configured_host_and_logs_version(
         uvicorn_calls.append({"args": args, "kwargs": kwargs})
 
     monkeypatch.setattr(cli_module.webbrowser, "open", fake_open)
-    monkeypatch.setattr(cli_module.uvicorn, "run", fake_uvicorn_run)
+    monkeypatch.setattr(uvicorn, "run", fake_uvicorn_run)
     monkeypatch.setattr(
         cli_module,
         "WebServiceInstanceLock",
@@ -431,8 +466,8 @@ def test_adr_sc_023_run_server_holds_lock_before_browser_and_uvicorn(
 
     monkeypatch.setattr(cli_module, "WebServiceInstanceLock", FakeInstanceLock)
     monkeypatch.setattr(cli_module.webbrowser, "open", fake_open)
-    monkeypatch.setattr(cli_module, "create_app", fake_create_app)
-    monkeypatch.setattr(cli_module.uvicorn, "run", fake_uvicorn_run)
+    monkeypatch.setattr(server, "create_app", fake_create_app)
+    monkeypatch.setattr(uvicorn, "run", fake_uvicorn_run)
 
     cli_module.run_server(
         old_site=None,
@@ -497,11 +532,11 @@ def test_adr_sc_024_windows_gui_routes_server_through_tray(
         raise AssertionError("Windows GUI exeでコンソール経路を実行してはならない")
 
     monkeypatch.setattr(cli_module, "WebServiceInstanceLock", FakeInstanceLock)
-    monkeypatch.setattr(cli_module, "create_app", lambda **kwargs: app)
-    monkeypatch.setattr(cli_module, "should_use_windows_tray", lambda: True)
-    monkeypatch.setattr(cli_module, "run_windows_tray_server", fake_tray)
+    monkeypatch.setattr(server, "create_app", lambda **kwargs: app)
+    monkeypatch.setattr(windows_tray, "should_use_windows_tray", lambda: True)
+    monkeypatch.setattr(windows_tray, "run_windows_tray_server", fake_tray)
     monkeypatch.setattr(cli_module.webbrowser, "open", fail_if_called)
-    monkeypatch.setattr(cli_module.uvicorn, "run", fail_if_called)
+    monkeypatch.setattr(uvicorn, "run", fail_if_called)
     log_file = tmp_path / "markup-diff-review.log"
 
     cli_module.run_server(
@@ -535,16 +570,16 @@ def test_adr_sc_024_packaged_runtime_cli_checks_tray_dependencies(
     """ADR-SC-024: Windows GUI成果物のruntime自己診断でトレイ依存を検査する。"""
     calls: list[str] = []
     monkeypatch.setattr(
-        cli_module,
+        asciidoctor_runtime,
         "inspect_runtime",
         lambda: SimpleNamespace(
             node_version=EXPECTED_NODE_VERSION,
             asciidoctor_version=EXPECTED_ASCIIDOCTOR_VERSION,
         ),
     )
-    monkeypatch.setattr(cli_module, "should_use_windows_tray", lambda: True)
+    monkeypatch.setattr(windows_tray, "should_use_windows_tray", lambda: True)
     monkeypatch.setattr(
-        cli_module,
+        windows_tray,
         "verify_windows_tray_dependencies",
         lambda: calls.append("tray-checked"),
     )
@@ -590,7 +625,7 @@ def test_adr_sc_023_cli_reports_existing_web_service_and_exits(
 
     monkeypatch.setattr(cli_module, "WebServiceInstanceLock", RunningInstanceLock)
     monkeypatch.setattr(cli_module.webbrowser, "open", fail_if_started)
-    monkeypatch.setattr(cli_module.uvicorn, "run", fail_if_started)
+    monkeypatch.setattr(uvicorn, "run", fail_if_started)
     log_file = tmp_path / "second-start.log"
 
     result = CliRunner().invoke(
@@ -691,7 +726,7 @@ def test_adr_sc_023_diagnostic_cli_skips_web_service_lock(
 
     monkeypatch.setattr(cli_module, "run_server", fail_run_server)
     monkeypatch.setattr(
-        cli_module,
+        asciidoctor_runtime,
         "inspect_runtime",
         lambda: SimpleNamespace(
             node_version=EXPECTED_NODE_VERSION,

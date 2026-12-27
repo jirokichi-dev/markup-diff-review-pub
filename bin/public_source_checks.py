@@ -273,6 +273,8 @@ def check_tree(
     if metadata and (root / ".git").exists():
         if (root / ".git").is_symlink() or not (root / ".git").is_dir():
             raise PublicSourceError("external-git-directory")
+        if git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == b"true":
+            raise PublicSourceError("shallow-git-history", "fetch-depth: 0 required")
         entries = {}
         for record in git(root, "ls-files", "--stage", "-z").stdout.split(b"\0"):
             if not record:

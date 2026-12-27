@@ -70,12 +70,14 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     expect(new_frame.get_by_role("checkbox")).to_be_checked()
     expect(new_frame.get_by_text("New paragraph.", exact=True)).to_be_visible()
     page.get_by_role("button", name="変更理由・コメントを表示する").click()
+    page.get_by_role("button", name="次へ", exact=True).click()
     page.get_by_label("コメントを追加").fill("Markdown review comment")
     page.get_by_role("button", name="コメントを保存").click()
     expect(
         page.locator(".comment-body", has_text="Markdown review comment")
     ).to_be_visible()
     page.get_by_role("link", name="この差分の詳細を開く").click()
+    page.locator("#diff-target-1 [data-diff-comments-toggle]").click()
     expect(
         page.locator(".comment-body", has_text="Markdown review comment")
     ).to_be_visible()
@@ -111,6 +113,7 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     expect(page.get_by_role("heading", name="閲覧専用レビュー")).to_be_visible()
     page.get_by_role("link", name="guide.md.html", exact=True).click()
     expect(page.get_by_text("[x] Task", exact=True)).to_be_visible()
+    page.locator("[data-diff-comments-toggle]").first.click()
     expect(
         page.get_by_text("Markdown Reviewer: Markdown review comment")
     ).to_be_visible()
