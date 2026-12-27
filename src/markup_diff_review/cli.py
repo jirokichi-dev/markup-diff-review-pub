@@ -5,23 +5,18 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 import sys
-from typing import Annotated
+from typing import Annotated, TYPE_CHECKING
 import webbrowser
 
 import typer
-import uvicorn
 
 from markup_diff_review import __version__, settings_repository
-from markup_diff_review.asciidoctor_runtime import inspect_runtime
-from markup_diff_review.comparison_session import ComparisonSessionStore
-from markup_diff_review.git_comparison import prepare_git_comparison
 from markup_diff_review.git_capability import (
     MINIMUM_GIT_VERSION_TEXT,
     GitCapability,
     inspect_git_capability,
     require_git_capability,
 )
-from markup_diff_review.git_revision_comparison import prepare_git_revision_comparison
 from markup_diff_review.localization import (
     LANGUAGE_NAMES,
     N_,
@@ -35,28 +30,17 @@ from markup_diff_review.logging_config import (
     configure_file_logging,
     get_logger,
 )
-from markup_diff_review.review_package import (
-    ReviewPackageError,
-    check_review_package_destination,
-)
-from markup_diff_review.server import (
-    DEFAULT_DB_PATH,
-    DEFAULT_USER,
-    ComparisonMode,
-    ReviewState,
-    build_page_summaries,
-    create_app,
-    export_comparison_to_path,
-)
+from markup_diff_review.models import DEFAULT_USER
+from markup_diff_review.storage_paths import default_db_path
 from markup_diff_review.single_instance import (
     WebServiceAlreadyRunningError,
     WebServiceInstanceLock,
 )
-from markup_diff_review.windows_tray import (
-    run_windows_tray_server,
-    should_use_windows_tray,
-    verify_windows_tray_dependencies,
-)
+
+if TYPE_CHECKING:
+    from markup_diff_review.server import ComparisonMode, ReviewState
+
+DEFAULT_DB_PATH = default_db_path()
 
 HELP_TEXT = "Antora HTML output diff review tool."
 ALREADY_RUNNING_MESSAGE = N_(
@@ -238,6 +222,12 @@ def main(
                 "or --open-browser/--no-open-browser."
             )
     if check_runtime:
+        from markup_diff_review.asciidoctor_runtime import inspect_runtime
+        from markup_diff_review.windows_tray import (
+            should_use_windows_tray,
+            verify_windows_tray_dependencies,
+        )
+
         runtime = inspect_runtime()
         if should_use_windows_tray():
             # Windows GUI成果物の自己診断で動的なトレイ依存も検査する。
@@ -302,6 +292,8 @@ def main(
         _require_git_for_cli()
     # ZIP出力はWebサービスの単一起動ロックを取得する前に完了する。
     if export_zip is not None:
+        from markup_diff_review.server import ReviewState
+
         with use_language(lang or language()):
             _run_review_package_export(
                 export_zip,
@@ -366,6 +358,12 @@ def _run_review_package_export(
         state: 比較入力とコメントDBを含む条件。
         log_file: 実行ログの保存先。
     """
+    from markup_diff_review.review_package import (
+        ReviewPackageError,
+        check_review_package_destination,
+    )
+    from markup_diff_review.server import export_comparison_to_path
+
     try:
         destination = destination.expanduser()
         check_review_package_destination(destination)
@@ -419,6 +417,14 @@ def run_server(
         before_ref: 比較元リビジョン。
         after_ref: 比較先リビジョン。
     """
+    # helpと引数検証ではWebサーバーの依存を初期化しない。
+    import uvicorn
+    from markup_diff_review.server import create_app
+    from markup_diff_review.windows_tray import (
+        run_windows_tray_server,
+        should_use_windows_tray,
+    )
+
     configured_log_file = configure_file_logging(log_file)
     local_host = "127.0.0.1" if host in {"0.0.0.0", "::"} else host
     local_url = f"http://{local_host}:{port}"
@@ -510,6 +516,10 @@ def _run_git_comparison_smoke(source_file: Path, *, db_path: Path) -> None:
         source_file: smoke用Gitリポジトリ内のAsciiDocファイル。
         db_path: 一時コメントDBパス。
     """
+    from markup_diff_review.comparison_session import ComparisonSessionStore
+    from markup_diff_review.git_comparison import prepare_git_comparison
+    from markup_diff_review.server import ReviewState, build_page_summaries
+
     store = ComparisonSessionStore(max_sessions=1)
     try:
         session = prepare_git_comparison(source_file, store)
@@ -549,6 +559,12 @@ def _run_git_revision_comparison_smoke(
         after_ref: 比較先リビジョン。
         db_path: 一時コメントDBパス。
     """
+    from markup_diff_review.comparison_session import ComparisonSessionStore
+    from markup_diff_review.git_revision_comparison import (
+        prepare_git_revision_comparison,
+    )
+    from markup_diff_review.server import ReviewState, build_page_summaries
+
     store = ComparisonSessionStore(max_sessions=1)
     try:
         session = prepare_git_revision_comparison(

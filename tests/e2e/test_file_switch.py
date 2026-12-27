@@ -107,7 +107,7 @@ def test_adr_sc_056_switches_files_inside_the_active_review_screen(
     opener = page.get_by_role("button", name="ファイルを切り替え", exact=True)
     expect(opener).to_be_focused()
 
-    page.get_by_text("コメントを書く", exact=True).first.click()
+    page.locator("[data-diff-comments-toggle]").first.click()
     draft = page.get_by_placeholder("コメント", exact=True).filter(visible=True)
     draft.fill("入力途中のコメント")
     picker = _open_picker(page)
@@ -135,7 +135,7 @@ def test_adr_sc_056_switches_files_inside_the_active_review_screen(
     ).to_be_visible()
     expect(page).to_have_url(re.compile(r"#diff-target-2$"))
     if not draft.is_visible():
-        page.get_by_text("コメントを書く", exact=True).first.click()
+        page.locator("[data-diff-comments-toggle]").first.click()
     expect(draft).to_have_value("")
     draft.fill("保存したコメント")
     draft.locator("xpath=ancestor::form").get_by_role(
@@ -176,7 +176,10 @@ def test_adr_sc_056_switches_files_inside_the_active_review_screen(
     assert target.path == "/page/original-compare"
     assert parse_qs(target.query)["page_path"] == ["reference/task.html"]
     assert parse_qs(target.query)["review_info"] == ["visible"]
-    assert target.fragment == "diff-target-1"
+    assert target.fragment == ""
+    expect(page.locator("[data-original-navigation-position]")).to_contain_text(
+        "未選択 /"
+    )
     page.get_by_role("button", name="集中モードを終了").click()
     expect(
         page.get_by_role("button", name="ファイルを切り替え", exact=True)

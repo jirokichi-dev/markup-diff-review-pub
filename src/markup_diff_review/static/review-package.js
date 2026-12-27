@@ -105,22 +105,6 @@ if (diffNavigation instanceof HTMLElement) {
     }
   }
 
-  function showSelectedLabel(target) {
-    document.querySelectorAll(".diff-navigation-selected-label").forEach((label) => {
-      label.remove();
-    });
-    const label = document.createElement("span");
-    label.className = "diff-navigation-selected-label";
-    label.textContent = _("選択中");
-    const host =
-      target instanceof HTMLTableRowElement
-        ? target.querySelector(".content-table-cell")
-        : target.querySelector(".diff-header");
-    if (host instanceof HTMLElement) {
-      host.prepend(label);
-    }
-  }
-
   function selectTarget(index, options = {}) {
     if (index < 0 || index >= targets.length) {
       return;
@@ -140,7 +124,6 @@ if (diffNavigation instanceof HTMLElement) {
     currentIndex = index;
     target.classList.add("diff-navigation-current");
     target.setAttribute("aria-current", "location");
-    showSelectedLabel(target);
     updateNavigationState();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.scrollIntoView({

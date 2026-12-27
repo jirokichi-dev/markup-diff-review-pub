@@ -423,7 +423,7 @@ msgstr "Detection settings overridden for this page"
 msgid "このレビューはエクスポート時点で固定された閲覧専用パッケージである。"
 msgstr "This read-only review reflects the comparison at the time of export."
 
-#: templates/original_compare.html
+#: templates/original_compare.html templates/page.html
 msgid "この差分のコメントはない。"
 msgstr "This difference has no comments."
 
@@ -509,7 +509,7 @@ msgstr "Find the error ID in the log before retrying."
 msgid "キャプション"
 msgstr "Caption"
 
-#: templates/comment_controls.html templates/file_switch.html
+#: templates/comment_controls.html templates/file_switch.html templates/page.html
 msgid "キャンセル"
 msgstr "Cancel"
 
@@ -521,6 +521,11 @@ msgstr "Comments"
 #: templates/original_compare.html
 msgid "コメント ("
 msgstr "Comments ("
+
+#: templates/page.html
+#, python-format
+msgid "コメント (%(count)s)"
+msgstr "Comments (%(count)s)"
 
 #: templates/index.html
 msgid "コメントDB"
@@ -570,7 +575,7 @@ msgstr "Write a comment"
 msgid "コメントを追加"
 msgstr "Add comment"
 
-#: templates/comment_controls.html
+#: templates/comment_controls.html templates/page.html
 msgid "コメント本文"
 msgstr "Comment text"
 
@@ -851,10 +856,6 @@ msgstr "Original view diff navigation"
 #: static/app.js
 msgid "元画面を読み込み中、または対象DOMへ対応できないため差分詳細を利用する"
 msgstr "Use Diff details while the original page loads or if the corresponding element cannot be found."
-
-#: templates/original_compare.html
-msgid "元画面を読み込んでいる。"
-msgstr "Loading original view."
 
 #: templates/page.html
 msgid "元画面比較"
@@ -1218,13 +1219,17 @@ msgstr "Selected difference %(position)s of %(total)s, %(statusLabel)s, %(contex
 msgid "差分 %(position)s・%(status)s"
 msgstr "Difference %(position)s · %(status)s"
 
-#: templates/diff_location.html templates/original_compare.html
+#: templates/diff_location.html templates/original_compare.html templates/page.html
 msgid "差分ID"
 msgstr "Difference ID"
 
 #: templates/page.html
 msgid "差分はない。"
 msgstr "No differences."
+
+#: static/app.js templates/original_compare.html
+msgid "差分を選択してください。"
+msgstr "Select a diff."
 
 #: static/app.js
 msgid "差分ハイライトがOFFのため、変更理由も非表示である。"
@@ -1237,6 +1242,10 @@ msgstr "Show diff highlighting"
 #: templates/diff_location.html
 msgid "差分位置"
 msgstr "Diff location"
+
+#: templates/page.html
+msgid "差分情報"
+msgstr "Diff information"
 
 #: templates/diff_detection_settings.html templates/index.html templates/settings.html
 msgid "差分検出設定"
@@ -1414,7 +1423,7 @@ msgstr "Open"
 msgid "未選択 / "
 msgstr "None selected /"
 
-#: static/app.js static/review-package.js
+#: static/app.js static/review-package.js templates/original_compare.html
 #, python-format
 msgid "未選択 / %(total)s"
 msgstr "None selected / %(total)s"
@@ -2035,7 +2044,7 @@ msgstr "Apply"
 msgid "選択"
 msgstr "Browse"
 
-#: static/app.js static/review-package.js
+#: static/app.js
 msgid "選択中"
 msgstr "Selected"
 
@@ -2046,11 +2055,6 @@ msgstr "Selected:"
 #: templates/original_compare.html
 msgid "選択位置の詳細"
 msgstr "Selected location details"
-
-#: templates/original_compare.html
-#, python-format
-msgid "選択位置の詳細%(else)s"
-msgstr "Selected location details%(else)s"
 
 #: static/app.js
 #, python-format
@@ -2065,7 +2069,7 @@ msgstr "Verify a two-revision Git comparison in the bundled app, then exit"
 msgid "配布成果物のGit管理AsciiDoc比較を検査して終了する"
 msgstr "Verify a Git-managed AsciiDoc comparison in the bundled app, then exit"
 
-#: templates/file_switch.html templates/original_compare.html
+#: templates/file_switch.html templates/original_compare.html templates/page.html
 msgid "閉じる"
 msgstr "Close"
 
@@ -2130,3 +2134,9 @@ msgstr " (occurrence %(occurrence)s)"
 #: server.py
 msgid "（表示文字列なし）"
 msgstr "(No display text)"
+
+#~ msgid "元画面を読み込んでいる。"
+#~ msgstr "Loading original view."
+
+#~ msgid "選択位置の詳細%(else)s"
+#~ msgstr "Selected location details%(else)s"

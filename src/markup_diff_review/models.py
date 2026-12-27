@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+DEFAULT_USER = "Reviewer"
+
 PagePresence = Literal["added", "deleted", "common"]
 PageStatus = Literal[
     "added",

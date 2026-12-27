@@ -27,9 +27,13 @@ def _git(repository: Path, *args: str) -> str:
 @pytest.mark.scenario("ADR-SC-053")
 @pytest.mark.screen("ADR-UI-004")
 def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
-    page: Page, tmp_path: Path, e2e_artifact_dir: Path, browser_name: str
+    page: Page,
+    tmp_path: Path,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """ADR-SC-053: マージ後に固定SHAで再生成し、元PRリンクと差分を操作する。"""
+    """ADR-SC-053: マージ後に固定SHAで再生成し、トップページと差分を操作する。"""
     repository = tmp_path / "data"
     repository.mkdir()
     _git(repository, "init")
@@ -57,14 +61,15 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
     _git(repository, "switch", "--detach", ancestor)
     head = commit("Fork branch procedure.", "fork")
     _git(repository, "update-ref", "refs/pull/7/head", head)
-    pull = preview.Pull(7, base, head)
+    title = 'Update documentation <img src=x onerror="alert(1)"> & 検証'
+    pull = preview.Pull(7, base, head, title)
     command = shutil.which("markup-diff-review")
     assert command
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     bundle = preview.make_package(Path(command), repository.as_uri(), pull, scratch)
     site = preview.Site("owner/repository", base, "https://owner.github.io/repository")
-    destination = tmp_path / "project" / "pr" / "7"
+    destination = tmp_path / "initial" / "pr" / "7"
     destination.parent.mkdir(parents=True)
     preview.extract_package(bundle, destination, site, pull)
 
@@ -73,21 +78,25 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
     _git(repository, "switch", "--detach", base)
     later = commit("Further change to the base branch.", "later")
     _git(repository, "update-ref", "refs/pull/7/head", later)
-    shutil.rmtree(destination)
-    scratch = tmp_path / "merged"
-    scratch.mkdir()
-    merged_pull = preview.Pull(7, base, head, merged=True)
-    bundle = preview.make_package(
-        Path(command), repository.as_uri(), merged_pull, scratch
-    )
-    preview.extract_package(bundle, destination, site, merged_pull)
+    merged_pull = preview.Pull(7, base, head, title, merged=True)
+    make_package = preview.make_package
 
-    page.goto((destination / "index.html").as_uri())
-    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
-    expect(page.get_by_text(base, exact=True)).to_have_count(1)
-    expect(page.get_by_text(head, exact=True)).to_have_count(1)
-    expect(page.get_by_text("比較元", exact=True)).to_be_visible()
-    expect(page.get_by_text("比較先", exact=True)).to_be_visible()
+    def make_local_package(
+        cli: Path, remote: str, pull: preview.Pull, scratch: Path
+    ) -> Path:
+        """公開Git remoteを合成のローカル履歴に置き換え、pullのZIPを生成する。"""
+        assert remote == "https://github.com/owner/repository.git"
+        return make_package(cli, repository.as_uri(), pull, scratch)
+
+    monkeypatch.setattr(preview, "make_package", make_local_package)
+    source = tmp_path / "pages-site"
+    source.mkdir()
+    (source / "index.html").write_text(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"></head>'
+        '<body><h1>Existing website</h1><a href="about.html">About</a></body></html>',
+        encoding="utf-8",
+    )
+    root = tmp_path / "project"
 
     handler = partial(SimpleHTTPRequestHandler, directory=tmp_path)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -95,9 +104,45 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
         worker.start()
         try:
             origin = f"http://127.0.0.1:{server.server_port}"
-            url = f"{origin}/project/pr/7/"
-            response = page.goto(url)
+            site = preview.Site(site.repository, later, f"{origin}/project")
+            preview.assemble(site, {7: merged_pull}, source, root, Path(command))
+            page.goto((root / "pr/7/index.html").as_uri())
+            expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
+            expect(page.get_by_text(base, exact=True)).to_have_count(1)
+            expect(page.get_by_text(head, exact=True)).to_have_count(1)
+            expect(page.get_by_text("比較元", exact=True)).to_be_visible()
+            expect(page.get_by_text("比較先", exact=True)).to_be_visible()
+
+            response = page.goto(f"{site.url}/")
             assert response and response.ok
+            expect(page.get_by_role("heading", name="Existing website")).to_be_visible()
+            expect(page.get_by_role("link", name="About")).to_be_visible()
+            table = page.get_by_role("table", name="Published pull request previews")
+            expect(table).to_have_count(1)
+            expect(table.get_by_role("row")).to_have_count(2)
+            expect(table.get_by_role("cell", name=title, exact=True)).to_have_count(1)
+            expect(table.get_by_role("img")).to_have_count(0)
+            evidence = e2e_artifact_dir / "screenshots"
+            evidence.mkdir(exist_ok=True)
+            page.screenshot(
+                path=evidence / f"adr-sc-053-pages-top-{browser_name}-1366x900.png"
+            )
+            for sha in (base, head):
+                commit_url = f"https://github.com/owner/repository/commit/{sha}"
+                page.route(
+                    commit_url, lambda route: route.fulfill(body="Commit details")
+                )
+                link = table.get_by_role("link", name=sha, exact=True)
+                expect(link).to_have_count(1)
+                link.click()
+                expect(page).to_have_url(commit_url)
+                page.go_back()
+
+            url = f"{site.url}/pr/7/"
+            preview_link = table.get_by_role("link", name="#7", exact=True)
+            expect(preview_link).to_have_count(1)
+            preview_link.click()
+            expect(page).to_have_url(url)
             expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible()
             expect(page.get_by_text(base, exact=True)).to_be_visible()
             expect(page.get_by_text(head, exact=True)).to_be_visible()
@@ -126,8 +171,6 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
                 "1 / 1"
             )
             assert page.url.startswith(url)
-            evidence = e2e_artifact_dir / "screenshots"
-            evidence.mkdir(exist_ok=True)
             page.screenshot(
                 path=evidence
                 / f"adr-sc-053-adr-ui-004-pages-{browser_name}-1366x900.png"

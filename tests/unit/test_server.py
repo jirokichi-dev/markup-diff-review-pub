@@ -436,7 +436,12 @@ def test_adr_sc_045_renders_file_and_full_heading_context_on_review_views(
 
     assert original_response.status_code == 200
     original = BeautifulSoup(original_response.text, "html.parser")
-    original_location = original.select_one("[data-original-location] .diff-location")
+    assert not original.select("[data-original-location] .diff-location")
+    location_template = original.select_one("[data-original-location-template]")
+    assert location_template is not None
+    original_location = BeautifulSoup(
+        location_template.decode_contents(), "html.parser"
+    ).select_one(".diff-location")
     assert original_location is not None
     assert relative_path.as_posix() in original_location.get_text(" ", strip=True)
     assert all(
@@ -449,10 +454,7 @@ def test_adr_sc_045_renders_file_and_full_heading_context_on_review_views(
     assert location_dialog.get("aria-labelledby") == "original-location-heading"
     dialog_location = location_dialog.select_one("[data-original-location-detail]")
     assert dialog_location is not None
-    assert relative_path.as_posix() in dialog_location.get_text(" ", strip=True)
-    assert all(
-        heading in dialog_location.get_text(" ", strip=True) for heading in headings
-    )
+    assert not dialog_location.get_text(" ", strip=True)
     assert original.select_one('[data-original-location-open][aria-haspopup="dialog"]')
 
     assert package_response.status_code == 200
@@ -2712,18 +2714,22 @@ def test_adr_sc_032_renders_original_navigation_comments_and_return_contract(
     assert navigation_position is not None
     assert navigation_id is not None
     assert comment_count is not None
-    assert navigation_position.get_text(" ", strip=True) == f"1 / {len(targets)}"
-    assert navigation_id.get_text(" ", strip=True) == first_block_id
-    assert comment_count.get_text(strip=True) == "1"
+    assert navigation_position.get_text(" ", strip=True) == f"未選択 / {len(targets)}"
+    assert navigation_id.get_text(" ", strip=True) == "なし"
+    assert comment_count.get_text(strip=True) == "0"
+    assert not document.select("[data-original-comment-list] [data-comment-item]")
+    assert targets[0].get("data-original-comment-count") == "1"
     assert "Original Reviewer" in response.text
     assert "既存コメント &lt;script&gt;dangerous()&lt;/script&gt;" in response.text
     assert "<script>dangerous()</script>" not in response.text
     form = document.select_one("form[data-original-comment-form]")
     assert form is not None
     assert form.select_one('input[name="return_view"][value="original_compare"]')
-    assert form.select_one(f'input[name="diff_block_id"][value="{first_block_id}"]')
-    assert form.select_one('input[name="return_fragment"][value="diff-target-1"]')
-    assert form.select_one("textarea[required]:not([disabled])")
+    assert form.select_one('input[name="diff_block_id"][value=""]')
+    assert form.select_one('input[name="return_fragment"][value=""]')
+    assert form.select_one("textarea[required][disabled]")
+    assert form.select_one('button[type="submit"][disabled]')
+    assert document.select_one("[data-original-location-open][disabled]")
 
 
 @pytest.mark.scenario("ADR-SC-032")
@@ -2750,14 +2756,12 @@ def test_adr_sc_032_enables_first_for_single_difference(tmp_path: Path) -> None:
     assert len(document.select("[data-original-comment-template]")) == 1
     position = document.select_one("[data-original-navigation-position]")
     assert position is not None
-    assert position.get_text(strip=True) == "1 / 1"
-    assert document.select_one(
-        '[data-original-navigation-action="first"]:not([disabled])'
-    )
-    for action in ("previous", "next"):
+    assert position.get_text(strip=True) == "未選択 / 1"
+    for action in ("first", "next"):
         assert document.select_one(
-            f'[data-original-navigation-action="{action}"][disabled]'
+            f'[data-original-navigation-action="{action}"]:not([disabled])'
         )
+    assert document.select_one('[data-original-navigation-action="previous"][disabled]')
 
 
 @pytest.mark.scenario("ADR-SC-032")
@@ -4310,7 +4314,9 @@ def test_adr_sc_007_renders_only_changed_link_attributes_and_table_location(
     assert 'href="javascript:alert(1)"' not in response.text
     assert "content-table-cell-changed" in response.text
     assert "Target" in response.text
-    assert "インラインリンク属性の技術詳細" not in response.text
+    document = BeautifulSoup(response.text, "html.parser")
+    assert document.select("[data-diff-info] .reference-technical-only")
+    assert not document.select(".reference-technical-only:not([data-diff-info] *)")
 
 
 @pytest.mark.scenario("ADR-SC-007")
@@ -4440,15 +4446,12 @@ def test_adr_sc_007_collapses_empty_comment_form_by_default(
     )
 
     assert response.status_code == 200
-    assert '<section class="comments" aria-label="コメント">' in response.text
-    assert '<details class="comment-panel" data-comment-panel>' in response.text
-    assert '<summary class="comment-summary">コメントを書く</summary>' in response.text
-    assert "data-comment-panel open" not in response.text
-    assert '<div class="comment-list">' not in response.text
-    assert (
-        '<textarea name="body" rows="3" placeholder="コメント"></textarea>'
-        in response.text
-    )
+    document = BeautifulSoup(response.text, "html.parser")
+    assert document.select("[data-diff-comments-toggle][aria-expanded='false']")
+    assert document.select("[data-diff-comment-region][hidden] .comments")
+    assert document.select("[data-comment-compose][aria-expanded='false']")
+    assert not document.select(".comment-list")
+    assert document.select(".comment-form[hidden] textarea[name='body']")
 
 
 @pytest.mark.scenario("ADR-SC-007")
@@ -4502,10 +4505,10 @@ def test_adr_sc_007_saves_comment_from_diff_detail(tmp_path: Path) -> None:
         '<strong>Reviewer</strong>: <span class="comment-body">Needs review.</span>'
         in redirected_response.text
     )
-    assert (
-        '<details class="comment-panel" data-comment-panel>' in redirected_response.text
-    )
-    assert "data-comment-panel open" not in redirected_response.text
+    document = BeautifulSoup(redirected_response.text, "html.parser")
+    assert document.select("[data-diff-comment-region][hidden] .comment-list")
+    assert document.select(".comment-form[hidden]")
+    assert document.select(".diff-comment-badge")[0].get_text(strip=True) == "1"
 
 
 @pytest.mark.scenario("ADR-SC-039")
@@ -4808,9 +4811,13 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
         query_string=resolve_location.query,
     )
     resolved_original = BeautifulSoup(resolved_original_response.text, "lxml")
-    resolved_card = resolved_original.select_one(
-        f'[data-original-comment-list] [data-comment-id="{target.id}"]'
+    resolved_template = resolved_original.select_one(
+        f'[data-original-comment-template][data-original-diff-id="{block_id}"]'
     )
+    assert resolved_template is not None
+    resolved_card = BeautifulSoup(
+        resolved_template.decode_contents(), "lxml"
+    ).select_one(f'[data-comment-id="{target.id}"]')
 
     assert resolved_card is not None
     assert resolved_card.get("data-comment-status") == "resolved"
@@ -4831,7 +4838,8 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
         "span[data-original-comment-count]"
     )
     assert resolved_comment_count is not None
-    assert resolved_comment_count.get_text(strip=True) == "2"
+    assert resolved_comment_count.get_text(strip=True) == "0"
+    assert resolved_template.get("data-original-comment-count") == "2"
 
     reopen_response = _asgi_request(
         app,
@@ -4883,9 +4891,13 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
         query_string=reopen_location.query,
     )
     reopened_original = BeautifulSoup(reopened_original_response.text, "lxml")
-    reopened_card = reopened_original.select_one(
-        f'[data-original-comment-list] [data-comment-id="{target.id}"]'
+    reopened_template = reopened_original.select_one(
+        f'[data-original-comment-template][data-original-diff-id="{block_id}"]'
     )
+    assert reopened_template is not None
+    reopened_card = BeautifulSoup(
+        reopened_template.decode_contents(), "lxml"
+    ).select_one(f'[data-comment-id="{target.id}"]')
     assert reopened_card is not None
     assert reopened_card.get("data-comment-status") == "open"
     reopened_status_label = reopened_card.select_one(
@@ -4897,7 +4909,8 @@ def test_adr_sc_042_updates_comment_status_and_preserves_return_state(
         "span[data-original-comment-count]"
     )
     assert reopened_comment_count is not None
-    assert reopened_comment_count.get_text(strip=True) == "2"
+    assert reopened_comment_count.get_text(strip=True) == "0"
+    assert reopened_template.get("data-original-comment-count") == "2"
 
 
 @pytest.mark.scenario("ADR-SC-042")
@@ -5275,10 +5288,10 @@ def test_adr_sc_007_compare_form_script_prevents_double_submit() -> None:
     assert "body: new URLSearchParams(formData)," in script
     assert 'window.addEventListener("pageshow", () => {' in script
     assert "setCompareProcessing(false);" in script
-    assert 'document.querySelectorAll("[data-comment-panel]")' in script
-    assert 'panel.addEventListener("toggle", () => {' in script
-    assert "panel.querySelector('textarea[name=\"body\"]')" in script
-    assert "textarea.focus();" in script
+    controls = (server_module.PACKAGE_DIR / "static" / "diff-controls.js").read_text(
+        encoding="utf-8"
+    )
+    assert 'form.querySelector("textarea")?.focus();' in controls
 
 
 @pytest.mark.scenario("ADR-SC-026")
@@ -7832,9 +7845,14 @@ def test_adr_sc_043_formats_comment_datetimes_in_jst_across_views(
     expected_datetimes = [created_at, updated_at]
     expected_labels = ["2026/09/15 08:54 JST", "2026/09/15 09:05 JST"]
     for html in (detail_response.text, original_response.text, *package_html):
-        card = BeautifulSoup(html, "html.parser").select_one(
-            f'[data-comment-id="{comment.id}"]'
+        document = BeautifulSoup(html, "html.parser")
+        template = document.select_one(
+            f'[data-original-comment-template][data-original-diff-id="{block_id}"]'
         )
+        if template is not None:
+            # HTML上で不活性なコメントを、選択時と同じく複製して確認する。
+            document = BeautifulSoup(template.decode_contents(), "html.parser")
+        card = document.select_one(f'[data-comment-id="{comment.id}"]')
         assert card is not None
         times = card.select("time")
         assert [time_element.get("datetime") for time_element in times] == (

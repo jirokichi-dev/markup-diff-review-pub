@@ -106,7 +106,7 @@ ADR-SC-057: 配布物のWeb UIでbrowserから英語カタログを読み込む�
 
 == ADR-SC-053: test_adr_sc_053_e2e_preview_uses_actual_base_and_head
 
-ADR-SC-053: マージ後に固定SHAで再生成し、元PRリンクと差分を操作する。
+ADR-SC-053: マージ後に固定SHAで再生成し、トップページと差分を操作する。
 
 実装: link:../../tests/e2e/test_pr_pages_preview.py[tests/e2e/test_pr_pages_preview.py] `test_adr_sc_053_e2e_preview_uses_actual_base_and_head`
 
@@ -446,6 +446,18 @@ ADR-SC-009: 同じHTMLから参照する画像内容だけの変更を画面で�
 
 実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_009_e2e_detects_image_only_page_change`
 
+== ADR-SC-058: test_adr_sc_058_e2e_compact_diff_controls_online_and_zip
+
+ADR-SC-058: 両表示モードと展開済みZIPで省スペース操作を検証する。
+
+実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_058_e2e_compact_diff_controls_online_and_zip`
+
+== ADR-SC-058: test_adr_sc_058_e2e_long_info_popup_is_scrollable_online_and_zip
+
+ADR-SC-058: 長い差分情報の折返し・内部スクロールを両形式で検証する。
+
+実装: link:../../tests/e2e/test_web_ui.py[tests/e2e/test_web_ui.py] `test_adr_sc_058_e2e_long_info_popup_is_scrollable_online_and_zip`
+
 == ADR-SC-036: test_adr_sc_036_e2e_opens_exported_package_offline
 
 ADR-SC-036: ダウンロードしたZIPをfile URLで閲覧できる。
@@ -667,6 +679,12 @@ ADR-SC-013: CLIはGit方式だけを事前検証で拒否する。
 ADR-SC-006: console scriptがTyperアプリとして起動できることを検証する。
 
 実装: link:../../tests/unit/test_cli.py[tests/unit/test_cli.py] `test_adr_sc_006_console_script_exposes_help`
+
+== ADR-SC-006: test_adr_sc_006_help_defers_server_and_comparison_imports
+
+ADR-SC-006: 別Pythonプロセスのhelpで実処理の依存を読み込まない。
+
+実装: link:../../tests/unit/test_cli.py[tests/unit/test_cli.py] `test_adr_sc_006_help_defers_server_and_comparison_imports`
 
 == ADR-SC-006: test_adr_sc_006_run_server_binds_configured_host_and_logs_version
 
@@ -1387,6 +1405,12 @@ ADR-SC-053: 更新、マージ後の固定SHA、未マージクローズと既�
 ADR-SC-053: 予期しないファイル、異なるSHA、能動SVGを公開しない。
 
 実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_rejects_unpublishable_package`
+
+== ADR-SC-053: test_adr_sc_053_preserves_existing_top_page_with_no_previews
+
+ADR-SC-053: 0件のときも既存HTMLと空状態をトップページに表示する。
+
+実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_preserves_existing_top_page_with_no_previews`
 
 == ADR-SC-005: test_adr_sc_005_saves_lists_and_resolves_comments
 
