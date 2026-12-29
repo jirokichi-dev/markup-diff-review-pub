@@ -122,6 +122,16 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
             expect(table.get_by_role("row")).to_have_count(2)
             expect(table.get_by_role("cell", name=title, exact=True)).to_have_count(1)
             expect(table.get_by_role("img")).to_have_count(0)
+            size = sum(
+                len(path.read_bytes())
+                for path in (root / "pr" / "7").rglob("*")
+                if path.is_file()
+            )
+            size_mb = f"{size / 1_000_000:.2f}"
+            expect(table.get_by_role("columnheader", name="Size (MB)")).to_be_visible()
+            row = table.get_by_role("row").filter(has_text=title)
+            expect(row.get_by_role("cell", name=size_mb, exact=True)).to_have_count(1)
+            expect(page.get_by_text(f"Total: {size_mb} MB", exact=True)).to_be_visible()
             evidence = e2e_artifact_dir / "screenshots"
             evidence.mkdir(exist_ok=True)
             page.screenshot(

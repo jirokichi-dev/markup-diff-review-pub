@@ -38,6 +38,7 @@ _REQUIRED = {
     "assets/review-package-original.js",
 }
 _PACKAGE_SIZE_LIMIT = 128 * 1024 * 1024
+_BYTES_PER_MB = 1_000_000
 _INDEX_SUMMARY = b'<section class="panel review-package-summary">'
 _SVG_TAGS = set("""
     svg g defs title desc metadata symbol use switch a view style image
@@ -384,7 +385,7 @@ class _TopPageEnd(HTMLParser):
 
 
 def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
-    """indexの既存内容を保持し、siteに配置済みのpublishedを表で追記する。"""
+    """indexの既存内容を保持し、siteに配置済みのpublishedを容量付きの表で追記する。"""
     if not index.exists():
         index.write_text(
             '<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -396,6 +397,7 @@ def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
         )
 
     section = ['<section aria-label="Published pull request previews">']
+    total_size = 0
     if published:
         cell_style = (
             'style="border: 1px solid #888; padding: 0.5rem; vertical-align: top"'
@@ -413,12 +415,19 @@ def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
                         "PR title",
                         "Base commit",
                         "Head commit",
+                        "Size (MB)",
                     )
                 ),
                 "</tr></thead><tbody>",
             ]
         )
         for pull in published:
+            # 配信されるmanifestやリンク追加後のHTMLも含む、展開済み容量を数える。
+            preview_dir = index.parent / "pr" / str(pull.number)
+            size = sum(
+                path.stat().st_size for path in preview_dir.rglob("*") if path.is_file()
+            )
+            total_size += size
             preview_url = escape(f"{site.url}/pr/{pull.number}/", quote=True)
             commit_url = escape(
                 f"https://github.com/{site.repository}/commit/", quote=True
@@ -430,12 +439,15 @@ def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
                     f"<td {cell_style}>{escape(pull.title)}</td>",
                     f'<td {cell_style}><a href="{commit_url}{pull.base}"><code>{pull.base}</code></a></td>',
                     f'<td {cell_style}><a href="{commit_url}{pull.head}"><code>{pull.head}</code></a></td>',
+                    f"<td {cell_style}>{size / _BYTES_PER_MB:.2f}</td>",
                     "</tr>",
                 ]
             )
         section.extend(["</tbody></table>", "</div>"])
     else:
         section.append("<p>No PR document previews are available.</p>")
+    # 合計は各行の表示値を丸める前のバイト数から求める。
+    section.append(f"<p>Total: {total_size / _BYTES_PER_MB:.2f} MB</p>")
     section.append("</section>")
 
     # 既存HTMLの文字コードや空白・改行を変えずに、実際の閉じタグ直前へ挿入する。

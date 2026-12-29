@@ -1400,6 +1400,12 @@ ADR-SC-053: 更新、マージ後の固定SHA、未マージクローズと既�
 
 実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_reconciles_all_live_previews`
 
+== ADR-SC-053: test_adr_sc_053_preview_total_uses_unrounded_bytes
+
+ADR-SC-053: 全PRの容量は表示用に丸める前のバイト数を合計する。
+
+実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_preview_total_uses_unrounded_bytes`
+
 == ADR-SC-053: test_adr_sc_053_rejects_unpublishable_package
 
 ADR-SC-053: 予期しないファイル、異なるSHA、能動SVGを公開しない。
