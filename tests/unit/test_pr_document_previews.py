@@ -58,6 +58,26 @@ def _bundle(
     return path
 
 
+def _assert_preview_sizes(page: BeautifulSoup, root: Path, numbers: list[int]) -> None:
+    """pageの容量表示をrootの公開ファイルと、対象PRのnumbersから照合する。"""
+    sizes = [
+        sum(
+            len(path.read_bytes())
+            for path in (root / "pr" / str(number)).rglob("*")
+            if path.is_file()
+        )
+        for number in numbers
+    ]
+    assert page.select("thead th")[-1].get_text() == "Size (MB)"
+    rows = page.select("tbody tr")
+    assert [row.select("td")[-1].get_text() for row in rows] == [
+        f"{size / 1_000_000:.2f}" for size in sizes
+    ]
+    total = page.select_one('section[aria-label="Published pull request previews"] p')
+    assert total is not None
+    assert total.get_text() == f"Total: {sum(sizes) / 1_000_000:.2f} MB"
+
+
 @pytest.mark.scenario("ADR-SC-053")
 def test_adr_sc_053_checks_public_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     """ADR-SC-053: リポジトリ・Pages・既定ブランチの公開条件が揃う場合だけ進む。"""
@@ -103,7 +123,10 @@ def test_adr_sc_053_reconciles_all_live_previews(
     def make_stub(cli: Path, remote: str, pull: preview.Pull, scratch: Path) -> Path:
         """CLIを置き換え、公開可能なpullのZIPをscratchに返す。"""
         assert remote == "https://github.com/owner/repository.git"
-        return _bundle(scratch / "preview.zip", pull)
+        size = pull.number * 1_000_000 + (50_000 if pull.base == "4" * 40 else 0)
+        return _bundle(
+            scratch / "preview.zip", pull, more_files={"assets/app.css": b"a" * size}
+        )
 
     monkeypatch.setattr(preview, "make_package", make_stub)
     source = tmp_path / "pages-site"
@@ -127,7 +150,7 @@ def test_adr_sc_053_reconciles_all_live_previews(
         f"https://github.com/{SITE.repository}/commit/{before[1].base}",
         f"https://github.com/{SITE.repository}/commit/{before[1].head}",
     ]
-    assert [cell.get_text() for cell in rows[0].select("td")] == [
+    assert [cell.get_text() for cell in rows[0].select("td")[:-1]] == [
         "#1",
         before[1].title,
         before[1].base,
@@ -135,6 +158,7 @@ def test_adr_sc_053_reconciles_all_live_previews(
     ]
     assert first_page.select_one("body > h1") is not None
     assert (first / "asset.txt").read_text(encoding="utf-8") == "Existing asset"
+    _assert_preview_sizes(first_page, first, [1, 2])
 
     title = '更新 <img src=x onerror="alert(1)"> & documentation'
     pages[0][0]["title"] = title
@@ -163,6 +187,8 @@ def test_adr_sc_053_reconciles_all_live_previews(
         f"https://github.com/{SITE.repository}/commit/{changed[1].base}"
     )
     assert not rows[0].select("img")
+    _assert_preview_sizes(second_page, second, [1, 2])
+    assert rows[0].select("td")[-1].get_text() == "1.05"
 
     pages[0][0].update(state="closed", merged_at="2026-01-01T00:00:00Z")
     merged = preview.published_pulls(SITE)
@@ -180,6 +206,11 @@ def test_adr_sc_053_reconciles_all_live_previews(
     record = next(row for row in manifest["files"] if row["path"] == "index.html")
     assert record["size"] == len(index)
     assert record["sha256"] == hashlib.sha256(index).hexdigest()
+    _assert_preview_sizes(
+        BeautifulSoup((third / "index.html").read_bytes(), "html.parser"),
+        third,
+        [1, 2],
+    )
 
     later_site = preview.Site(SITE.repository, "5" * 40, SITE.url)
     pages[0][1]["base"]["sha"] = later_site.revision
@@ -196,7 +227,7 @@ def test_adr_sc_053_reconciles_all_live_previews(
     fourth_page = BeautifulSoup((fourth / "index.html").read_bytes(), "html.parser")
     rows = fourth_page.select("tbody tr")
     assert len(rows) == 1
-    assert [cell.get_text() for cell in rows[0].select("td")] == [
+    assert [cell.get_text() for cell in rows[0].select("td")[:-1]] == [
         "#1",
         title,
         merged[1].base,
@@ -204,6 +235,32 @@ def test_adr_sc_053_reconciles_all_live_previews(
     ]
     assert fourth_page.select_one("body > h1") is not None
     assert (source / "index.html").read_bytes() == existing
+    _assert_preview_sizes(fourth_page, fourth, [1])
+
+
+@pytest.mark.scenario("ADR-SC-053")
+def test_adr_sc_053_preview_total_uses_unrounded_bytes(tmp_path: Path) -> None:
+    """ADR-SC-053: 全PRの容量は表示用に丸める前のバイト数を合計する。"""
+    pulls = [preview.Pull(n, "2" * 40, "3" * 40, f"PR {n}") for n in (1, 2)]
+    for pull in pulls:
+        directory = tmp_path / "pr" / str(pull.number)
+        (directory / "assets").mkdir(parents=True)
+        (directory / "index.html").write_bytes(b"a" * 1000)
+        (directory / "assets" / "app.css").write_bytes(
+            b"a" * (pull.number * 1_000_000 + 3000)
+        )
+    # プレビュー外の既存サイトの資産は合計へ含めない。
+    (tmp_path / "asset.bin").write_bytes(b"a" * 1_000_000)
+    index = tmp_path / "index.html"
+    preview.add_preview_index(index, SITE, pulls)
+    page = BeautifulSoup(index.read_bytes(), "html.parser")
+    assert [row.select("td")[-1].get_text() for row in page.select("tbody tr")] == [
+        "1.00",
+        "2.00",
+    ]
+    total = page.select_one('section[aria-label="Published pull request previews"] p')
+    assert total is not None
+    assert total.get_text() == "Total: 3.01 MB"
 
 
 @pytest.mark.scenario("ADR-SC-053")
@@ -249,6 +306,7 @@ def test_adr_sc_053_rejects_unpublishable_package(
     assert len(rows) == 1
     assert rows[0].select("td")[1].get_text() == other.title
     assert rows[0].select("a")[0]["href"] == f"{SITE.url}/pr/2/"
+    _assert_preview_sizes(top, dest, [2])
 
 
 @pytest.mark.scenario("ADR-SC-053")
@@ -270,7 +328,10 @@ def test_adr_sc_053_preserves_existing_top_page_with_no_previews(
     page = BeautifulSoup(content, "html.parser")
     section = page.select_one("body > section")
     assert section is not None
-    assert section.get_text(strip=True) == "No PR document previews are available."
+    assert [p.get_text() for p in section.select("p")] == [
+        "No PR document previews are available.",
+        "Total: 0.00 MB",
+    ]
     start = content.index(b"\n<section aria-label=")
     end = content.index(b"</section>\n") + len(b"</section>\n")
     assert content[:start] + content[end:] == original
@@ -282,3 +343,4 @@ def test_adr_sc_053_preserves_existing_top_page_with_no_previews(
     assert heading is not None
     assert heading.get_text() == "PR document previews"
     assert "No PR document previews are available." in top.get_text()
+    assert "Total: 0.00 MB" in top.get_text()
