@@ -91,11 +91,7 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
     monkeypatch.setattr(preview, "make_package", make_local_package)
     source = tmp_path / "pages-site"
     source.mkdir()
-    (source / "index.html").write_text(
-        '<!doctype html><html lang="en"><head><meta charset="utf-8"></head>'
-        '<body><h1>Existing website</h1><a href="about.html">About</a></body></html>',
-        encoding="utf-8",
-    )
+    (source / "about.html").write_text("Existing website asset", encoding="utf-8")
     root = tmp_path / "project"
 
     handler = partial(SimpleHTTPRequestHandler, directory=tmp_path)
@@ -115,8 +111,51 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
 
             response = page.goto(f"{site.url}/")
             assert response and response.ok
-            expect(page.get_by_role("heading", name="Existing website")).to_be_visible()
-            expect(page.get_by_role("link", name="About")).to_be_visible()
+            expect(
+                page.get_by_role("heading", name="Markup Diff Review", exact=True)
+            ).to_be_visible()
+            expect(page.get_by_role("link", name="Source repository")).to_be_visible()
+            expect(
+                page.get_by_role("link", name="Installation and usage guide")
+            ).to_be_visible()
+            assert (root / "about.html").read_text() == "Existing website asset"
+            evidence = e2e_artifact_dir / "screenshots"
+            evidence.mkdir(exist_ok=True)
+            page.screenshot(
+                path=evidence / f"adr-sc-053-pages-top-{browser_name}-1366x900.png"
+            )
+            page.get_by_role("link", name="Open demo").click()
+            expect(page).to_have_url(f"{site.url}/demo/")
+            expect(page.get_by_role("heading", name="Page list")).to_be_visible()
+            page.get_by_role("link", name="quick-start.md.html", exact=True).click()
+            expect(
+                page.get_by_role("cell", name="Before 4 GB After 8 GB", exact=True)
+            ).to_be_visible()
+            page.get_by_role("button", name="First difference", exact=True).click()
+            expect(page.locator("[data-diff-navigation-position]")).to_contain_text(
+                "1 /"
+            )
+            page.get_by_role("button", name="Next difference", exact=True).click()
+            expect(page.locator("[data-diff-navigation-position]")).to_contain_text(
+                "2 /"
+            )
+            page.screenshot(
+                path=evidence / f"adr-sc-053-pages-demo-{browser_name}-1366x900.png"
+            )
+            page.get_by_role("link", name="Unified", exact=True).click()
+            expect(page.locator(".diff-view-unified")).to_be_visible()
+            page.get_by_role("link", name="Side-by-side", exact=True).click()
+            expect(page.locator(".diff-view-side-by-side")).to_be_visible()
+            page.get_by_role("link", name="Compare original views", exact=True).click()
+            expect(
+                page.frame_locator('iframe[title="Original before page"]').get_by_text(
+                    "4 GB", exact=True
+                )
+            ).to_be_visible()
+            page.goto(f"{site.url}/demo/")
+            page.get_by_role("link", name="Back to Markup Diff Review").click()
+            page.get_by_role("link", name="Browse PR previews").click()
+            expect(page).to_have_url(f"{site.url}/#pr-document-previews")
             table = page.get_by_role("table", name="Published pull request previews")
             expect(table).to_have_count(1)
             expect(table.get_by_role("row")).to_have_count(2)
@@ -132,11 +171,6 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
             row = table.get_by_role("row").filter(has_text=title)
             expect(row.get_by_role("cell", name=size_mb, exact=True)).to_have_count(1)
             expect(page.get_by_text(f"Total: {size_mb} MB", exact=True)).to_be_visible()
-            evidence = e2e_artifact_dir / "screenshots"
-            evidence.mkdir(exist_ok=True)
-            page.screenshot(
-                path=evidence / f"adr-sc-053-pages-top-{browser_name}-1366x900.png"
-            )
             for sha in (base, head):
                 commit_url = f"https://github.com/owner/repository/commit/{sha}"
                 page.route(

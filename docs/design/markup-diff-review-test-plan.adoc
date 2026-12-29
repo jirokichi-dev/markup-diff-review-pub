@@ -1418,6 +1418,18 @@ ADR-SC-053: 0件のときも既存HTMLと空状態をトップページに表示
 
 実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_preserves_existing_top_page_with_no_previews`
 
+== ADR-SC-053: test_adr_sc_053_capacity_retains_newest_merged_previews
+
+ADR-SC-053: 全サイトを計測し、閾値を超えると小さいマージ済みPR番号から除外する。
+
+実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_capacity_retains_newest_merged_previews`
+
+== ADR-SC-053: test_adr_sc_053_capacity_rejects_oversized_required_site
+
+ADR-SC-053: 過去分を除外しても上限を超える場合は成果物を配信しない。
+
+実装: link:../../tests/unit/test_pr_document_previews.py[tests/unit/test_pr_document_previews.py] `test_adr_sc_053_capacity_rejects_oversized_required_site`
+
 == ADR-SC-005: test_adr_sc_005_saves_lists_and_resolves_comments
 
 ADR-SC-005: コメント保存、再取得、resolved切り替えを検証する。

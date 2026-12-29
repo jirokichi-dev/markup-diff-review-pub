@@ -39,6 +39,8 @@ _REQUIRED = {
 }
 _PACKAGE_SIZE_LIMIT = 128 * 1024 * 1024
 _BYTES_PER_MB = 1_000_000
+_SITE_SIZE_LIMIT = 1_000_000_000
+_ARCHIVE_SIZE_TARGET = 950_000_000
 _INDEX_SUMMARY = b'<section class="panel review-package-summary">'
 _SVG_TAGS = set("""
     svg g defs title desc metadata symbol use switch a view style image
@@ -211,8 +213,10 @@ def validate_svg(content: bytes) -> None:
                 raise ValueError("Unsupported SVG style or reference")
 
 
-def extract_package(bundle: Path, destination: Path, site: Site, pull: Pull) -> None:
-    """bundleを検証し、siteのPRリンクを付けてdestinationへ展開する。"""
+def extract_package(
+    bundle: Path, destination: Path, site: Site | None, pull: Pull
+) -> None:
+    """bundleと比較SHAを照合し、siteのPRリンクまたはデモの戻るリンクを付けて展開する。"""
     manifest_path = "manifest.json"
     with ZipFile(bundle) as archive:
         entries = archive.infolist()
@@ -263,7 +267,13 @@ def extract_package(bundle: Path, destination: Path, site: Site, pull: Pull) -> 
                     validate_svg(content)
             if name == "index.html":
                 # 元のZIPを検証した後に、Pagesの一覧と配信用manifestへ反映する。
-                content = add_pr_link(content, site, pull)
+                content = (
+                    add_pr_link(content, site, pull)
+                    if site is not None
+                    else add_summary_link(
+                        content, '<p><a href="../">Back to Markup Diff Review</a></p>'
+                    )
+                )
                 record["size"] = len(content)
                 record["sha256"] = hashlib.sha256(content).hexdigest()
             path = destination / name
@@ -276,17 +286,21 @@ def extract_package(bundle: Path, destination: Path, site: Site, pull: Pull) -> 
 
 def add_pr_link(content: bytes, site: Site, pull: Pull) -> bytes:
     """一覧HTMLのcontentに、siteとpullから組み立てたGitHubリンクを追加する。"""
+    url = escape(f"https://github.com/{site.repository}/pull/{pull.number}", quote=True)
+    return add_summary_link(
+        content, f'<p><a href="{url}">GitHubでPR #{pull.number}を開く</a></p>'
+    )
+
+
+def add_summary_link(content: bytes, link: str) -> bytes:
+    """検証済みの一覧HTML contentの決まった位置に生成済みlinkを挿入する。"""
     if content.count(_INDEX_SUMMARY) != 1:
         raise ValueError("Review ZIP index is missing the expected summary section")
-    url = escape(f"https://github.com/{site.repository}/pull/{pull.number}", quote=True)
-    link = f'<p><a href="{url}">GitHubでPR #{pull.number}を開く</a></p>'
     return content.replace(_INDEX_SUMMARY, _INDEX_SUMMARY + link.encode("utf-8"), 1)
 
 
-def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
-    """固定cliでremoteのpullを比較し、scratchへ閲覧専用ZIPを生成する。"""
-    git_data = scratch / "git-data"
-    git_data.mkdir()
+def comparison_environment(scratch: Path) -> dict[str, str]:
+    """scratch内に認証情報を引き継がない比較用環境を用意する。"""
     home = scratch / "home"
     home.mkdir()
     env = {
@@ -303,6 +317,14 @@ def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
     }
     if os.name == "nt":
         env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+    return env
+
+
+def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
+    """固定cliでremoteのpullを比較し、scratchへ閲覧専用ZIPを生成する。"""
+    git_data = scratch / "git-data"
+    git_data.mkdir()
+    env = comparison_environment(scratch)
     subprocess.run(
         ["git", "init", "--quiet", str(git_data)],
         env=env,
@@ -343,6 +365,19 @@ def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
         ).strip()
         if resolved != expected:
             raise ValueError("Fetched PR commit no longer matches the snapshot")
+    return run_package(cli, git_data, pull, scratch, env)
+
+
+def run_package(
+    cli: Path,
+    git_data: Path,
+    pull: Pull,
+    scratch: Path,
+    env: dict[str, str],
+    *,
+    language: str | None = None,
+) -> Path:
+    """cliでgit_dataのpullの比較を実行し、scratchへZIPを保存する。"""
     bundle = scratch / "review.zip"
     subprocess.run(
         [
@@ -357,6 +392,7 @@ def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
             str(scratch / "empty.sqlite3"),
             "--export-zip",
             str(bundle),
+            *(["--lang", language] if language else []),
         ],
         cwd=scratch,
         env=env,
@@ -365,6 +401,67 @@ def make_package(cli: Path, remote: str, pull: Pull, scratch: Path) -> Path:
         timeout=180,
     )
     return bundle
+
+
+def make_demo(cli: Path, destination: Path) -> None:
+    """固定cliで合成文書を比較し、destinationに実際の閲覧専用レビューを生成する。"""
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        scratch = Path(tmp)
+        repository = scratch / "sample"
+        repository.mkdir()
+        env = comparison_environment(scratch)
+        env.update(
+            GIT_AUTHOR_NAME="Demo Author",
+            GIT_AUTHOR_EMAIL="demo@example.com",
+            GIT_COMMITTER_NAME="Demo Author",
+            GIT_COMMITTER_EMAIL="demo@example.com",
+            GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+            GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+        )
+
+        def git(*args: str) -> str:
+            """合成リポジトリだけにGit操作argsを実行する。"""
+            return subprocess.check_output(
+                ["git", "-C", str(repository), *args],
+                env=env,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=20,
+            ).strip()
+
+        git("init", "--quiet")
+        doc = repository / "quick-start.md"
+        template = (
+            "# Quick start\n\n"
+            "## Prepare your workspace\n\n{intro}\n\n"
+            "## System requirements\n\n"
+            "| Item | Requirement |\n| --- | --- |\n"
+            "| Memory | {memory} |\n| Storage | 2 GB |\n\n"
+            "## Run your first review\n\n{steps}\n"
+        )
+        revisions = []
+        for intro, memory, steps in (
+            (
+                "Create a workspace in your Documents folder.",
+                "4 GB",
+                "Open the document and check the changes.",
+            ),
+            (
+                "Create a workspace in a folder of your choice.",
+                "8 GB",
+                "Open both versions and review the highlighted changes.\n\nUse the difference navigation to inspect the next change.",
+            ),
+        ):
+            doc.write_text(
+                template.format(intro=intro, memory=memory, steps=steps),
+                encoding="utf-8",
+            )
+            git("add", "quick-start.md")
+            git("commit", "--quiet", "-m", "Sample document revision")
+            revisions.append(git("rev-parse", "HEAD"))
+        pull = Pull(0, revisions[0], revisions[1], "Sample document")
+        bundle = run_package(cli, repository, pull, scratch, env, language="en")
+        extract_package(bundle, destination, None, pull)
 
 
 class _TopPageEnd(HTMLParser):
@@ -384,23 +481,82 @@ class _TopPageEnd(HTMLParser):
             self.html_end = self.getpos()
 
 
-def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
-    """indexの既存内容を保持し、siteに配置済みのpublishedを容量付きの表で追記する。"""
-    if not index.exists():
-        index.write_text(
-            '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            "<title>PR document previews</title></head>"
-            '<body style="margin: 2rem; font-family: system-ui, sans-serif">'
-            "<h1>PR document previews</h1></body></html>\n",
-            encoding="utf-8",
-        )
+_DEFAULT_TOP = b"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markup Diff Review</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #172b3e; background: #f4f7fa; }
+body { max-width: 76rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+a { color: #125c90; text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid #1478c3; outline-offset: 3px; }
+.pages-home { background: #fff; border: 1px solid #d9e3ec; border-radius: 1.25rem; padding: clamp(1.25rem, 4vw, 3rem); }
+.pages-home h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); line-height: 1.08; letter-spacing: -.035em; margin: .25rem 0 1rem; }
+.pages-home > p { max-width: 48rem; font-size: 1.12rem; line-height: 1.65; color: #43596b; }
+.pages-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 2rem 0 1.5rem; }
+.pages-card { border-radius: .85rem; padding: 1.5rem; border: 1px solid #d9e3ec; line-height: 1.55; }
+.pages-card:first-child { background: #172f46; color: #fff; border-color: #172f46; }
+.pages-card h2 { margin-top: 0; font-size: 1.35rem; }
+.pages-card p { margin-bottom: 1.5rem; }
+.pages-action { display: inline-block; padding: .7rem 1rem; border-radius: .5rem; background: #12639b; color: #fff; font-weight: 650; text-decoration: none; }
+.pages-card:first-child .pages-action { background: #fff; color: #172f46; }
+.pages-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.pages-pr { margin-top: 2rem; padding: clamp(1rem, 3vw, 2rem); background: #fff; border: 1px solid #d9e3ec; border-radius: 1rem; }
+.pages-pr h2 { margin-top: 0; }
+.pages-pr table { font-size: .86rem; }
+.pages-pr caption { text-align: left; padding-bottom: .8rem; color: #43596b; }
+.pages-pr th { background: #edf3f7; }
+.pages-pr code { overflow-wrap: anywhere; }
+.pages-pr td:nth-child(3), .pages-pr td:nth-child(4) { min-width: 12rem; }
+.pages-capacity { margin-top: 1rem; padding: 1rem 1.5rem; border: 1px solid #d9e3ec; border-radius: .8rem; line-height: 1.6; }
+.pages-capacity p { margin: .4rem 0; }
+</style></head><body></body></html>
+"""
 
-    section = ['<section aria-label="Published pull request previews">']
+
+def tree_size(directory: Path) -> int:
+    """directory配下の配信ファイルの論理バイト数を再帰集計する。"""
+    return sum(path.stat().st_size for path in directory.rglob("*") if path.is_file())
+
+
+def render_preview_index(
+    original: bytes,
+    site: Site,
+    published: list[Pull],
+    sizes: dict[int, int],
+    excluded: list[Pull],
+    site_size: int,
+) -> bytes:
+    """originalに製品案内とpublishedの表、excludedと全体の容量情報を挿入する。"""
+    repo_url = escape(f"https://github.com/{site.repository}", quote=True)
+    section = [
+        '<section class="pages-home" aria-label="Markup Diff Review overview">',
+        "<h1>Markup Diff Review</h1>",
+        "<p>Compare two versions of documentation and inspect changes in text, tables "
+        "and rendered pages.</p>",
+        '<div class="pages-cards">',
+        '<article class="pages-card"><h2>Try the interactive demo</h2>',
+        "<p>Explore a sample document with text and table changes. Move between "
+        "differences and switch comparison views directly in your browser. "
+        "No installation, sign-in or upload is needed.</p>",
+        '<a class="pages-action" href="demo/">Open demo</a></article>',
+        '<article class="pages-card"><h2>PR document previews</h2>',
+        "<p>Review actual documentation changes from public pull requests. "
+        "Open a PR preview to compare the recorded base and head commits, "
+        "and follow the links to GitHub for the source review.</p>",
+        '<a class="pages-action" href="#pr-document-previews">Browse PR previews</a></article>',
+        "</div>",
+        '<nav class="pages-links" aria-label="Project links">',
+        f'<a href="{repo_url}">Source repository</a>',
+        f'<a href="{repo_url}/blob/main/README.en.adoc">Installation and usage guide</a>',
+        "</nav></section>",
+        '<section class="pages-pr" id="pr-document-previews" aria-label="Published pull request previews">',
+        "<h2>PR document previews</h2>",
+    ]
     total_size = 0
     if published:
         cell_style = (
-            'style="border: 1px solid #888; padding: 0.5rem; vertical-align: top"'
+            'style="border: 1px solid #ccd8e1; padding: 0.65rem; vertical-align: top"'
         )
         section.extend(
             [
@@ -422,16 +578,10 @@ def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
             ]
         )
         for pull in published:
-            # 配信されるmanifestやリンク追加後のHTMLも含む、展開済み容量を数える。
-            preview_dir = index.parent / "pr" / str(pull.number)
-            size = sum(
-                path.stat().st_size for path in preview_dir.rglob("*") if path.is_file()
-            )
+            size = sizes[pull.number]
             total_size += size
             preview_url = escape(f"{site.url}/pr/{pull.number}/", quote=True)
-            commit_url = escape(
-                f"https://github.com/{site.repository}/commit/", quote=True
-            )
+            commit_url = f"{repo_url}/commit/"
             section.extend(
                 [
                     "<tr>",
@@ -446,30 +596,53 @@ def add_preview_index(index: Path, site: Site, published: list[Pull]) -> None:
         section.extend(["</tbody></table>", "</div>"])
     else:
         section.append("<p>No PR document previews are available.</p>")
-    # 合計は各行の表示値を丸める前のバイト数から求める。
     section.append(f"<p>Total: {total_size / _BYTES_PER_MB:.2f} MB</p>")
+    section.append("</section>")
+    section.extend(
+        [
+            '<section class="pages-capacity" aria-label="Pages capacity">',
+            "<h2>Pages capacity</h2>",
+            # 固定幅の数値欄により、このHTML自身のサイズを含めた計測値を再挿入できる。
+            f"<p>Entire site: <strong>{site_size:>13,} bytes</strong> / {_SITE_SIZE_LIMIT:,} bytes.</p>",
+            f"<p>The demo and open PR previews take priority. Merged PR previews are retained "
+            f"from the highest PR number down, within the {_ARCHIVE_SIZE_TARGET:,}-byte archive target.</p>",
+        ]
+    )
+    if excluded:
+        section.append(
+            "<details open><summary>Merged PR previews omitted for capacity</summary><ul>"
+        )
+        for pull in excluded:
+            section.append(
+                f'<li><a href="{repo_url}/pull/{pull.number}">PR #{pull.number}</a> '
+                f"({sizes[pull.number]:,} bytes) &ndash; {escape(pull.title)}</li>"
+            )
+        section.append("</ul></details>")
     section.append("</section>")
 
     # 既存HTMLの文字コードや空白・改行を変えずに、実際の閉じタグ直前へ挿入する。
-    content = index.read_bytes()
     parser = _TopPageEnd()
-    parser.feed(content.decode("latin-1"))
+    parser.feed(original.decode("latin-1"))
     parser.close()
     position = parser.body_end or parser.html_end
-    offset = len(content)
+    offset = len(original)
     if position is not None:
         line, column = position
         offset = (
-            sum(len(part) + 1 for part in content.split(b"\n", line - 1)[:-1]) + column
+            sum(len(part) + 1 for part in original.split(b"\n", line - 1)[:-1]) + column
         )
     insertion = ("\n" + "\n".join(section) + "\n").encode("ascii", "xmlcharrefreplace")
-    index.write_bytes(content[:offset] + insertion + content[offset:])
+    return original[:offset] + insertion + original[offset:]
+
+
+class SiteCapacityError(ValueError):
+    """必須の掲載対象がPages全体の容量上限を超えたことを示す。"""
 
 
 def assemble(
     site: Site, pulls: dict[int, Pull], source: Path, destination: Path, cli: Path
 ) -> list[str]:
-    """siteの信頼済みsourceとpullsを、固定cliでdestinationへ組み立てる。"""
+    """siteの信頼済みsource、デモ、pullsを容量制限内でdestinationへ組み立てる。"""
     if source.is_symlink() or (
         source.exists()
         and (not source.is_dir() or any(p.is_symlink() for p in source.rglob("*")))
@@ -481,9 +654,11 @@ def assemble(
         destination.mkdir()
     preview_root = destination / "pr"
     preview_root.mkdir()
+    make_demo(cli, destination / "demo")
 
-    lines = []
+    lines = {}
     published = []
+    sizes = {}
     for pull in sorted(pulls.values(), key=lambda pr: pr.number):
         shas = f"base: {pull.base}, head: {pull.head}"
         try:
@@ -494,7 +669,9 @@ def assemble(
                 )
                 preview = scratch / "validated"
                 extract_package(bundle, preview, site, pull)
+                size = tree_size(preview)
                 preview.rename(preview_root / str(pull.number))
+                sizes[pull.number] = size
         except (
             BadZipFile,
             ElementTree.ParseError,
@@ -508,13 +685,54 @@ def assemble(
                 f"PR #{pull.number}: preview rejected ({type(exc).__name__})",
                 file=sys.stderr,
             )
-            lines.append(f"- PR #{pull.number} validation failed ({shas})")
+            lines[pull.number] = f"- PR #{pull.number} validation failed ({shas})"
         else:
             url = f"{site.url}/pr/{pull.number}/"
-            lines.append(f"- PR #{pull.number} <{url}> ({shas})")
+            lines[pull.number] = f"- PR #{pull.number} <{url}> ({shas})"
             published.append(pull)
-    add_preview_index(destination / "index.html", site, published)
-    return lines
+
+    index = destination / "index.html"
+    existing_index = index.read_bytes() if index.exists() else b""
+    original = existing_index if index.exists() else _DEFAULT_TOP
+    other_size = tree_size(destination) - sum(sizes.values()) - len(existing_index)
+    excluded = []
+    merged = [pull for pull in published if pull.merged]
+    while True:
+        content = render_preview_index(original, site, published, sizes, excluded, 0)
+        site_size = (
+            other_size + sum(sizes[pull.number] for pull in published) + len(content)
+        )
+        if site_size <= _ARCHIVE_SIZE_TARGET or not merged:
+            break
+        # 小さいPR番号から除外し、最新の過去分を優先して保持する。
+        pull = merged.pop(0)
+        published.remove(pull)
+        excluded.append(pull)
+        lines[pull.number] = (
+            f"- PR #{pull.number} omitted for capacity ({sizes[pull.number]:,} bytes; "
+            f"base: {pull.base}, head: {pull.head}); "
+            f"<https://github.com/{site.repository}/pull/{pull.number}>"
+        )
+    if site_size > _SITE_SIZE_LIMIT:
+        raise SiteCapacityError(
+            f"Required Pages files total {site_size:,} bytes, exceeding {_SITE_SIZE_LIMIT:,} bytes. "
+            "Stopping deployment before uploading an artifact."
+        )
+    for pull in excluded:
+        shutil.rmtree(preview_root / str(pull.number))
+    index.write_bytes(
+        render_preview_index(original, site, published, sizes, excluded, site_size)
+    )
+    actual_size = tree_size(destination)
+    if actual_size != site_size or actual_size > _SITE_SIZE_LIMIT:
+        raise SiteCapacityError(
+            f"Unexpected assembled site size: {actual_size:,} bytes"
+        )
+    return [
+        *(lines[number] for number in sorted(lines)),
+        f"- Entire site: {actual_size:,} bytes / {_SITE_SIZE_LIMIT:,} bytes",
+        f"- Archived PR target: {_ARCHIVE_SIZE_TARGET:,} bytes; newest PR numbers first.",
+    ]
 
 
 def output(key: str, value: str) -> None:
@@ -556,13 +774,17 @@ def main(command: str) -> None:
 
     workspace = Path(os.environ["GITHUB_WORKSPACE"])
     site_dir = Path(os.environ["RUNNER_TEMP"]) / "document-preview-site"
-    lines = assemble(
-        site,
-        pulls,
-        workspace / "pages-site",
-        site_dir,
-        workspace / ".venv/bin/markup-diff-review",
-    )
+    try:
+        lines = assemble(
+            site,
+            pulls,
+            workspace / "pages-site",
+            site_dir,
+            workspace / ".venv/bin/markup-diff-review",
+        )
+    except SiteCapacityError as exc:
+        summary("### Pages deployment stopped", "", str(exc))
+        raise
     summary("### PR previews for this Pages deployment", "", *lines)
     output("snapshot", state)
     output("artifact", f"github-pages-{int(os.environ['GITHUB_RUN_ATTEMPT'])}")

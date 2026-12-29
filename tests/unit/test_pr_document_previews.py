@@ -15,6 +15,18 @@ from markup_diff_review.review_package import write_review_package
 SITE = preview.Site("owner/repository", "1" * 40, "https://owner.github.io/repository")
 
 
+@pytest.fixture(autouse=True)
+def _demo_stub(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PRと容量のunitテストでは実CLIのデモを合成ファイルに置き換える。"""
+
+    def make_demo(cli: Path, destination: Path) -> None:
+        """destinationに静的デモの代用ファイルを配置する。"""
+        destination.mkdir()
+        (destination / "index.html").write_bytes(b"Sample demo")
+
+    monkeypatch.setattr(preview, "make_demo", make_demo)
+
+
 def _pull_row(number: int, *, private: bool = False) -> dict:
     """numberとforkの公開範囲privateを持つ、合成のGitHub PR応答を返す。"""
     return {
@@ -252,7 +264,13 @@ def test_adr_sc_053_preview_total_uses_unrounded_bytes(tmp_path: Path) -> None:
     # プレビュー外の既存サイトの資産は合計へ含めない。
     (tmp_path / "asset.bin").write_bytes(b"a" * 1_000_000)
     index = tmp_path / "index.html"
-    preview.add_preview_index(index, SITE, pulls)
+    sizes = {
+        pull.number: preview.tree_size(tmp_path / "pr" / str(pull.number))
+        for pull in pulls
+    }
+    index.write_bytes(
+        preview.render_preview_index(preview._DEFAULT_TOP, SITE, pulls, sizes, [], 0)
+    )
     page = BeautifulSoup(index.read_bytes(), "html.parser")
     assert [row.select("td")[-1].get_text() for row in page.select("tbody tr")] == [
         "1.00",
@@ -323,24 +341,132 @@ def test_adr_sc_053_preserves_existing_top_page_with_no_previews(
     )
     (source / "index.html").write_bytes(original)
     destination = tmp_path / "site"
-    assert preview.assemble(SITE, {}, source, destination, Path("cli")) == []
+    lines = preview.assemble(SITE, {}, source, destination, Path("cli"))
+    assert f"Entire site: {preview.tree_size(destination):,} bytes" in lines[0]
     content = (destination / "index.html").read_bytes()
     page = BeautifulSoup(content, "html.parser")
-    section = page.select_one("body > section")
+    section = page.select_one("#pr-document-previews")
     assert section is not None
     assert [p.get_text() for p in section.select("p")] == [
         "No PR document previews are available.",
         "Total: 0.00 MB",
     ]
-    start = content.index(b"\n<section aria-label=")
-    end = content.index(b"</section>\n") + len(b"</section>\n")
+    start = content.index(b'\n<section class="pages-home"')
+    end = content.rindex(b"</section>\n") + len(b"</section>\n")
     assert content[:start] + content[end:] == original
 
     default = tmp_path / "default"
     preview.assemble(SITE, {}, tmp_path / "absent", default, Path("cli"))
     top = BeautifulSoup((default / "index.html").read_bytes(), "html.parser")
-    heading = top.select_one("body > h1")
+    heading = top.select_one(".pages-home h1")
     assert heading is not None
-    assert heading.get_text() == "PR document previews"
+    assert heading.get_text() == "Markup Diff Review"
+    assert top.select_one('a[href="demo/"]') is not None
+    assert top.select_one('a[href="#pr-document-previews"]') is not None
+    assert (default / "demo/index.html").exists()
     assert "No PR document previews are available." in top.get_text()
     assert "Total: 0.00 MB" in top.get_text()
+
+
+@pytest.mark.scenario("ADR-SC-053")
+def test_adr_sc_053_capacity_retains_newest_merged_previews(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-SC-053: 全サイトを計測し、閾値を超えると小さいマージ済みPR番号から除外する。"""
+
+    def make_stub(cli: Path, remote: str, pull: preview.Pull, scratch: Path) -> Path:
+        """pullの容量が可変のZIPをscratchに生成する。"""
+        return _bundle(
+            scratch / "preview.zip",
+            pull,
+            more_files={"assets/app.css": b"a" * (100_000 + pull.number)},
+        )
+
+    monkeypatch.setattr(preview, "make_package", make_stub)
+    monkeypatch.setattr(preview, "_ARCHIVE_SIZE_TARGET", 999_999)
+    pulls = {
+        number: preview.Pull(
+            number, "2" * 40, "3" * 40, f"PR {number}", merged=number != 1
+        )
+        for number in (1, 2, 3)
+    }
+    source = tmp_path / "pages-site"
+    source.mkdir()
+    (source / "asset.bin").write_bytes(b"b" * 20_000)
+    full = tmp_path / "full"
+    preview.assemble(SITE, pulls, source, full, Path("cli"))
+    size = preview.tree_size(full)
+    assert (
+        size
+        > sum(preview.tree_size(full / "pr" / str(number)) for number in pulls) + 20_000
+    )
+    assert set(path.name for path in (full / "pr").iterdir()) == {"1", "2", "3"}
+    assert f"{size:,} bytes" in (full / "index.html").read_text()
+
+    # 閾値の桁数を維持したまま、完成サイトと同じ閾値、1バイト小さい閾値を比較する。
+    monkeypatch.setattr(preview, "_ARCHIVE_SIZE_TARGET", size)
+    exact = tmp_path / "exact"
+    preview.assemble(SITE, pulls, source, exact, Path("cli"))
+    assert set(path.name for path in (exact / "pr").iterdir()) == {"1", "2", "3"}
+    assert preview.tree_size(exact) == size
+    monkeypatch.setattr(preview, "_ARCHIVE_SIZE_TARGET", size - 1)
+    smaller = tmp_path / "smaller"
+    lines = preview.assemble(SITE, pulls, source, smaller, Path("cli"))
+    assert set(path.name for path in (smaller / "pr").iterdir()) == {"1", "3"}
+    assert "PR #2 omitted for capacity" in lines[1]
+    top = BeautifulSoup((smaller / "index.html").read_bytes(), "html.parser")
+    assert not top.select(f'a[href="{SITE.url}/pr/2/"]')
+    assert (
+        top.select_one(f'a[href="https://github.com/{SITE.repository}/pull/2"]')
+        is not None
+    )
+    _assert_preview_sizes(top, smaller, [1, 3])
+    assert f"{preview.tree_size(smaller):,} bytes" in top.get_text()
+    assert preview.tree_size(smaller) <= size - 1
+
+
+@pytest.mark.scenario("ADR-SC-053")
+def test_adr_sc_053_capacity_rejects_oversized_required_site(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-SC-053: 過去分を除外しても上限を超える場合は成果物を配信しない。"""
+
+    def make_stub(cli: Path, remote: str, pull: preview.Pull, scratch: Path) -> Path:
+        """pullに固定の展開サイズを持つZIPをscratchへ生成する。"""
+        return _bundle(
+            scratch / "preview.zip", pull, more_files={"assets/app.css": b"a" * 100_000}
+        )
+
+    monkeypatch.setattr(preview, "make_package", make_stub)
+    monkeypatch.setattr(preview, "_ARCHIVE_SIZE_TARGET", 100_000)
+    monkeypatch.setattr(preview, "_SITE_SIZE_LIMIT", 999_999)
+    pulls = {
+        1: preview.Pull(1, "2" * 40, "3" * 40, "Open PR"),
+        2: preview.Pull(2, "2" * 40, "3" * 40, "Merged PR", merged=True),
+    }
+    source = tmp_path / "source"
+    required = tmp_path / "required"
+    preview.assemble(SITE, pulls, source, required, Path("cli"))
+    assert {path.name for path in (required / "pr").iterdir()} == {"1"}
+    limit = preview.tree_size(required)
+    monkeypatch.setattr(preview, "_SITE_SIZE_LIMIT", limit)
+    exact = tmp_path / "exact"
+    preview.assemble(SITE, pulls, source, exact, Path("cli"))
+    assert preview.tree_size(exact) == limit
+    monkeypatch.setattr(preview, "_SITE_SIZE_LIMIT", limit - 1)
+    with pytest.raises(preview.SiteCapacityError, match="Stopping deployment"):
+        preview.assemble(SITE, pulls, source, tmp_path / "oversize", Path("cli"))
+
+    # buildはエラーを記録して異常終了し、アップロードに必要な出力を発行しない。
+    monkeypatch.setattr(preview, "public_site", lambda repository, revision: SITE)
+    monkeypatch.setattr(preview, "published_pulls", lambda site: pulls)
+    monkeypatch.setenv("GITHUB_REPOSITORY", SITE.repository)
+    monkeypatch.setenv("WORKFLOW_COMMIT", SITE.revision)
+    monkeypatch.setenv("GITHUB_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary"))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output"))
+    with pytest.raises(preview.SiteCapacityError):
+        preview.main("build")
+    assert "Pages deployment stopped" in (tmp_path / "summary").read_text()
+    assert not (tmp_path / "output").exists()
