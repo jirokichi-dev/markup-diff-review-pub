@@ -1,0 +1,6 @@
+<section class="review-response-controls" aria-label="{{ _('レビューコメントの保存と返却') }}" data-review-response-controls>
+  <label>{{ _("投稿者名") }} <input data-review-response-author type="text" maxlength="200" value="Reviewer" disabled></label>
+  <button type="button" class="secondary" data-review-response-export disabled>{{ _("コメントJSONを保存") }}</button>
+  <label>{{ _("コメントJSONを読み込む") }} <input type="file" accept=".json,application/json" data-review-response-load disabled></label>
+  <p role="status" data-review-response-status>{{ _("コメントを読み込み中") }}</p>
+</section>

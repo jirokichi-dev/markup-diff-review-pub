@@ -1,5 +1,6 @@
 """設定画面往復と展開済みZIPへの検出設定反映を検証する。"""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 import json
@@ -116,7 +117,11 @@ def test_adr_sc_051_e2e_settings_navigation_and_persistence(
 @pytest.mark.screen("ADR-UI-002")
 @pytest.mark.screen("ADR-UI-008")
 def test_adr_sc_051_e2e_reclassifies_existing_result_and_export(
-    page: Page, live_server: LocalServer, e2e_artifact_dir: Path, browser_name: str
+    page: Page,
+    live_server: LocalServer,
+    e2e_artifact_dir: Path,
+    browser_name: str,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-051: 既存結果・フィルター・コメント・ZIPを同じ全体設定へ揃える。"""
     root = e2e_artifact_dir / "adr-sc-051-sites"
@@ -175,10 +180,8 @@ def test_adr_sc_051_e2e_reclassifies_existing_result_and_export(
     # 同じ戻り先を再表示しても再分類結果とフィルターを維持する。
     page.reload()
     expect(page.get_by_role("link", name="numbers.html", exact=True)).to_be_visible()
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力", exact=True).click()
     archive = root / "review.zip"
-    download_info.value.save_as(archive)
+    export_readonly_review_package(page, archive)
     extracted = root / "package"
     with zipfile.ZipFile(archive) as package:
         metadata = json.loads(package.read("manifest.json"))
@@ -201,6 +204,7 @@ def test_adr_sc_051_e2e_reclassifies_existing_result_and_export(
     )
     expect(page.get_by_role("button", name="設定を保存", exact=True)).to_have_count(0)
     page.get_by_role("link", name="統合表示", exact=True).click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     expect(page.locator(".comment-body")).to_contain_text(
         "全体設定を変えても保持するコメント"
     )

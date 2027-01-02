@@ -1,5 +1,6 @@
 """差分詳細・元画面比較のファイル切り替えをWeb UIと展開済みZIPで検証する。"""
 
+from collections.abc import Callable
 from pathlib import Path
 import re
 from typing import Protocol
@@ -84,6 +85,7 @@ def test_adr_sc_056_switches_files_inside_the_active_review_screen(
     page.get_by_role("button", name="適用", exact=True).click()
     page.get_by_role("link", name="guide/task.html", exact=True).click()
     page.get_by_role("link", name="統合表示", exact=True).click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     page.goto(page.url + "&japanese_inline=beta&heading_anchor_detection=on")
     expect(
         page.get_by_role("heading", name="guide/task.html", exact=True)
@@ -154,6 +156,9 @@ def test_adr_sc_056_switches_files_inside_the_active_review_screen(
     page.get_by_role("button", name="キャンセル", exact=True).click()
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(
         page.get_by_role("heading", name="元画面比較: guide/task.html", exact=True)
     ).to_be_visible()
@@ -192,14 +197,15 @@ def test_adr_sc_056_switches_files_inside_the_active_review_screen(
 @pytest.mark.e2e
 @pytest.mark.scenario("ADR-SC-056")
 def test_adr_sc_056_switches_files_in_an_extracted_review_zip(
-    page: Page, live_server: _LiveServer, tmp_path: Path
+    page: Page,
+    live_server: _LiveServer,
+    tmp_path: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-056: ZIPを取得・展開し、file URL上の両比較画面を検証する。"""
     _start_comparison(page, live_server, tmp_path)
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力", exact=True).click()
     zip_path = tmp_path / "review.zip"
-    download_info.value.save_as(zip_path)
+    export_readonly_review_package(page, zip_path)
     extracted = tmp_path / "extracted"
     with ZipFile(zip_path) as archive:
         archive.extractall(extracted)
@@ -216,6 +222,7 @@ def test_adr_sc_056_switches_files_in_an_extracted_review_zip(
     page.goto((extracted / "index.html").as_uri())
     page.get_by_role("link", name="guide/task.html", exact=True).click()
     page.get_by_role("link", name="統合表示", exact=True).click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     picker = _open_picker(page)
     expect(picker.get_by_role("link", name="guide/stable.html")).to_be_visible()
     picker.get_by_role("link", name="guide/new.html").click()
@@ -224,6 +231,9 @@ def test_adr_sc_056_switches_files_in_an_extracted_review_zip(
     ).to_be_visible()
     expect(page).to_have_url(re.compile(r"-unified\.html$"))
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(page.get_by_text("変更前のページは存在しない。", exact=True)).to_be_visible()
     page.get_by_role("button", name="集中モード", exact=True).click()
     _open_picker(page, in_menu=True).get_by_role(

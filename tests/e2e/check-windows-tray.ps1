@@ -96,18 +96,33 @@ function Get-Tray {
     return $tray
 }
 
+<# .SYNOPSIS 実アイコンの描画完了を待ち、クリックできるトレイ要素を返す。
+.PARAMETER State 証跡の状態名。
+#>
+function Get-RenderedTray {
+    param([string]$State)
+    [void](Get-Tray)
+    # Explorer再起動直後はUIA項目の表示とアイコンの実描画に時間差がある。
+    $matchedIcon = Wait-State "rendered tray icon matches ICO" {
+        $candidate = [WindowsTrayDriver]::FindTray($true)
+        if ($null -eq $candidate) { return }
+        $match = [WindowsTrayDriver]::MatchIcon($candidate,
+            (Join-Path $projectRoot "src\markup_diff_review\static\tray.ico"),
+            (Join-Path $ArtifactDirectory "$State-icon.png"))
+        if ($match -ge 0.90) { return @{ Tray = $candidate; Score = $match } }
+        Write-Host "[windows-tray][ICON] $State score=$match (waiting for rendering)"
+    } 15
+    $iconMatchScores.Add($matchedIcon.Score)
+    return $matchedIcon.Tray
+}
+
 <# .SYNOPSIS トレイを右クリックし、日本語メニューと実描画を確認する。
 .PARAMETER State 証跡の状態名。
 .PARAMETER Keyboard Win+BとShift+F10でメニューを開く場合はtrue。
 #>
 function Open-Menu {
     param([string]$State, [bool]$Keyboard = $false)
-    $tray = Get-Tray
-    $match = [WindowsTrayDriver]::MatchIcon($tray,
-        (Join-Path $projectRoot "src\markup_diff_review\static\tray.ico"),
-        (Join-Path $ArtifactDirectory "$State-icon.png"))
-    $iconMatchScores.Add($match)
-    if ($match -lt 0.90) { throw "実アイコンの画素がICOと一致しない: $match" }
+    $tray = Get-RenderedTray $State
     if ($Keyboard) {
         [WindowsTrayDriver]::FocusTrayWithKeyboard()
         [WindowsTrayDriver]::Chord([UInt16[]]@(0x10, 0x79)) # Shift+F10。
@@ -286,7 +301,7 @@ try {
         [WindowsTrayDriver]::Click([WindowsTrayDriver]::FindItem($menu, "Web UIを開く"), $false)
     } "mouse_web_menu"
 
-    Assert-Browser { [WindowsTrayDriver]::Click((Get-Tray), $false) } "mouse_default_action"
+    Assert-Browser { [WindowsTrayDriver]::Click((Get-RenderedTray "mouse-default"), $false) } "mouse_default_action"
     Assert-Browser {
         [WindowsTrayDriver]::FocusTrayWithKeyboard()
         [WindowsTrayDriver]::Key(0x0D)
@@ -300,8 +315,8 @@ try {
         [WindowsTrayDriver]::FindVisibleWindow([IO.Path]::GetFileName($logPath))
     }
     [WindowsTrayDriver]::Screenshot((Join-Path $ArtifactDirectory "log-application.png"))
-    [WindowsTrayDriver]::ActivateWindow($logWindow)
-    [WindowsTrayDriver]::Chord([UInt16[]]@(0x12, 0x73))
+    # ログの関連付け起動はキーボードで検証済み。後処理は対象HWNDへ通常の終了要求を送る。
+    [WindowsTrayDriver]::RequestWindowClose($logWindow)
     [void](Wait-State "associated log application closed" {
         $null -eq [WindowsTrayDriver]::FindVisibleWindow([IO.Path]::GetFileName($logPath))
     })

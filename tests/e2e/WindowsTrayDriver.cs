@@ -64,6 +64,8 @@ public static class WindowsTrayDriver
     private static extern int GetWindowTextW(IntPtr window, StringBuilder text, int length);
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr window);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr parameter);
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr parameter);
@@ -138,6 +140,45 @@ public static class WindowsTrayDriver
         return false;
     }
 
+    /// <summary>英語・日本語のShellで非表示アイコンの開閉ボタンを識別する。</summary>
+    /// <param name="automationId">ShellのUIA AutomationId。</param>
+    /// <param name="name">ShellのUIAアクセシブル名。</param>
+    private static bool IsOverflowButton(string automationId, string name)
+    {
+        string id = automationId.ToLowerInvariant();
+        string label = name.ToLowerInvariant();
+        return id.Contains("chevron") || id.Contains("overflow") ||
+            label.Contains("show hidden icons") || label.Contains("notification chevron") ||
+            name.Contains("非表示のアイコンを表示") || name.Contains("隠れているインジケーター");
+    }
+
+    /// <summary>実Shellのoverflowウィンドウの表示状態を確認する。</summary>
+    private static bool IsOverflowVisible()
+    {
+        foreach (var root in ShellRoots())
+        {
+            var info = root.Current;
+            if ((info.ClassName == "NotifyIconOverflowWindow" ||
+                 info.ClassName == "TopLevelWindowForOverflowXamlIsland") &&
+                !info.IsOffscreen && info.BoundingRectangle.Width > 0 &&
+                info.BoundingRectangle.Height > 0)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>開閉操作後の実ウィンドウの表示切替を有限時間待つ。</summary>
+    /// <param name="visible">期待する表示状態。</param>
+    private static bool WaitForOverflow(bool visible)
+    {
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            if (IsOverflowVisible() == visible) return true;
+            Thread.Sleep(100);
+        }
+        return false;
+    }
+
     /// <summary>OSのoverflowボタンを実際にクリックする。</summary>
     public static bool OpenOverflow()
     {
@@ -149,12 +190,9 @@ public static class WindowsTrayDriver
             foreach (AutomationElement button in buttons)
             {
                 var info = button.Current;
-                string id = info.AutomationId.ToLowerInvariant();
-                string name = info.Name.ToLowerInvariant();
-                if (!info.IsOffscreen && (id.Contains("chevron") || id.Contains("overflow") ||
-                    name.Contains("show hidden icons") || name.Contains("notification chevron")))
+                if (!info.IsOffscreen && IsOverflowButton(info.AutomationId, info.Name))
                 {
-                    if (name.EndsWith(" hide")) return true;
+                    if (IsOverflowVisible()) return true;
                     Click(button, false);
                     return true;
                 }
@@ -207,12 +245,25 @@ public static class WindowsTrayDriver
     /// <param name="right">右クリックの場合はtrue。</param>
     public static void Click(AutomationElement element, bool right)
     {
-        var rect = element.Current.BoundingRectangle;
-        if (element.Current.IsOffscreen || rect.IsEmpty || rect.Width <= 0)
-            throw new InvalidOperationException("Element is not clickable.");
-        if (!SetCursorPos((int)(rect.X + rect.Width / 2), (int)(rect.Y + rect.Height / 2)))
-            throw new InvalidOperationException("SetCursorPos failed.");
-        Thread.Sleep(100);
+        // overflow等の展開アニメーションでUIA矩形が移動した場合は、座標を取り直す。
+        bool stable = false;
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            var info = element.Current;
+            var rect = info.BoundingRectangle;
+            if (info.IsOffscreen || rect.IsEmpty || rect.Width <= 0)
+                throw new InvalidOperationException("Element is not clickable.");
+            if (!SetCursorPos((int)(rect.X + rect.Width / 2), (int)(rect.Y + rect.Height / 2)))
+                throw new InvalidOperationException("SetCursorPos failed.");
+            Thread.Sleep(200);
+            var current = element.Current;
+            if (!current.IsOffscreen && current.BoundingRectangle == rect)
+            {
+                stable = true;
+                break;
+            }
+        }
+        if (!stable) throw new InvalidOperationException("Element bounds did not stabilize.");
         uint down = right ? 0x0008u : 0x0002u;
         uint up = right ? 0x0010u : 0x0004u;
         var inputs = new Input[2];
@@ -259,7 +310,6 @@ public static class WindowsTrayDriver
         Key(0x1B);
         Chord(new ushort[] { 0x5B, 0x42 }); // Windows+B。
         Thread.Sleep(300);
-        bool expanded = false;
         string name = "";
         for (int attempt = 0; attempt < 24; attempt++)
         {
@@ -268,23 +318,27 @@ public static class WindowsTrayDriver
             Console.WriteLine("[windows-tray][FOCUS] " + attempt + " | " + name +
                 " | " + focused.ControlType.ProgrammaticName);
             if (name == "Markup Diff Review" && focused.ControlType == ControlType.Button) return;
-            if (!expanded && name.ToLowerInvariant().Contains("show hidden icons"))
+            bool overflowVisible = IsOverflowVisible();
+            bool overflowButton = IsOverflowButton(focused.AutomationId, name);
+            if (overflowButton)
             {
-                // Win+Bは既に開いたoverflowの開閉ボタンへも移動する。
-                // その状態でEnterを1回だけ押すと閉じるので、状態を正規化する。
-                if (name.EndsWith(" Hide", StringComparison.OrdinalIgnoreCase))
+                // Win+Bが展開済みの開閉ボタンへ移動した場合も、実ウィンドウを閉じてから開く。
+                // アクセシブル名の更新前後に依存せず、開閉の反映を待って次のキーを送る。
+                if (overflowVisible)
                 {
                     Key(0x0D);
-                    Thread.Sleep(250);
+                    if (!WaitForOverflow(false)) continue;
                 }
                 Key(0x0D);
-                expanded = true;
-                Thread.Sleep(300);
-                Key(0x24); // Home: overflow内の先頭から順に探す。
+                if (WaitForOverflow(true))
+                {
+                    var current = AutomationElement.FocusedElement.Current;
+                    if (IsOverflowButton(current.AutomationId, current.Name))
+                        Key(0x26); // taskbarの上にあるoverflow内へ移動する。
+                    Key(0x24); // Home: overflow内の先頭から順に探す。
+                }
             }
-            else if (expanded && name.ToLowerInvariant().Contains("show hidden icons"))
-                Key(0x26); // taskbarの上にあるoverflow内へキーボード移動する。
-            else Key(expanded ? (ushort)0x27 : (ushort)0x25);
+            else Key(overflowVisible ? (ushort)0x27 : (ushort)0x25);
             Thread.Sleep(150);
         }
         throw new InvalidOperationException("Win+B did not reach the tray. Last focus: " + name);
@@ -419,11 +473,16 @@ public static class WindowsTrayDriver
         return IsWindow(new IntPtr(handle));
     }
 
-    /// <summary>キーボードfocus対象ではない最上位ウィンドウを前景化する。</summary>
-    /// <param name="window">関連付けで開いた実ウィンドウ。</param>
-    public static void ActivateWindow(AutomationElement window)
+    /// <summary>検証済みの関連付けアプリのウィンドウに通常の終了要求を送る。</summary>
+    /// <param name="window">ログファイルのタイトルで特定した実ウィンドウ。</param>
+    public static void RequestWindowClose(AutomationElement window)
     {
-        ActivateNativeWindow(window.Current.NativeWindowHandle);
+        var handle = new IntPtr(window.Current.NativeWindowHandle);
+        if (handle == IntPtr.Zero || !IsWindow(handle))
+            throw new InvalidOperationException("Associated application has no valid HWND.");
+        // WM_CLOSEは対象ウィンドウだけへの終了要求であり、プロセスの強制停止は行わない。
+        if (!PostMessageW(handle, 0x0010, IntPtr.Zero, IntPtr.Zero))
+            throw new InvalidOperationException("Associated application close request failed: " + Marshal.GetLastWin32Error());
     }
 
     /// <summary>UIAのhandle公開状態に依存せず、実HWNDを前景化する。</summary>

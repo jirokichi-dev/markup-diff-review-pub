@@ -646,3 +646,38 @@ def _git_output(repository: Path, *arguments: str) -> str:
         encoding="utf-8",
         text=True,
     ).stdout.strip()
+
+
+@pytest.mark.scenario("ADR-SC-038")
+@pytest.mark.parametrize(
+    ("revision", "ref_kind", "operation"),
+    [
+        ("HEAD", "head", "rev-parse"),
+        ("refs/heads/synthetic-private-ref", "branch", "show-ref"),
+    ],
+)
+def test_adr_sc_038_logs_revision_failure_side_and_returncode(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    revision: str,
+    ref_kind: str,
+    operation: str,
+) -> None:
+    """ADR-SC-038: 比較側、ref種別、Git終了コードだけを安全にログへ残す。"""
+
+    def fail_git(root: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+        """実データを含む可能性があるstderrを模擬する。"""
+        return subprocess.CompletedProcess(
+            arguments, 128, b"", b"synthetic-private-stderr"
+        )
+
+    monkeypatch.setattr(revision_module, "_run_git", fail_git)
+    with pytest.raises(GitRevisionComparisonError):
+        resolve_revision(tmp_path, revision, comparison_side="new")
+    assert (
+        f"side=new ref_kind={ref_kind} operation={operation} returncode=128"
+        in caplog.text
+    )
+    assert "synthetic-private-ref" not in caplog.text
+    assert "synthetic-private-stderr" not in caplog.text

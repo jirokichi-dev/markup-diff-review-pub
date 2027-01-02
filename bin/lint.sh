@@ -34,6 +34,16 @@ if [ $? -ne 0 ]; then
 fi
 echo "[OK] Pyright チェック成功"
 
+# OS固有APIの型エラーをWindows実機検証の前に検出する。
+echo ""
+echo "--- Pyright (Windows type check) を実行 ---"
+uv run pyright --pythonplatform Windows
+if [ $? -ne 0 ]; then
+    echo "[NG] Pyright (Windows) で型エラーが検出された"
+    exit 1
+fi
+echo "[OK] Pyright (Windows) チェック成功"
+
 # 翻訳カタログと実行用翻訳資産の同期を検証する。
 uv run python bin/update_localization.py --check
 if [ $? -ne 0 ]; then

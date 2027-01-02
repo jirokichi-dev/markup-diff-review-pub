@@ -1548,37 +1548,89 @@ def test_adr_sc_007_logs_page_summary_timings(
 
 @pytest.mark.scenario("ADR-SC-007")
 def test_adr_sc_007_can_include_unchanged_pages_with_status_filter(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR-SC-007: 状態フィルターでunchangedを含めてページ一覧を表示できることを検証する。"""
+    """ADR-SC-007: 状態別件数と保持済み結果を利用するフィルター操作を検証する。"""
     old_site, new_site = _write_review_sites(tmp_path)
-    app = create_app()
+    app = create_app(initial_settings_path=tmp_path / "settings.sqlite3")
 
-    response = _asgi_request(
+    initial = _asgi_request(
         app,
         "GET",
         "/",
-        query_string=urlencode(
-            [
-                ("old_site", str(old_site)),
-                ("new_site", str(new_site)),
-                ("db_path", str(tmp_path / "review.sqlite3")),
-                ("user", "Reviewer"),
-                ("status_filter_applied", "1"),
-                ("status", "added"),
-                ("status", "deleted"),
-                ("status", "modified"),
-                ("status", "unchanged"),
-            ]
-        ),
+        params={
+            "old_site": str(old_site),
+            "new_site": str(new_site),
+            "db_path": str(tmp_path / "review.sqlite3"),
+            "user": "Reviewer",
+            "display_mode": "unified",
+            "review_info": "visible",
+            "japanese_inline": "beta",
+        },
     )
+    assert initial.status_code == 200
+    document = BeautifulSoup(initial.text, "html.parser")
+    form = document.select_one(".status-filter")
+    assert form is not None
+    hidden = {
+        str(field["name"]): str(field["value"])
+        for field in form.select("input[type=hidden]")
+    }
+    assert hidden["comparison_job"]
+    assert hidden["display_mode"] == "unified"
+    assert hidden["review_info"] == "visible"
+    assert hidden["japanese_inline"] == "beta"
+    assert "old_site" not in hidden
+    assert [
+        field["value"] for field in form.select("input[type=checkbox][checked]")
+    ] == [
+        "added",
+        "deleted",
+        "modified",
+    ]
 
-    assert response.status_code == 200
-    assert "example/unchanged.html" in response.text
-    assert "4 pages" in response.text
-    assert 'name="status" value="unchanged" checked' in response.text
-    assert "status_filter_applied=1" in response.text
-    assert "status=unchanged" in response.text
+    def disallow_rebuild(*args: Any, **kwargs: Any) -> None:
+        """保存済みの比較結果に対する全ページ再計算を拒否する。"""
+        pytest.fail("Filtering must reuse the completed page summaries")
+
+    monkeypatch.setattr(server_module, "build_page_summaries", disallow_rebuild)
+    statuses = ["added", "deleted", "modified", "unchanged"]
+    for selected in [[], *[[status] for status in statuses], statuses]:
+        response = _asgi_request(
+            app,
+            "GET",
+            "/",
+            query_string=urlencode({**hidden, "status": selected}, doseq=True),
+        )
+        assert response.status_code == 200
+        document = BeautifulSoup(response.text, "html.parser")
+        assert (
+            document.select(".status-filter input[name=comparison_job]")[0]["value"]
+            == hidden["comparison_job"]
+        )
+        assert [
+            field["value"]
+            for field in document.select(".status-filter input[type=checkbox][checked]")
+        ] == selected
+        assert {
+            row.select("td")[0].get_text(strip=True)
+            for row in document.select(".page-table tbody tr")
+        } == set(selected)
+        assert f"{len(selected)} pages" in response.text
+        for status in statuses:
+            assert (
+                document.select(f"#status-count-{status}")[0].get_text(strip=True)
+                == "(1)"
+            )
+
+    expired = _asgi_request(
+        app, "GET", "/", params={**hidden, "comparison_job": "expired-result"}
+    )
+    assert expired.status_code == 200
+    assert "期限切れ" in expired.text
+    assert (
+        BeautifulSoup(expired.text, "html.parser").select_one(".status-filter") is None
+    )
 
 
 @pytest.mark.scenario("ADR-SC-007")
@@ -6306,6 +6358,21 @@ def test_adr_sc_010_compares_git_asciidoc_and_preserves_session(
     assert "guide.html" in page_list.text
     assert "current warning" in page_list.text
     assert str(snapshot.temporary_root) not in page_list.text
+    document = BeautifulSoup(page_list.text, "html.parser")
+    assert document.select("#status-count-modified")[0].get_text(strip=True) == "(1)"
+    for status in ("added", "deleted", "unchanged"):
+        assert (
+            document.select(f"#status-count-{status}")[0].get_text(strip=True) == "(0)"
+        )
+    assert document.select_one("#status-count-conversion_failed") is None
+    hidden = {
+        str(item["name"]): str(item["value"])
+        for item in document.select(".status-filter input[type=hidden]")
+    }
+    filtered = _asgi_request(app, "GET", "/", params={**hidden, "status": "unchanged"})
+    assert filtered.status_code == 200
+    assert "0 pages" in filtered.text
+    assert BeautifulSoup(filtered.text, "html.parser").select_one(".page-table") is None
     session_id = next(iter(store._sessions))
 
     detail = _asgi_request(
@@ -6490,6 +6557,15 @@ def test_adr_sc_012_compares_git_revisions_and_separates_statuses(
     assert "release/v1" in response.text
     assert "aaaaaaaaaaaa" in response.text
     assert str(snapshot.temporary_root) not in response.text
+    document = BeautifulSoup(response.text, "html.parser")
+    for status in ("added", "deleted", "modified", "unchanged"):
+        assert (
+            document.select(f"#status-count-{status}")[0].get_text(strip=True) == "(1)"
+        )
+    assert (
+        document.select("#status-count-conversion_failed")[0].get_text(strip=True)
+        == "(0)"
+    )
 
 
 @pytest.mark.scenario("ADR-SC-012")
@@ -6545,7 +6621,7 @@ def test_adr_sc_012_shows_empty_git_revision_result(tmp_path: Path) -> None:
     ],
 )
 @pytest.mark.parametrize(
-    "route", ["list", "filter", "job", "detail", "original", "zip"]
+    "route", ["list", "filter", "job", "job_filter", "detail", "original", "zip"]
 )
 def test_adr_sc_012_rejects_missing_revision_html_on_review_routes(
     tmp_path: Path,
@@ -6583,7 +6659,7 @@ def test_adr_sc_012_rejects_missing_revision_html_on_review_routes(
         "db_path": str(tmp_path / "review.sqlite3"),
     }
     try:
-        if route == "job":
+        if route in {"job", "job_filter"}:
             monkeypatch.setattr(
                 server_module, "prepare_git_revision_comparison", lambda *args: session
             )
@@ -6606,9 +6682,9 @@ def test_adr_sc_012_rejects_missing_revision_html_on_review_routes(
             root = snapshot.head_root if side == "old" else snapshot.current_root
             (root / html_path).unlink()
 
-        if route == "filter":
+        if route in {"filter", "job_filter"}:
             params.update({"status_filter_applied": "1", "status": "modified"})
-        if route in {"list", "filter", "job"}:
+        if route in {"list", "filter", "job", "job_filter"}:
             response = _asgi_request(app, "GET", "/", params=params)
             assert response.status_code == 200
             document = BeautifulSoup(response.text, "html.parser")
@@ -6825,6 +6901,12 @@ def test_adr_sc_035_shows_failed_conversion_rows_without_review_links(
     )
     assert conversion_failed_filter is not None
     assert conversion_failed_filter.has_attr("checked")
+    assert (
+        document.select("#status-count-conversion_failed")[0].get_text(strip=True)
+        == "(1)"
+    )
+    assert document.select("#status-count-modified")[0].get_text(strip=True) == "(1)"
+    assert document.select("#status-count-added")[0].get_text(strip=True) == "(0)"
 
 
 @pytest.mark.scenario("ADR-SC-012")

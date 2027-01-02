@@ -10,6 +10,8 @@ from tempfile import NamedTemporaryFile
 from typing import Mapping, Sequence
 import zipfile
 
+from markup_diff_review.review_response import EDITABLE_PACKAGE_FORMAT_VERSION
+
 REVIEW_PACKAGE_FORMAT_VERSION = "1.0"
 MANIFEST_PATH = "manifest.json"
 
@@ -35,6 +37,7 @@ def write_review_package(
     comparison_metadata: Mapping[str, object],
     pages: Sequence[Mapping[str, object]],
     files: Mapping[str, bytes],
+    baseline_sha256: str | None = None,
 ) -> dict[str, object]:
     """固定ファイルとmanifestをZIPへ書き、成功時だけ完成名へ確定する。
 
@@ -46,6 +49,7 @@ def write_review_package(
         comparison_metadata: ローカルパスを除いた表示可能な比較情報。
         pages: ページ、差分ID、コメントを持つmanifest用レコード。
         files: manifest以外のPOSIX相対パスと内容。
+        baseline_sha256: 編集可能形式の出力時スナップショットのハッシュ。
 
     Raises:
         ReviewPackageError: 識別子、日時、ファイル、内部パスが不正な場合。
@@ -72,6 +76,7 @@ def write_review_package(
         comparison_metadata=comparison_metadata,
         pages=pages,
         files=normalized_files,
+        baseline_sha256=baseline_sha256,
     )
     manifest_bytes = (
         json.dumps(
@@ -173,6 +178,7 @@ def _build_manifest(
     comparison_metadata: Mapping[str, object],
     pages: Sequence[Mapping[str, object]],
     files: Mapping[str, bytes],
+    baseline_sha256: str | None = None,
 ) -> dict[str, object]:
     """ファイルハッシュと比較情報から保存形式1.0のmanifestを作る。
 
@@ -183,6 +189,7 @@ def _build_manifest(
         comparison_metadata: 表示可能な比較情報。
         pages: ページ、差分ID、コメントのレコード。
         files: 検証済み内部ファイル。
+        baseline_sha256: 編集可能形式の基準情報ハッシュ。
 
     Returns:
         JSONへ直列化するmanifest辞書。
@@ -202,8 +209,12 @@ def _build_manifest(
         content_hasher.update(b"\0")
         content_hasher.update(digest.encode("ascii"))
         content_hasher.update(b"\n")
-    return {
-        "format_version": REVIEW_PACKAGE_FORMAT_VERSION,
+    manifest = {
+        "format_version": (
+            EDITABLE_PACKAGE_FORMAT_VERSION
+            if baseline_sha256 is not None
+            else REVIEW_PACKAGE_FORMAT_VERSION
+        ),
         "comparison_id": comparison_id,
         "created_at": created_at,
         "comparison": {
@@ -214,6 +225,9 @@ def _build_manifest(
         "files": file_records,
         "content_sha256": content_hasher.hexdigest(),
     }
+    if baseline_sha256 is not None:
+        manifest["baseline_sha256"] = baseline_sha256
+    return manifest
 
 
 def _zip_info(path: str) -> zipfile.ZipInfo:

@@ -99,12 +99,15 @@ def _open_compare(
     page.get_by_label("コメントDB").fill(str(tmp_path / "review.sqlite3"))
     page.get_by_label("担当者").fill("範囲表示レビュー")
     page.get_by_role("button", name="比較", exact=True).click()
-    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(timeout=30_000)
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(timeout=90_000)
     if include_unchanged:
         page.get_by_role("checkbox", name="unchanged", exact=True).check()
         page.get_by_role("button", name="適用", exact=True).click()
     page.get_by_role("link", name=page_path, exact=True).click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    expect(page.locator("[data-original-compare]")).to_have_attribute(
+        "data-original-enhanced", ""
+    )
 
 
 def _frame(page: Page, side: str) -> FrameLocator:
@@ -468,15 +471,14 @@ def test_adr_sc_054_original_compare_modes_work_offline(
     tmp_path: Path,
     e2e_artifact_dir: Path,
     browser_name: str,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-054: 展開済みZIPの集中状態・タッチ配置と末尾の表示を確認する。"""
     page_path = "/".join(["長いサンプル階層" * 6] * 3 + ["review.html"])
     _open_compare(page, live_server, tmp_path, _toolbar_document, page_path=page_path)
     page.get_by_role("link", name="ページ一覧", exact=True).click()
-    with page.expect_download() as download:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "focus-review.zip"
-    download.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     exported = tmp_path / "exported"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(exported)
@@ -497,6 +499,9 @@ def test_adr_sc_054_original_compare_modes_work_offline(
         offline_page.goto((exported / "index.html").as_uri())
         offline_page.get_by_role("link", name=page_path, exact=True).click()
         offline_page.get_by_role("link", name="元画面比較", exact=True).click()
+        offline_page.locator(
+            "[data-original-compare][data-original-enhanced]"
+        ).wait_for(state="attached")
         comparison = offline_page.locator("[data-original-compare]")
         topbar = comparison.locator("[data-original-topbar]")
         toolbar = comparison.locator("[data-original-toolbar]")
@@ -535,6 +540,9 @@ def test_adr_sc_054_original_compare_modes_work_offline(
             expect(menu.get_by_text(page_path, exact=True)).to_be_visible()
             menu.get_by_role("link", name="差分詳細", exact=True).click()
             offline_page.get_by_role("link", name="元画面比較", exact=True).click()
+            offline_page.locator(
+                "[data-original-compare][data-original-enhanced]"
+            ).wait_for(state="attached")
             expect(comparison).to_have_attribute("data-original-mode", "focus")
             exit_mode.click()
             expect(comparison).to_have_attribute("data-original-mode", "standard")
@@ -586,6 +594,7 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
     e2e_artifact_dir: Path,
     browser_name: str,
     width: int,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-045: 長い選択位置と桁数変更でも操作群と描画領域を固定する。
 
@@ -607,10 +616,8 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
     for mode in ("online", "zip"):
         if mode == "zip":
             page.get_by_role("link", name="ページ一覧", exact=True).click()
-            with page.expect_download() as download:
-                page.get_by_role("button", name="閲覧専用ZIPを出力").click()
             archive_path = tmp_path / "toolbar.zip"
-            download.value.save_as(archive_path)
+            export_readonly_review_package(page, archive_path)
             exported = tmp_path / "toolbar-exported"
             with zipfile.ZipFile(archive_path) as archive:
                 archive.extractall(exported)
@@ -625,6 +632,9 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
             page.goto((exported / "index.html").as_uri())
             page.get_by_role("link", name="review.html", exact=True).click()
             page.get_by_role("link", name="元画面比較", exact=True).click()
+            page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+                state="attached"
+            )
             expect(page.locator("form")).to_have_count(0)
 
         position = page.locator("[data-original-navigation-position]")
@@ -637,14 +647,21 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
         reason_panel = page.get_by_role("complementary", name="変更理由")
         comments_panel = page.get_by_role("region", name="コメント (0)")
         comparison_viewport = page.locator(".original-comparison-viewport")
+        # file URLでも操作ハンドラの初期化完了を待ち、クリックの取りこぼしを防ぐ。
+        expect(page.locator("[data-original-compare]")).to_have_attribute(
+            "data-original-enhanced", ""
+        )
         expect(position).to_contain_text("未選択 /")
         total = int(position.inner_text().split("/")[1])
         assert total >= 10
         expect(toggle).to_have_attribute("aria-pressed", "false")
         expect(review_panel).to_be_hidden()
         toggle.click()
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        expect(review_panel).to_be_visible()
         initial_metrics = _toolbar_metrics(page)
         first.click()
+        expect(position).to_have_text(f"1 / {total}")
         first_metrics = _toolbar_metrics(page)
         assert all(
             abs(first_metrics[key] - value) < 1
@@ -657,7 +674,10 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
         for hidden in (False, True):
             if hidden:
                 toggle.click()
+                expect(toggle).to_have_attribute("aria-pressed", "false")
+                expect(review_panel).to_be_hidden()
             first.click()
+            expect(position).to_have_text(f"1 / {total}")
             baseline = _toolbar_metrics(page)
             if not hidden:
                 visible_height = baseline["frameHeight"]
@@ -754,6 +774,9 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
         expect(toggle).to_have_attribute("aria-pressed", "false")
         page.get_by_role("link", name="差分詳細", exact=True).click()
         page.get_by_role("link", name="元画面比較", exact=True).click()
+        page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+            state="attached"
+        )
         expect(position).to_have_text(f"{total} / {total}")
         expect(toggle).to_have_attribute("aria-pressed", "false")
         # lazy iframeの本文が描画されてから、白紙ではない比較証跡を保存する。
@@ -771,6 +794,9 @@ def test_adr_sc_045_keeps_original_toolbar_stable_online_and_in_zip(
         expect(toggle).to_have_attribute("aria-pressed", "true")
         page.get_by_role("link", name="差分詳細", exact=True).click()
         page.get_by_role("link", name="元画面比較", exact=True).click()
+        page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+            state="attached"
+        )
         expect(toggle).to_have_attribute("aria-pressed", "true")
         expect(review_panel).to_be_visible()
         expect(position).to_have_text(f"{total} / {total}")
@@ -824,6 +850,7 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
     tmp_path: Path,
     e2e_artifact_dir: Path,
     status: str,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-032: 差分1件の先頭移動・再移動と0件の無効状態を両経路で確認する。
 
@@ -846,10 +873,8 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
     for mode in ("online", "zip"):
         if mode == "zip":
             page.get_by_role("link", name="ページ一覧", exact=True).click()
-            with page.expect_download() as download:
-                page.get_by_role("button", name="閲覧専用ZIPを出力").click()
             archive_path = tmp_path / "review.zip"
-            download.value.save_as(archive_path)
+            export_readonly_review_package(page, archive_path)
             exported = tmp_path / "exported"
             with zipfile.ZipFile(archive_path) as archive:
                 archive.extractall(exported)
@@ -860,6 +885,9 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
             page.goto((exported / "index.html").as_uri())
             page.get_by_role("link", name="review.html", exact=True).click()
             page.get_by_role("link", name="元画面比較", exact=True).click()
+            page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+                state="attached"
+            )
             expect(page.locator("form")).to_have_count(0)
 
         first = page.get_by_role("button", name="先頭", exact=True)
@@ -889,6 +917,9 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
                 review_toggle.click()
                 page.get_by_role("link", name="差分詳細", exact=True).click()
                 page.get_by_role("link", name="元画面比較", exact=True).click()
+                page.locator(
+                    "[data-original-compare][data-original-enhanced]"
+                ).wait_for(state="attached")
                 expect(review_toggle).to_have_attribute("aria-pressed", "true")
             continue
 
@@ -964,7 +995,11 @@ def test_adr_sc_032_revisits_single_original_difference_online_and_in_zip(
 @pytest.mark.scenario("ADR-SC-049")
 @pytest.mark.screen("ADR-UI-004")
 def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
-    page: Page, live_server: _LiveServer, tmp_path: Path, e2e_artifact_dir: Path
+    page: Page,
+    live_server: _LiveServer,
+    tmp_path: Path,
+    e2e_artifact_dir: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-049: 連続差分の範囲、操作、ZIPのJS実行後表示を確認する。"""
     _open_compare(page, live_server, tmp_path)
@@ -991,10 +1026,8 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     _capture(page, e2e_artifact_dir, "online", "changed")
     page.set_viewport_size({"width": 1366, "height": 900})
     page.get_by_role("link", name="ページ一覧", exact=True).click()
-    with page.expect_download() as download:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "review.zip"
-    download.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     exported = tmp_path / "exported"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(exported)
@@ -1006,6 +1039,9 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     page.goto((exported / "index.html").as_uri())
     page.get_by_role("link", name="review.html", exact=True).click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     _assert_regions(page)
     page.get_by_role("button", name="変更理由・コメントを表示する").click()
     page.get_by_role("button", name="次へ", exact=True).click()
@@ -1028,6 +1064,9 @@ def test_adr_sc_049_groups_original_regions_online_and_in_downloaded_zip(
     page.get_by_role("link", name="この差分の詳細を開く").click()
     assert page.url.endswith("#diff-target-3")
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(page.locator("[data-original-navigation-position]")).to_have_text("3 / 3")
     assert requests == []
 

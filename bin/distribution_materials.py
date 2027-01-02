@@ -255,6 +255,26 @@ def validate_ledger(root: Path, ledger: dict[str, Any]) -> None:
     for path in ledger["recipes"]:
         if not safe_path(root, path).is_file():
             raise ValueError(f"手順が欠落している: {path}")
+    # 固定レポートが成功証跡の入力・環境と対応することを確認する。
+    evidence = ledger.get("relink", {})
+    if evidence.get("state") == "verified":
+        report_path = evidence.get("report")
+        if report_path not in ledger["recipes"]:
+            raise ValueError("再リンクの固定成功証跡が資料にない")
+        report = read_json(safe_path(root, report_path))
+        if (
+            report.get("input_key") != evidence.get("input_key")
+            or report.get("environment") != evidence.get("environment")
+            or any(
+                report.get(key) is not True
+                for key in (
+                    "original_rejected_probe",
+                    "modified_probe_passed",
+                    "modified_exe_http_passed",
+                )
+            )
+        ):
+            raise ValueError("再リンクの固定成功証跡が台帳と一致しない")
     component_paths = [
         path.casefold()
         for item in ledger["native_components"]
@@ -308,8 +328,8 @@ def refresh_inputs(root: Path, ledger: dict[str, Any]) -> None:
             ledger["state"] = "candidate"
 
 
-def relink_key(ledger: dict[str, Any]) -> str:
-    """ledgerのライブラリ・再リンク手順・ビルド入力をまとめた再利用キーを返す。"""
+def relink_inputs(ledger: dict[str, Any]) -> dict[str, Any]:
+    """ledgerから再リンク判定に使用するライブラリとビルド入力を返す。"""
     packages = ledger["inputs"]["python"]
     pending = [
         Requirement(value).name.lower().replace("_", "-")
@@ -324,18 +344,34 @@ def relink_key(ledger: dict[str, Any]) -> str:
             continue
         build_packages[name] = packages[name]
         pending.extend(item["name"] for item in packages[name]["dependencies"])
-    return digest(
-        encoded(
-            {
-                "assets": ledger["assets"],
-                "python": ledger["inputs"]["runtime"][WINDOWS_CPYTHON]["version"],
-                "native_sources": ledger["native_sources"],
-                "files": ledger["inputs"]["files"],
-                "lxml": ledger["inputs"]["python"]["lxml"],
-                "build_python": build_packages,
-            }
-        )
-    )
+    return {
+        "assets": ledger["assets"],
+        "python": ledger["inputs"]["runtime"][WINDOWS_CPYTHON]["version"],
+        "native_sources": ledger["native_sources"],
+        "files": ledger["inputs"]["files"],
+        "lxml": ledger["inputs"]["python"]["lxml"],
+        "build_python": build_packages,
+    }
+
+
+def relink_key(ledger: dict[str, Any]) -> str:
+    """ledgerのライブラリ・再リンク手順・ビルド入力をまとめた再利用キーを返す。"""
+    return digest(encoded(relink_inputs(ledger)))
+
+
+def relink_input_hashes(ledger: dict[str, Any]) -> dict[str, str]:
+    """ledgerの再リンク入力から変更診断に使用する個別hashを求める。"""
+    inputs = relink_inputs(ledger)
+    files = inputs.pop("files")
+    build_python = inputs.pop("build_python")
+    return {
+        **{key: digest(encoded(value)) for key, value in inputs.items()},
+        **{f"file:{path}": value for path, value in files.items()},
+        **{
+            f"build_python:{name}": digest(encoded(value))
+            for name, value in build_python.items()
+        },
+    }
 
 
 def build_environment() -> dict[str, str]:
@@ -367,12 +403,34 @@ def needs_relink(
     ledger: dict[str, Any], environment: dict[str, str] | None = None
 ) -> bool:
     """ledgerの現入力とenvironmentに対応する成功証跡がなければ再リンクを要求する。"""
+    return bool(relink_reasons(ledger, environment))
+
+
+def relink_reasons(
+    ledger: dict[str, Any], environment: dict[str, str] | None = None
+) -> list[str]:
+    """ledgerの成功証跡と現在のenvironmentを比較し、再リンクが必要な理由を返す。"""
     evidence = ledger.get("relink", {})
-    return not (
-        evidence.get("state") == "verified"
-        and evidence.get("input_key") == relink_key(ledger)
-        and (environment is None or evidence.get("environment") == environment)
-    )
+    if evidence.get("state") != "verified":
+        return ["固定成功証跡が未登録"]
+    reasons = []
+    current_key = relink_key(ledger)
+    if evidence.get("input_key") != current_key:
+        reasons.append(f"入力キー変更: {evidence.get('input_key')} -> {current_key}")
+        previous_hashes = evidence.get("input_hashes", {})
+        if previous_hashes:
+            current_hashes = relink_input_hashes(ledger)
+            for key in sorted(previous_hashes.keys() | current_hashes.keys()):
+                if previous_hashes.get(key) != current_hashes.get(key):
+                    reasons.append(f"入力変更: {key}")
+    if environment is not None:
+        previous_environment = evidence.get("environment", {})
+        for key in sorted(previous_environment.keys() | environment.keys()):
+            if previous_environment.get(key) != environment.get(key):
+                reasons.append(
+                    f"環境変更: {key}: {previous_environment.get(key)!r} -> {environment.get(key)!r}"
+                )
+    return reasons
 
 
 def cached_asset(cache: Path, item: dict[str, Any]) -> Path:
@@ -722,9 +780,13 @@ def main() -> None:
             if any(comparison[key] for key in ("added", "removed", "changed")):
                 raise ValueError("配布物のnative構成差分を確認する必要がある")
         elif args.plan_relink:
-            print(
-                "needs_relink=" + str(needs_relink(ledger, build_environment())).lower()
-            )
+            reasons = relink_reasons(ledger, build_environment())
+            # CIはstdoutをjob出力へ取り込むため、診断はstderrへ表示する。
+            for reason in reasons:
+                print(f"再リンク要因: {reason}", file=sys.stderr)
+            if not reasons:
+                print("同一入力・環境の固定成功証跡を再利用する", file=sys.stderr)
+            print("needs_relink=" + str(bool(reasons)).lower())
         print("配布台帳の整合性: OK / 未確認: " + ", ".join(pending_reviews(ledger)))
     except (ValueError, OSError, KeyError) as exc:
         print(str(exc), file=sys.stderr)

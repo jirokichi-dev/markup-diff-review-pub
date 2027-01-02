@@ -147,6 +147,9 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
             page.get_by_role("link", name="Side-by-side", exact=True).click()
             expect(page.locator(".diff-view-side-by-side")).to_be_visible()
             page.get_by_role("link", name="Compare original views", exact=True).click()
+            page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+                state="attached"
+            )
             expect(
                 page.frame_locator('iframe[title="Original before page"]').get_by_text(
                     "4 GB", exact=True
@@ -203,6 +206,9 @@ def test_adr_sc_053_e2e_preview_uses_actual_base_and_head(
             page.get_by_role("link", name="統合表示", exact=True).click()
             expect(page.locator(".diff-view-unified")).to_be_visible()
             page.get_by_role("link", name="元画面比較", exact=True).click()
+            page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+                state="attached"
+            )
             old = page.frame_locator('iframe[title="変更前の元画面"]')
             new = page.frame_locator('iframe[title="変更後の元画面"]')
             expect(old.get_by_text("Base branch prerequisites.")).to_be_visible()

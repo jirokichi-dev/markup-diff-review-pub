@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Windows x64実行ファイルから検証済みMSIXを生成する。
 

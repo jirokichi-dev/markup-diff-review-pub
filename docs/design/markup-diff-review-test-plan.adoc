@@ -2,6 +2,12 @@
 
 既存の機能テストとシナリオIDの対応を記録する。
 
+== ADR-SC-059: test_adr_sc_059_editable_zip_roundtrip
+
+ADR-SC-059: 編集可能ZIPの実画面・JSON・取込後のDBをブラウザで確認する。
+
+実装: link:../../tests/e2e/test_editable_review_package.py[tests/e2e/test_editable_review_package.py] `test_adr_sc_059_editable_zip_roundtrip`
+
 == ADR-SC-056: test_adr_sc_056_switches_files_inside_the_active_review_screen
 
 ADR-SC-056: pageで検索、表示・選択位置、未保存コメント、集中モードを確認する。
@@ -758,6 +764,18 @@ ADR-SC-052: 既存ファイルを保持し、書き込み途中の失敗で一�
 
 実装: link:../../tests/unit/test_cli.py[tests/unit/test_cli.py] `test_adr_sc_052_cli_reports_failed_exports`
 
+== ADR-SC-026: test_adr_sc_026_console_interrupt_keeps_service_available
+
+ADR-SC-026: 比較中のSIGINTと重複転送でHTTPを維持し、再比較・明示終了できる。
+
+実装: link:../../tests/unit/test_cli.py[tests/unit/test_cli.py] `test_adr_sc_026_console_interrupt_keeps_service_available`
+
+== ADR-SC-026: test_adr_sc_026_console_shutdown_signal
+
+ADR-SC-026: 比較していない場合の明示的な終了シグナルを維持する。
+
+実装: link:../../tests/unit/test_cli.py[tests/unit/test_cli.py] `test_adr_sc_026_console_shutdown_signal`
+
 == ADR-SC-038: test_adr_sc_038_structures_unknown_failure_without_private_message
 
 ADR-SC-038: 未知例外を安全に構造化し、非機密ログで照合できる。
@@ -811,6 +829,18 @@ ADR-SC-034: ジョブ内子プロセスでも明示UTF-8復号を適用する。
 ADR-SC-048: 結果を同期登録し、同一要求の再利用と最終参照からの期限を確認する。
 
 実装: link:../../tests/unit/test_comparison_job.py[tests/unit/test_comparison_job.py] `test_adr_sc_048_retains_inline_result_with_existing_lifetime`
+
+== ADR-SC-026: test_adr_sc_026_cancels_jobs_active_at_interrupt
+
+ADR-SC-026: 割り込み時点のジョブだけを中止し、後続ジョブを維持する。
+
+実装: link:../../tests/unit/test_comparison_job.py[tests/unit/test_comparison_job.py] `test_adr_sc_026_cancels_jobs_active_at_interrupt`
+
+== ADR-SC-038: test_adr_sc_038_logs_child_process_exit_without_command
+
+ADR-SC-038: 子プロセスの終了状態を生の引数・出力なしで記録する。
+
+実装: link:../../tests/unit/test_comparison_job.py[tests/unit/test_comparison_job.py] `test_adr_sc_038_logs_child_process_exit_without_command`
 
 == ADR-SC-010: test_adr_sc_010_expires_limits_and_closes_sessions
 
@@ -952,9 +982,15 @@ ADR-SC-048: tmp_pathへ細工したarchiveを用意し、外への書き込み�
 
 == ADR-SC-048: test_adr_sc_048_distribution_relink_reuse
 
-ADR-SC-048: 未変更の成功証跡を再利用し、changeや実SDK変更で再検証する。
+ADR-SC-048: 成功証跡を再利用し、changeやSDK変更の要因を診断する。
 
 実装: link:../../tests/unit/test_distribution_materials.py[tests/unit/test_distribution_materials.py] `test_adr_sc_048_distribution_relink_reuse`
+
+== ADR-SC-048: test_adr_sc_048_distribution_relink_report_integrity
+
+ADR-SC-048: candidateの固定成功証跡と台帳の対応をchange別に検証する。
+
+実装: link:../../tests/unit/test_distribution_materials.py[tests/unit/test_distribution_materials.py] `test_adr_sc_048_distribution_relink_report_integrity`
 
 == ADR-SC-048: test_adr_sc_048_distribution_review_reuse
 
@@ -1286,6 +1322,12 @@ ADR-SC-012: ref解決もWindows非表示Git共通実行を使用する。
 
 実装: link:../../tests/unit/test_git_revision_comparison.py[tests/unit/test_git_revision_comparison.py] `test_adr_sc_012_hides_windows_git_revision_processes`
 
+== ADR-SC-038: test_adr_sc_038_logs_revision_failure_side_and_returncode
+
+ADR-SC-038: 比較側、ref種別、Git終了コードだけを安全にログへ残す。
+
+実装: link:../../tests/unit/test_git_revision_comparison.py[tests/unit/test_git_revision_comparison.py] `test_adr_sc_038_logs_revision_failure_side_and_returncode`
+
 == ADR-SC-050: test_adr_sc_050_extracts_number_comparison_information
 
 ADR-SC-050: 全階層と番号段数で表示を残し、番号なし比較を生成する。
@@ -1514,6 +1556,24 @@ ADR-SC-037: srcdoc変換で資産URL以外の利用者コンテンツを維持�
 
 実装: link:../../tests/unit/test_review_package_original.py[tests/unit/test_review_package_original.py] `test_adr_sc_037_rewrites_only_asset_urls_for_original_srcdoc`
 
+== ADR-SC-059: test_adr_sc_059_response_import_transaction
+
+ADR-SC-059: 登録済み比較への追加・編集・再適用・競合時の原子性を確認する。
+
+実装: link:../../tests/unit/test_review_response.py[tests/unit/test_review_response.py] `test_adr_sc_059_response_import_transaction`
+
+== ADR-SC-059: test_adr_sc_059_editable_package_export
+
+ADR-SC-059: 編集可能形式の基準情報と出力元DB、従来ZIPの分離を確認する。
+
+実装: link:../../tests/unit/test_review_response.py[tests/unit/test_review_response.py] `test_adr_sc_059_editable_package_export`
+
+== ADR-SC-059: test_adr_sc_059_cli_editable_export_and_import
+
+ADR-SC-059: CLIの明示的な編集可能ZIP出力と返却取込を確認する。
+
+実装: link:../../tests/unit/test_review_response.py[tests/unit/test_review_response.py] `test_adr_sc_059_cli_editable_export_and_import`
+
 == ADR-SC-048: test_adr_sc_048_rust_notice_input_changes
 
 ADR-SC-048: tmp_pathのchangeで親wheel・policy・lock・通知の不整合を検出する。
@@ -1714,7 +1774,7 @@ ADR-SC-007: ページ一覧作成のフェーズ別処理時間をログへ出�
 
 == ADR-SC-007: test_adr_sc_007_can_include_unchanged_pages_with_status_filter
 
-ADR-SC-007: 状態フィルターでunchangedを含めてページ一覧を表示できることを検証する。
+ADR-SC-007: 状態別件数と保持済み結果を利用するフィルター操作を検証する。
 
 実装: link:../../tests/unit/test_server.py[tests/unit/test_server.py] `test_adr_sc_007_can_include_unchanged_pages_with_status_filter`
 

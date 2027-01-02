@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ _("閲覧専用レビュー") }}{% endblock %}
-{% block heading %}{{ _("閲覧専用レビュー") }}{% endblock %}
+{% block title %}{{ _("編集可能レビュー") if editable_review else _("閲覧専用レビュー") }}{% endblock %}
+{% block heading %}{{ _("編集可能レビュー") if editable_review else _("閲覧専用レビュー") }}{% endblock %}
 {% block content %}
 <section class="panel review-package-summary">
-  <p>{{ _("このレビューはエクスポート時点で固定された閲覧専用パッケージである。") }}</p>
+  <p>{{ _("コメントを追加・編集し、JSONで保存・返却できる。") if editable_review else _("このレビューはエクスポート時点で固定された閲覧専用パッケージである。") }}</p>
   <dl class="comparison-summary">
     <div><dt>comparison_id</dt><dd><code>{{ comparison_id }}</code></dd></div>
     <div><dt>{{ _("作成日時") }}</dt><dd>{{ created_at }}</dd></div>
@@ -18,7 +18,7 @@
 <section class="section">
   <div class="section-header">
     <h2>{{ _("ページ一覧") }}</h2>
-    <span>{{ pages|length }} pages / {{ total_diffs }} diffs / {{ total_comments }} comments</span>
+    <span>{{ pages|length }} pages / {{ total_diffs }} diffs / {% if editable_review %}<span data-review-total-count>{{ total_comments }}</span>{% else %}{{ total_comments }}{% endif %} comments</span>
   </div>
   <div class="page-list-scroll" tabindex="0" role="region" aria-label="{{ _('ページ一覧') }}">
   <table class="page-table">
@@ -40,7 +40,7 @@
         <td><span class="status status-{{ page.status }}">{{ _(status_labels[page.status]) }}</span></td>
         <td>{% if page.detail_url %}<a href="{{ page.detail_url }}">{{ page.relative_path }}</a>{% else %}<span>{{ page.relative_path }}</span>{% endif %}</td>
         <td>{{ '-' if page.diff_count is none else page.diff_count }}</td>
-        <td>{{ '-' if page.comment_count is none else page.comment_count }}</td>
+        <td{% if editable_review and page.comment_count is not none %} data-review-count-page="{{ page.relative_path }}"{% endif %}>{{ '-' if page.comment_count is none else page.comment_count }}</td>
       </tr>
       {% endfor %}
     </tbody>

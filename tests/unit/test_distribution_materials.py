@@ -276,19 +276,32 @@ def test_adr_sc_048_distribution_archive_path_safety(tmp_path: Path) -> None:
 
 
 @pytest.mark.scenario("ADR-SC-048")
-@pytest.mark.parametrize("change", ["source", "build-wheel", "setuptools", "cpython"])
-def test_adr_sc_048_distribution_relink_reuse(change: str) -> None:
-    """ADR-SC-048: 未変更の成功証跡を再利用し、changeや実SDK変更で再検証する。"""
+@pytest.mark.parametrize(
+    ("change", "changed_input"),
+    [
+        ("source", "assets"),
+        ("build-wheel", "build_python:pyinstaller"),
+        ("setuptools", "build_python:setuptools"),
+        ("cpython", "python"),
+        ("workflow", "file:.github/workflows/windows-tests.yml"),
+    ],
+)
+def test_adr_sc_048_distribution_relink_reuse(change: str, changed_input: str) -> None:
+    """ADR-SC-048: 成功証跡を再利用し、changeやSDK変更の要因を診断する。"""
     ledger = materials.read_json(ROOT / materials.LEDGER)
     environment = {"compiler": "v143", "sdk": "10.0.19041.0"}
-    assert materials.needs_relink(ledger, environment)
+    ledger["relink"] = {"state": "pending"}
+    assert materials.relink_reasons(ledger, environment) == ["固定成功証跡が未登録"]
     ledger["relink"] = {
         "state": "verified",
         "input_key": materials.relink_key(ledger),
+        "input_hashes": materials.relink_input_hashes(ledger),
         "environment": environment,
     }
     assert not materials.needs_relink(ledger, environment)
-    assert materials.needs_relink(ledger, {**environment, "sdk": "10.0.26100.0"})
+    assert materials.relink_reasons(ledger, {**environment, "sdk": "10.0.26100.0"}) == [
+        "環境変更: sdk: '10.0.19041.0' -> '10.0.26100.0'"
+    ]
     if change == "source":
         ledger["assets"][0]["sha256"] = "0" * 64
     elif change == "build-wheel":
@@ -299,9 +312,52 @@ def test_adr_sc_048_distribution_relink_reuse(change: str) -> None:
         ledger["inputs"]["python"]["setuptools"]["wheels"][0]["hash"] = (
             "sha256:" + "0" * 64
         )
-    else:
+    elif change == "cpython":
         ledger["inputs"]["runtime"][materials.WINDOWS_CPYTHON]["version"] = "3.14.999"
+    else:
+        ledger["inputs"]["files"][".github/workflows/windows-tests.yml"] = "0" * 64
     assert materials.needs_relink(ledger, environment)
+    assert f"入力変更: {changed_input}" in materials.relink_reasons(ledger, environment)
+
+
+@pytest.mark.scenario("ADR-SC-048")
+@pytest.mark.parametrize("change", ["none", "missing", "key", "environment", "failed"])
+def test_adr_sc_048_distribution_relink_report_integrity(
+    candidate: tuple[Path, dict, Path], change: str
+) -> None:
+    """ADR-SC-048: candidateの固定成功証跡と台帳の対応をchange別に検証する。"""
+    root, ledger, _ = candidate
+    report_path = "docs/audits/relink-fixture.json"
+    input_key = materials.relink_key(ledger)
+    environment = {"sdk": "10.0.26100.0"}
+    ledger["relink"] = {
+        "state": "verified",
+        "input_key": input_key,
+        "environment": environment,
+        "report": report_path,
+    }
+    report = {
+        "input_key": input_key,
+        "environment": environment,
+        "original_rejected_probe": True,
+        "modified_probe_passed": True,
+        "modified_exe_http_passed": True,
+    }
+    if change == "key":
+        report["input_key"] = "0" * 64
+    elif change == "environment":
+        report["environment"] = {"sdk": "10.0.19041.0"}
+    elif change == "failed":
+        report["modified_probe_passed"] = False
+    if change != "missing":
+        (root / report_path).write_bytes(materials.encoded(report))
+        ledger["recipes"].append(report_path)
+    materials.refresh_inputs(root, ledger)
+    if change == "none":
+        materials.validate_ledger(root, ledger)
+    else:
+        with pytest.raises(ValueError, match="固定成功証跡"):
+            materials.validate_ledger(root, ledger)
 
 
 @pytest.mark.scenario("ADR-SC-048")

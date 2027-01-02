@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 import hashlib
 import os
@@ -19,6 +19,7 @@ from urllib.request import urlopen
 import pytest
 import uvicorn
 from fastapi import FastAPI
+from playwright.sync_api import Page
 
 from markup_diff_review.git_capability import GitCapability
 from markup_diff_review.server import create_app
@@ -29,6 +30,22 @@ class LiveServer:
     """e2eテストからアクセスするローカルWeb UIの接続情報を表す。"""
 
     url: str
+
+
+@pytest.fixture()
+def export_readonly_review_package() -> Callable[[Page, Path], None]:
+    """従来の閲覧専用形式を内部HTTP出力から取得するfixture。"""
+
+    def export(page: Page, destination: Path) -> None:
+        """pageの比較条件を使い閲覧専用ZIPをdestinationへ保存する。"""
+        form = page.locator("form.review-package-export")
+        fields = form.evaluate("form => Object.fromEntries(new FormData(form))")
+        fields["editable"] = "0"
+        response = page.request.post(form.evaluate("form => form.action"), form=fields)
+        assert response.ok, response.text()
+        destination.write_bytes(response.body())
+
+    return export
 
 
 @pytest.fixture(scope="session")

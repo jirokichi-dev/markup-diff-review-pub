@@ -9,6 +9,7 @@ import os
 from pathlib import PurePosixPath, PureWindowsPath
 import re
 from secrets import token_hex, token_urlsafe
+import signal
 import sqlite3
 import subprocess
 import threading
@@ -334,6 +335,7 @@ class ComparisonJobContext:
         cwd: str | os.PathLike[str] | None = None,
         env: dict[str, str] | None = None,
         creationflags: int = 0,
+        diagnostic_operation: Literal["git", "node", "child"] = "child",
     ) -> subprocess.CompletedProcess[Any]:
         """中止とタイムアウトに応答する子プロセスを実行する。
 
@@ -348,6 +350,7 @@ class ComparisonJobContext:
             cwd: 子プロセスの作業ディレクトリ。
             env: 子プロセスへ渡す環境変数。
             creationflags: Windows向け子プロセス作成フラグ。
+            diagnostic_operation: ログに使う固定の子プロセス種別。
 
         Returns:
             終了コードと取得済み出力を持つCompletedProcess。
@@ -355,20 +358,34 @@ class ComparisonJobContext:
         self.raise_if_cancelled()
         stdout = subprocess.PIPE if capture_output else None
         stderr = subprocess.PIPE if capture_output else None
-        process = subprocess.Popen(
-            tuple(os.fspath(value) for value in command),
-            stdout=stdout,
-            stderr=stderr,
-            text=text,
-            encoding=encoding,
-            errors=errors,
-            cwd=cwd,
-            env=env,
-            creationflags=creationflags,
-            shell=False,
-        )
-        self._cancellation.register_process(process)
         started_at = monotonic()
+        try:
+            process = subprocess.Popen(
+                tuple(os.fspath(value) for value in command),
+                stdout=stdout,
+                stderr=stderr,
+                text=text,
+                encoding=encoding,
+                errors=errors,
+                cwd=cwd,
+                env=env,
+                creationflags=creationflags,
+                # 端末SIGINTをWebサービスで受け、子はキャンセルトークンで停止する。
+                start_new_session=os.name == "posix",
+                shell=False,
+            )
+        except OSError as exc:
+            LOGGER.warning(
+                "Comparison child process spawn failed job=%s operation=%s "
+                "exception_type=%s errno=%s",
+                self.job_id,
+                diagnostic_operation,
+                type(exc).__name__,
+                exc.errno,
+            )
+            raise
+        self._cancellation.register_process(process)
+        outcome = "exited"
         try:
             while True:
                 self.raise_if_cancelled()
@@ -376,6 +393,7 @@ class ComparisonJobContext:
                 if timeout is not None:
                     remaining = timeout - (monotonic() - started_at)
                     if remaining <= 0:
+                        outcome = "timeout"
                         _terminate_and_wait(process)
                         raise subprocess.TimeoutExpired(command, timeout)
                     wait_seconds = min(wait_seconds, remaining)
@@ -387,10 +405,27 @@ class ComparisonJobContext:
                     continue
                 break
         except ComparisonJobCancelled:
+            outcome = "cancelled"
             _terminate_and_wait(process)
             raise
         finally:
             self._cancellation.unregister_process(process)
+            if outcome == "exited" and self._cancellation.is_cancelled:
+                outcome = "cancelled"
+            if outcome != "exited" or process.returncode not in (0, 1):
+                LOGGER.info(
+                    "Comparison child process finished job=%s operation=%s pid=%d "
+                    "outcome=%s returncode=%s signal=%s elapsed_ms=%.1f",
+                    self.job_id,
+                    diagnostic_operation,
+                    process.pid,
+                    outcome,
+                    process.returncode,
+                    process_exit_signal(process.returncode),
+                    (monotonic() - started_at) * 1000,
+                )
+        # communicate終了と中止要求が重なった場合も中止状態を優先する。
+        self.raise_if_cancelled()
         completed = subprocess.CompletedProcess(
             args=tuple(os.fspath(value) for value in command),
             returncode=process.returncode,
@@ -611,6 +646,32 @@ class ComparisonJobManager:
             if record.status not in TERMINAL_JOB_STATUSES:
                 record.cancellation.cancel(reason)
             return self._snapshot_locked(record)
+
+    def cancel_for_interrupt(self, received_monotonic: float) -> tuple[str, ...]:
+        """割り込み受信時に実行中だったジョブだけを中止する。
+
+        Args:
+            received_monotonic: SIGINTを受信したmonotonic時刻。
+
+        Returns:
+            受信時に実行中で、中止要求がまだなかったジョブID。
+        """
+        interrupted: list[str] = []
+        with self._lock:
+            for record in self._jobs.values():
+                if (
+                    record.started_monotonic > received_monotonic
+                    or (
+                        record.ended_monotonic is not None
+                        and record.ended_monotonic < received_monotonic
+                    )
+                    or record.cancellation.is_cancelled
+                ):
+                    continue
+                interrupted.append(record.job_id)
+                if record.status not in TERMINAL_JOB_STATUSES:
+                    record.cancellation.cancel(N_("比較を中止した。"))
+        return tuple(interrupted)
 
     def close(self) -> None:
         """新規登録を止め、全実行中ジョブとmaintenance threadを終了する。"""
@@ -1048,6 +1109,16 @@ def _log_comparison_job_failure(
         type(root_exception).__name__,
         stack_positions or "-",
     )
+
+
+def process_exit_signal(returncode: int | None) -> str:
+    """POSIXの負の子プロセス終了コードをシグナル名称に変換する。"""
+    if os.name != "posix" or returncode is None or returncode >= 0:
+        return "-"
+    try:
+        return signal.Signals(-returncode).name
+    except ValueError:
+        return str(-returncode)
 
 
 def _request_process_termination(process: subprocess.Popen[Any]) -> None:

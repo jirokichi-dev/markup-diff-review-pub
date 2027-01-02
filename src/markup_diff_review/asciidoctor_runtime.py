@@ -134,6 +134,7 @@ def convert_asciidoc(
                 errors="strict",
                 timeout=timeout_seconds,
                 creationflags=subprocess_creation_flags(),
+                diagnostic_operation="node",
             )
     except subprocess.TimeoutExpired as exc:
         raise AsciidoctorRuntimeError(
@@ -302,6 +303,7 @@ def inspect_runtime(
                 errors="strict",
                 timeout=10,
                 creationflags=subprocess_creation_flags(),
+                diagnostic_operation="node",
             )
     except (OSError, subprocess.TimeoutExpired, UnicodeError) as exc:
         raise AsciidoctorRuntimeUnavailableError(

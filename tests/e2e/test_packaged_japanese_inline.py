@@ -60,6 +60,9 @@ def test_adr_sc_055_packaged_japanese_inline_highlighting(
     guide.click()
     expect(additions).to_have_text(["使用者", "非"])
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
     expect(new_frame.locator('[data-adr-inline-diff-status="added"]')).to_have_text(
         ["使用者", "非"]
