@@ -185,6 +185,24 @@ if (diffNavigation instanceof HTMLElement) {
     );
   }
 
+  // 編集可能パッケージでは既存の位置レールと読み上げ名を保存直後に同期する。
+  document.addEventListener("review-response-counts-changed", () => {
+    for (const [index, target] of targets.entries()) {
+      const position = index + 1;
+      const label = statusLabel(target);
+      const count = commentCount(target);
+      target.setAttribute("aria-label", _("%(position)s件目の%(status)s差分、%(context)s、コメント%(comments)s件", { position, status: label, context: contextLabel(target), comments: count }));
+      const marker = markerButtons[index];
+      if (marker) {
+        marker.setAttribute("aria-label", _("%(position)s / %(total)s、%(label)s差分、%(context)s、コメント%(value5)s件へ移動", { position, total: targets.length, label, context: contextLabel(target), value5: count }));
+        marker.querySelector(".diff-navigation-marker-text").textContent = `${position} ${label}（${count}）`;
+      }
+      if (index === currentIndex && liveRegion instanceof HTMLElement) {
+        liveRegion.textContent = _("%(position)s / %(total)s、%(value3)s差分、%(context)s、コメント%(comments)s件を選択", { position, total: targets.length, value3: label, context: contextLabel(target), comments: count });
+      }
+    }
+  });
+
   updateNavigationState();
   const initialFragment = window.location.hash.slice(1);
   const initialIndex = targets.findIndex((target) => target.id === initialFragment);

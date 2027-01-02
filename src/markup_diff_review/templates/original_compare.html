@@ -35,6 +35,7 @@
 {% block viewport %}width=device-width, initial-scale=1, viewport-fit=cover{% endblock %}
 {% block body_class %}original-compare-page{% endblock %}
 {% block app_header %}{% endblock %}
+{% block review_response_toolbar %}{% endblock %}
 {% macro page_links() -%}
   <a class="back-link" href="{{ page_detail_url }}" data-original-review-info-link data-original-detail-link>{{ _("差分詳細") }}</a>
   <a class="back-link" href="{{ index_url if export_mode else '/?' ~ query }}" data-original-review-info-link>{{ _("ページ一覧") }}</a>
@@ -63,7 +64,7 @@
     <h1 class="original-page-path" title="{{ detail.summary.relative_path }}"><span class="visually-hidden">{{ _("元画面比較:") }} </span>{{ detail.summary.relative_path }}</h1>
     {{ file_switch.opener('original-file-switch') }}
     <span class="status status-{{ detail.summary.status }} original-page-status">{{ detail.summary.status }}</span>
-    <span class="original-page-counts">{{ detail.summary.diff_count }} diffs · {{ detail.summary.comment_count }} comments</span>
+    <span class="original-page-counts">{{ detail.summary.diff_count }} diffs · {% if editable_review %}<span data-review-current-count>{{ detail.summary.comment_count }}</span>{% else %}{{ detail.summary.comment_count }}{% endif %} comments</span>
     <div class="original-top-actions">
       <nav class="original-direct-links" aria-label="{{ _("比較結果の画面遷移") }}">{{ page_links() }}</nav>
       <button type="button" class="original-mode-button" aria-label="{{ _("集中モード") }}" aria-keyshortcuts="F" data-original-focus-enter hidden>
@@ -72,6 +73,7 @@
       {{ more_button() }}
     </div>
   </header>
+  {% if editable_review %}{% include "review_response_controls.html" %}{% endif %}
   <div class="original-highlight-toolbar" role="group" aria-label="{{ _("元画面のレビュー操作") }}" data-original-toolbar>
     <div class="original-toolbar-primary">
       {# 幅による可視ラベルの短縮と、全文の操作名を分離する。 #}
@@ -133,7 +135,7 @@
     <dl class="original-menu-info">
       <dt>{{ _("ファイル") }}</dt><dd>{{ detail.summary.relative_path }}</dd>
       <dt>{{ _("ページ状態") }}</dt><dd>{{ detail.summary.status }}</dd>
-      <dt>{{ _("件数") }}</dt><dd>{{ detail.summary.diff_count }} diffs · {{ detail.summary.comment_count }} comments</dd>
+      <dt>{{ _("件数") }}</dt><dd>{{ detail.summary.diff_count }} diffs · {% if editable_review %}<span data-review-current-count>{{ detail.summary.comment_count }}</span>{% else %}{{ detail.summary.comment_count }}{% endif %} comments</dd>
       <dt>{{ _("製品") }}</dt><dd>Markup Diff Review <span class="app-version">v{{ app_version }}</span></dd>
     </dl>
     <nav class="original-menu-links" aria-label="{{ _("比較結果の画面遷移") }}">

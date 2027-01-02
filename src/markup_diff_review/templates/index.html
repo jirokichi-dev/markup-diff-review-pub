@@ -143,6 +143,7 @@
     <h2>{{ _("ページ一覧") }}</h2>
     <span>{{ pages|length }} pages</span>
   </div>
+  <div class="review-package-actions">
   <form class="review-package-export" method="post" action="/review-package">
     <input type="hidden" name="comparison_mode" value="{{ state.comparison_mode }}">
     {% if state.comparison_mode == 'git_asciidoc' %}
@@ -156,8 +157,18 @@
     {% endif %}
     <input type="hidden" name="db_path" value="{{ state.db_path }}">
     <input type="hidden" name="user" value="{{ state.user }}">
-    <button type="submit">{{ _("閲覧専用ZIPを出力") }}</button>
+    <input type="hidden" name="editable" value="1">
+    <button type="submit">{{ _("レビューZIPを出力") }}</button>
   </form>
+  <details class="review-response-import">
+    <summary>{{ _("コメントJSONを取り込む") }}</summary>
+    <form data-review-response-import data-db-path="{{ state.db_path }}" data-comparison-job="{{ state.comparison_job or '' }}">
+      <label>{{ _("コメントJSON") }} <input type="file" accept=".json,application/json" required></label>
+      <button type="submit" class="secondary">{{ _("取り込む") }}</button>
+      <p role="status" data-review-import-status></p>
+    </form>
+  </details>
+  </div>
   {% if state.comparison_mode == 'git_revisions' %}
     <dl class="comparison-summary">
       <div><dt>{{ _("Gitリポジトリ") }}</dt><dd>{{ state.git_repository.name if state.git_repository else '' }}</dd></div>
@@ -174,39 +185,28 @@
     <span class="diff-display-mode-label">{{ _("差分表示") }}</span>
     <a class="diff-display-mode-option" href="{{ japanese_inline_toggle_url }}">{{ _("日本語の差分強調（β） %(OFF)s")|format(OFF=('ON' if state.japanese_inline_beta else 'OFF')) }}</a>
   </div>
-  <form class="status-filter" method="get" action="/">
-    {% if state.comparison_mode == 'git_asciidoc' %}
-      <input type="hidden" name="comparison_mode" value="git_asciidoc">
-      <input type="hidden" name="adoc_file" value="{{ state.adoc_file or '' }}">
-      <input type="hidden" name="comparison_session" value="{{ state.comparison_session or '' }}">
-    {% elif state.comparison_mode == 'git_revisions' %}
-      <input type="hidden" name="comparison_mode" value="git_revisions">
-      <input type="hidden" name="git_repository" value="{{ state.git_repository or '' }}">
-      <input type="hidden" name="before_ref" value="{{ state.before_ref or '' }}">
-      <input type="hidden" name="after_ref" value="{{ state.after_ref or '' }}">
-      <input type="hidden" name="comparison_session" value="{{ state.comparison_session or '' }}">
-    {% else %}
-      <input type="hidden" name="old_site" value="{{ state.old_site or '' }}">
-      <input type="hidden" name="new_site" value="{{ state.new_site or '' }}">
-    {% endif %}
-    <input type="hidden" name="db_path" value="{{ state.db_path }}">
-    <input type="hidden" name="user" value="{{ state.user }}">
+  {# 状態の絞り込みでは保持済みの比較結果を再利用する。 #}
+  <form class="status-filter" method="get" action="/" data-status-filter-form>
+    <input type="hidden" name="comparison_job" value="{{ state.comparison_job }}">
     <input type="hidden" name="display_mode" value="{{ display_mode }}">
+    <input type="hidden" name="review_info" value="{{ review_info }}">
     {% if state.japanese_inline_beta %}<input type="hidden" name="japanese_inline" value="beta">{% endif %}
     <input type="hidden" name="status_filter_applied" value="1">
     <fieldset>
-      <legend>{{ _("状態フィルター") }}</legend>
+      <legend>{{ _("状態フィルター（全体件数）") }}</legend>
       <div class="status-options">
         {% for option in status_options %}
           <label class="status-option">
-            <input type="checkbox" name="status" value="{{ option }}" {% if option in status_filter.statuses %}checked{% endif %}>
-            <span class="status status-{{ option }}">{{ status_labels[option] }}</span>
+            <input type="checkbox" name="status" value="{{ option }}" {% if option in status_filter.statuses %}checked{% endif %}
+              aria-labelledby="status-label-{{ option }}" aria-describedby="status-count-{{ option }}">
+            <span class="status status-{{ option }}"><span id="status-label-{{ option }}">{{ _(status_labels[option]) }}</span><span id="status-count-{{ option }}">({{ status_counts.get(option, 0) }})</span></span>
           </label>
         {% endfor %}
       </div>
     </fieldset>
-    <button type="submit">{{ _("適用") }}</button>
+    <button type="submit" data-status-filter-button data-default-label="{{ _("適用") }}" data-processing-label="{{ _("適用中") }}">{{ _("適用") }}</button>
   </form>
+  <p class="status-filter-message" role="status" aria-live="polite" data-status-filter-message data-processing-message="{{ _("状態フィルターを適用しています。") }}"></p>
   {% if pages %}
     <div class="page-list-scroll" tabindex="0" role="region" aria-label="{{ _('ページ一覧') }}">
     <table class="page-table">

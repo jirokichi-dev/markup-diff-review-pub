@@ -119,7 +119,7 @@ def test_adr_sc_057_browser_language_and_zip(
     page.get_by_role("button", name="Compare", exact=True).click()
     expect(page.get_by_role("heading", name="Page list")).to_be_visible(timeout=30000)
     with page.expect_download() as download:
-        page.get_by_role("button", name="Export read-only ZIP").click()
+        page.get_by_role("button", name="Export review ZIP", exact=True).click()
     archive_path = download.value.path()
     assert archive_path is not None
     unpacked = tmp_path / "zip"
@@ -128,7 +128,7 @@ def test_adr_sc_057_browser_language_and_zip(
     page = page_in_language("ja-JP")
     page.goto((unpacked / "index.html").as_uri())
     expect(page.locator("html")).to_have_attribute("lang", "en")
-    expect(page.get_by_role("heading", name="Read-only review")).to_be_visible()
+    expect(page.get_by_role("heading", name="Editable review")).to_be_visible()
     assert_labels_fit(page)
     page.get_by_role("link", name="guide.html").click()
     expect(page.get_by_role("button", name="Switch file")).to_be_visible()

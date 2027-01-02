@@ -453,6 +453,7 @@ def _run_git(
                 check=False,
                 capture_output=True,
                 creationflags=subprocess_creation_flags(),
+                diagnostic_operation="git",
             )
         return subprocess.run(
             command,

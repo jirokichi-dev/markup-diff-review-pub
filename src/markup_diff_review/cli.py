@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import sqlite3
 from pathlib import Path
 import sys
 from typing import Annotated, TYPE_CHECKING
@@ -169,7 +171,25 @@ def main(
         Path | None,
         typer.Option(
             "--export-zip",
-            help=translate("ブラウザを起動せず閲覧専用ZIPを保存して終了"),
+            help=translate("ブラウザを起動せずレビューZIPを保存して終了"),
+        ),
+    ] = None,
+    editable_zip: Annotated[
+        bool,
+        typer.Option("--editable-zip", hidden=True),
+    ] = False,
+    read_only_zip: Annotated[
+        bool,
+        typer.Option(
+            "--read-only-zip",
+            help=translate("閲覧専用形式でZIPを出力する（公開プレビューなど）"),
+        ),
+    ] = False,
+    import_review_response: Annotated[
+        Path | None,
+        typer.Option(
+            "--import-review-response",
+            help=translate("返却コメントJSONを出力元DBへ取り込む"),
         ),
     ] = None,
     lang: Annotated[
@@ -197,9 +217,74 @@ def main(
         check_git: システムGitを自己診断して終了する場合はTrue。
         smoke_adoc: 配布成果物のGit比較smokeに使うAsciiDocファイル。
         smoke_revisions: 配布成果物の2リビジョン比較smokeを実行する場合はTrue。
-        export_zip: Webサービスを起動せず保存する閲覧専用ZIPの出力先。
+        export_zip: Webサービスを起動せず保存するレビューZIPの出力先。
+        editable_zip: 従来の編集可能ZIPオプションとの互換指定。
+        read_only_zip: 閲覧専用形式でZIPを出力する場合はTrue。
+        import_review_response: 出力元DBへ取り込む返却JSONのパス。
         lang: ZIP出力だけの明示的な表示言語。
     """
+    if editable_zip and export_zip is None:
+        raise typer.BadParameter("--editable-zip requires --export-zip.")
+    if read_only_zip and export_zip is None:
+        raise typer.BadParameter("--read-only-zip requires --export-zip.")
+    if editable_zip and read_only_zip:
+        raise typer.BadParameter(
+            "--editable-zip and --read-only-zip cannot be combined."
+        )
+    if import_review_response is not None:
+        if (
+            any(
+                value is not None
+                for value in (
+                    old_site,
+                    new_site,
+                    adoc_file,
+                    git_repository,
+                    before_ref,
+                    after_ref,
+                    export_zip,
+                    smoke_adoc,
+                    lang,
+                )
+            )
+            or check_runtime
+            or check_git
+            or smoke_revisions
+            or editable_zip
+            or read_only_zip
+            or any(
+                source is not None and source.name == "COMMANDLINE"
+                for source in (
+                    context.get_parameter_source(name)
+                    for name in ("host", "port", "open_browser")
+                )
+            )
+        ):
+            raise typer.BadParameter(
+                "--import-review-response must be used with the source comment database only."
+            )
+        from markup_diff_review.repository import CommentRepository
+        from markup_diff_review.review_response import (
+            MAX_RESPONSE_BYTES,
+            ReviewResponse,
+            ReviewResponseError,
+        )
+
+        try:
+            if not db_path.expanduser().is_file():
+                raise ReviewResponseError("Source comment database does not exist.")
+            with import_review_response.expanduser().open("rb") as source:
+                response = ReviewResponse.parse(source.read(MAX_RESPONSE_BYTES + 1))
+            applied, skipped = CommentRepository(
+                db_path.expanduser(), initialize=False
+            ).import_review_response(response)
+        except (OSError, sqlite3.Error, ReviewResponseError) as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=1) from exc
+        _echo_if_console(
+            f"Review response imported: {applied} applied, {skipped} skipped"
+        )
+        return
     if lang is not None and (export_zip is None or lang not in LANGUAGE_NAMES):
         raise typer.BadParameter(
             translate("--langには対応言語を指定し、--export-zipと一緒に使う。"),
@@ -309,6 +394,8 @@ def main(
                     after_ref=after_ref,
                 ),
                 log_file=log_file,
+                # 配布用ZIPは編集可能形式を既定とする。
+                editable=not read_only_zip,
             )
         return
     try:
@@ -349,7 +436,7 @@ def _require_git_for_cli() -> GitCapability:
 
 
 def _run_review_package_export(
-    destination: Path, *, state: ReviewState, log_file: Path
+    destination: Path, *, state: ReviewState, log_file: Path, editable: bool = False
 ) -> None:
     """ZIP出力の実行結果をCLIの終了コードとメッセージへ変換する。
 
@@ -357,6 +444,7 @@ def _run_review_package_export(
         destination: --export-zipで指定された完成ZIPのパス。
         state: 比較入力とコメントDBを含む条件。
         log_file: 実行ログの保存先。
+        editable: 編集可能形式で出力する場合はTrue。
     """
     from markup_diff_review.review_package import (
         ReviewPackageError,
@@ -377,10 +465,10 @@ def _run_review_package_export(
                 translate("出力先にはログとDBとは別のパスを指定する。")
             )
         configure_file_logging(log_file)
-        export_comparison_to_path(destination, state)
+        export_comparison_to_path(destination, state, editable=editable)
     except Exception as exc:
         typer.echo(
-            translate("閲覧専用ZIPを作成できない: %(error)s", error=exc), err=True
+            translate("レビューZIPを作成できない: %(error)s", error=exc), err=True
         )
         raise typer.Exit(code=1) from exc
     _echo_if_console(f"Review package saved: {destination}")
@@ -418,8 +506,8 @@ def run_server(
         after_ref: 比較先リビジョン。
     """
     # helpと引数検証ではWebサーバーの依存を初期化しない。
-    import uvicorn
     from markup_diff_review.server import create_app
+    from markup_diff_review.web_service import run_console_server
     from markup_diff_review.windows_tray import (
         run_windows_tray_server,
         should_use_windows_tray,
@@ -451,7 +539,7 @@ def run_server(
         LOGGER.info(
             (
                 "Starting Markup Diff Review server version=%s "
-                "url=%s bind=%s:%s db=%s user=%s"
+                "url=%s bind=%s:%s db=%s user=%s pid=%d parent_pid=%d process_group=%s"
             ),
             __version__,
             local_url,
@@ -459,6 +547,9 @@ def run_server(
             port,
             db_path,
             user,
+            os.getpid(),
+            os.getppid(),
+            os.getpgrp() if os.name == "posix" else "-",
         )
         if local_host != host:
             _echo_if_console(f"Listening on {host}:{port}")
@@ -486,12 +577,7 @@ def run_server(
             if open_browser:
                 LOGGER.info("Opening browser url=%s", local_url)
                 webbrowser.open(local_url)
-            uvicorn.run(
-                app,
-                host=host,
-                port=port,
-                log_config=None,
-            )
+            run_console_server(app, host=host, port=port)
     finally:
         instance_lock.release()
         LOGGER.info("Web service instance lock released path=%s", instance_lock.path)

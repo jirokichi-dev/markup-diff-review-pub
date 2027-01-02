@@ -1,5 +1,6 @@
 """Markdownの通常レビューとfile URLの閲覧専用ZIPを検証する。"""
 
+from collections.abc import Callable
 from pathlib import Path
 import subprocess
 from typing import Protocol
@@ -24,6 +25,7 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     tmp_path: Path,
     e2e_artifact_dir: Path,
     browser_name: str,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-047: Markdownのコメント・元画面・ZIPのJS操作を実ブラウザで確認する。
 
@@ -56,7 +58,8 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     page.get_by_label("コメントDB").fill(str(tmp_path / "comments.sqlite3"))
     page.get_by_label("担当者").fill("Markdown Reviewer")
     page.get_by_role("button", name="比較", exact=True).click()
-    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(timeout=30000)
+    # Git比較はWindows VM上で30秒を超えて進行中の場合がある。
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(timeout=90_000)
     page.get_by_role("link", name="guide.md.html", exact=True).click()
     expect(
         page.get_by_role("heading", name="guide.md.html", exact=True)
@@ -64,11 +67,17 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     expect(page.get_by_text("[x] Task", exact=True)).to_be_visible()
     expect(page.get_by_text("[ ] Task", exact=True)).to_be_visible()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
     expect(old_frame.get_by_role("checkbox")).not_to_be_checked()
     expect(new_frame.get_by_role("checkbox")).to_be_checked()
     expect(new_frame.get_by_text("New paragraph.", exact=True)).to_be_visible()
+    expect(page.locator("[data-original-compare]")).to_have_attribute(
+        "data-original-enhanced", ""
+    )
     page.get_by_role("button", name="変更理由・コメントを表示する").click()
     page.get_by_role("button", name="次へ", exact=True).click()
     page.get_by_label("コメントを追加").fill("Markdown review comment")
@@ -90,10 +99,8 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
         )
     )
     page.get_by_role("link", name="ページ一覧", exact=True).click()
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "review.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     extracted = tmp_path / "exported"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(extracted)
@@ -122,6 +129,9 @@ def test_adr_sc_047_e2e_reviews_markdown_and_exported_zip(
     page.get_by_role("link", name="統合表示", exact=True).click()
     expect(page.locator(".diff-view-unified")).to_be_visible()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(
         page.frame_locator('iframe[title="変更後の元画面"]').get_by_role(
             "img", name="完了", exact=True

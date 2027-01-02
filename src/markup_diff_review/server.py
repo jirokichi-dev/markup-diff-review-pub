@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import atexit
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
@@ -16,6 +17,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import platform
 import re
 import secrets
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -145,6 +147,15 @@ from markup_diff_review.review_package import (
 from markup_diff_review.review_package_original import (
     build_original_srcdoc,
     package_original_html,
+)
+from markup_diff_review.review_response import (
+    EDITABLE_PACKAGE_FORMAT_VERSION,
+    MAX_RESPONSE_BYTES,
+    ResponseBaseline,
+    ResponseComment,
+    ResponsePage,
+    ReviewResponse,
+    ReviewResponseError,
 )
 from markup_diff_review.scanner import scan_sites
 from markup_diff_review.storage_paths import default_db_path
@@ -1377,7 +1388,10 @@ def create_app(
                 "status_filter": status_filter,
                 "status_options": _page_status_options(selected_mode),
                 "status_labels": PAGE_STATUS_LABELS,
+                # 絞り込み前の比較対象全体から状態別件数を集計する。
+                "status_counts": Counter(page.status for page in all_pages),
                 "display_mode": diff_display_mode,
+                "review_info": review_info_visibility,
                 "comparison_modes": COMPARISON_MODES,
                 "git_capability": resolved_git_capability,
                 "git_no_diff": bool(all_pages)
@@ -2123,7 +2137,7 @@ def create_app(
 
     @app.post("/review-package")
     async def export_review_package(request: Request) -> FileResponse:
-        """完了済み比較を自己完結した閲覧専用ZIPとして返す。
+        """完了済み比較を自己完結したレビューZIPとして返す。
 
         Args:
             request: ページ一覧のURLエンコード済みフォーム要求。
@@ -2160,6 +2174,7 @@ def create_app(
                 archive_path,
                 state,
                 comparison_id=comparison_id,
+                editable=form.get("editable") == "1",
             )
         except ReviewPackageInputError as exc:
             temporary_directory.cleanup()
@@ -2171,7 +2186,7 @@ def create_app(
             )
             raise HTTPException(
                 status_code=500,
-                detail=translate("閲覧専用ZIPを作成できませんでした。"),
+                detail=translate("レビューZIPを作成できませんでした。"),
             ) from exc
 
         return FileResponse(
@@ -2181,6 +2196,52 @@ def create_app(
             headers={"Cache-Control": "no-store"},
             background=BackgroundTask(temporary_directory.cleanup),
         )
+
+    @app.post("/review-response")
+    async def import_review_response(
+        request: Request, db_path: str, comparison_job: str | None = None
+    ) -> JSONResponse:
+        """requestのJSONをdb_pathへ取り込み、comparison_jobの一覧を更新する。"""
+        path = Path(db_path).expanduser()
+        if not path.is_file():
+            raise HTTPException(
+                400, detail=translate("出力元のコメントDBを指定してください。")
+            )
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise HTTPException(
+                    413, detail=translate("コメントJSONが大きすぎます。")
+                )
+        try:
+            response = ReviewResponse.parse(bytes(raw))
+            applied, skipped = await run_in_threadpool(
+                lambda: CommentRepository(
+                    path, initialize=False
+                ).import_review_response(response)
+            )
+        except ReviewResponseError as exc:
+            raise HTTPException(
+                409,
+                detail=translate(
+                    "コメントJSONを取り込めません。対象や変更内容を確認してください。"
+                )
+                + f" ({exc})",
+            ) from exc
+        except (OSError, sqlite3.Error) as exc:
+            raise HTTPException(
+                400, detail=translate("出力元のコメントDBを指定してください。")
+            ) from exc
+        completed = job_manager.get_result(comparison_job) if comparison_job else None
+        if completed is not None:
+            _, payload = completed
+            if (
+                isinstance(payload, _ComparisonJobPayload)
+                and payload.state.db_path.resolve() == path.resolve()
+            ):
+                payload.request_list_refresh()
+        return JSONResponse({"applied": applied, "skipped": skipped})
 
     @app.post("/review-settings")
     async def save_review_settings(request: Request) -> RedirectResponse:
@@ -3297,12 +3358,15 @@ def build_page_detail(
     )
 
 
-def export_comparison_to_path(destination: Path, state: ReviewState) -> None:
+def export_comparison_to_path(
+    destination: Path, state: ReviewState, *, editable: bool = False
+) -> None:
     """CLIの比較入力から閲覧専用ZIPを同期的に生成する。
 
     Args:
         destination: 完成ZIPの出力先。
         state: CLI引数で指定された比較条件。
+        editable: Trueの場合はコメント編集と返却に対応する。
     """
     # Web UIと同じ形式設定を適用し、CLIが作ったセッションだけを閉じる。
     settings = _application_settings(state)
@@ -3314,7 +3378,10 @@ def export_comparison_to_path(destination: Path, state: ReviewState) -> None:
         if state.comparison_mode != "generated_sites":
             state = _git_comparison_state(state, session_store)
         export_review_package_to_path(
-            destination, state, allow_empty=state.comparison_mode == "git_revisions"
+            destination,
+            state,
+            allow_empty=state.comparison_mode == "git_revisions",
+            editable=editable,
         )
     finally:
         session_store.close()
@@ -3326,6 +3393,7 @@ def export_review_package_to_path(
     *,
     comparison_id: str | None = None,
     allow_empty: bool = False,
+    editable: bool = False,
 ) -> None:
     """Web UIとCLIで共通する比較結果の読み込みとZIP生成を行う。
 
@@ -3334,6 +3402,7 @@ def export_review_package_to_path(
         state: サイトルートとコメントDBを含む比較条件。
         comparison_id: HTTPのダウンロード名と共有する任意の比較識別子。
         allow_empty: 正常な空結果もZIPへ出力する場合はTrue。
+        editable: Trueの場合は出力元DBに基準情報を登録する編集可能形式。
     """
     try:
         review_settings = _application_settings(state, migrate=True).review_settings
@@ -3357,6 +3426,7 @@ def export_review_package_to_path(
         comparison_id=comparison_id,
         created_at=created_at,
         review_settings=review_settings,
+        editable=editable,
     )
     LOGGER.info(
         "Review package export completed mode=%s pages=%d comparison=%s",
@@ -3375,6 +3445,7 @@ def _write_review_package_archive(
     comparison_id: str,
     created_at: str,
     review_settings: ReviewSettings | None = None,
+    editable: bool = False,
 ) -> None:
     """比較状態から閲覧専用HTML、画像、manifestを持つZIPを作る。
 
@@ -3386,6 +3457,7 @@ def _write_review_package_archive(
         comparison_id: パッケージ内で不変の比較識別子。
         created_at: UTCのISO 8601作成日時。
         review_settings: 一覧・詳細・manifestで共有する検出設定。
+        editable: 編集可能形式を生成する場合はTrue。
     """
     # 同梱ページの候補一覧を共通資産に1回だけ持たせる。
     page_stems = {
@@ -3423,6 +3495,7 @@ def _write_review_package_archive(
         "assets/review-package-original.js": (_review_package_original_javascript()),
     }
     manifest_pages: list[dict[str, object]] = []
+    response_pages: list[ResponsePage] = []
     page_views: list[ReviewPackagePageView] = []
     site_pages_by_path = {page.relative_path: page for page in site_pages}
 
@@ -3498,6 +3571,8 @@ def _write_review_package_archive(
             ):
                 html = template.render(
                     export_mode=True,
+                    editable_review=editable,
+                    review_page_path=detail.summary.relative_path,
                     asset_prefix="../assets",
                     index_url="../index.html",
                     state=state,
@@ -3522,6 +3597,8 @@ def _write_review_package_archive(
                 "original_compare.html"
             ).render(
                 export_mode=True,
+                editable_review=editable,
+                review_page_path=detail.summary.relative_path,
                 export_allows_frames=True,
                 asset_prefix="../assets",
                 index_url="../index.html",
@@ -3560,9 +3637,23 @@ def _write_review_package_archive(
                         **original_paths,
                     },
                     "diff_block_ids": list(diff_block_ids),
-                    "comments": _review_package_comments(export_detail),
+                    "comments": _review_package_comments(
+                        export_detail, editable=editable
+                    ),
                 }
             )
+            if editable:
+                response_pages.append(
+                    ResponsePage(
+                        summary.relative_path,
+                        diff_block_ids,
+                        tuple(
+                            ResponseComment.from_comment(comment)
+                            for diff_id in diff_block_ids
+                            for comment in detail.comments_by_block.get(diff_id, ())
+                        ),
+                    )
+                )
             view_diff_count = export_detail.summary.diff_count
             view_comment_count = export_detail.summary.comment_count
 
@@ -3583,12 +3674,17 @@ def _write_review_package_archive(
     )
     index_html = TEMPLATES.env.get_template("review_package_index.html").render(
         export_mode=True,
+        editable_review=editable,
         asset_prefix="assets",
         comparison_id=comparison_id,
         created_at=created_at,
         comparison_mode_label=translate(COMPARISON_MODE_LABELS[state.comparison_mode]),
         comparison_metadata_items=comparison_metadata_items,
-        format_version=REVIEW_PACKAGE_FORMAT_VERSION,
+        format_version=(
+            EDITABLE_PACKAGE_FORMAT_VERSION
+            if editable
+            else REVIEW_PACKAGE_FORMAT_VERSION
+        ),
         pages=tuple(page_views),
         total_diffs=sum(page.diff_count or 0 for page in page_views),
         total_comments=sum(page.comment_count or 0 for page in page_views),
@@ -3597,15 +3693,42 @@ def _write_review_package_archive(
     )
     files["index.html"] = index_html.encode("utf-8")
 
-    write_review_package(
-        destination,
-        comparison_id=comparison_id,
-        created_at=created_at,
-        comparison_mode=state.comparison_mode,
-        comparison_metadata=comparison_metadata,
-        pages=manifest_pages,
-        files=files,
-    )
+    baseline_sha256 = None
+    repository = None
+    if editable:
+        baseline = ResponseBaseline(comparison_id, tuple(response_pages))
+        baseline_sha256 = baseline.sha256
+        files["assets/review-response-data.js"] = (
+            "globalThis.reviewResponseBaseline = "
+            + json.dumps(
+                {
+                    **json.loads(baseline.serialized()),
+                    "baseline_sha256": baseline_sha256,
+                },
+                ensure_ascii=True,
+            )
+            + ";\n"
+        ).encode("utf-8")
+        files["assets/review-response.js"] = (
+            static / "review-response.js"
+        ).read_bytes()
+        repository = CommentRepository(state.db_path)
+        repository.register_review_export(baseline)
+    try:
+        write_review_package(
+            destination,
+            comparison_id=comparison_id,
+            created_at=created_at,
+            comparison_mode=state.comparison_mode,
+            comparison_metadata=comparison_metadata,
+            pages=manifest_pages,
+            files=files,
+            baseline_sha256=baseline_sha256,
+        )
+    except Exception:
+        if repository is not None:
+            repository.cancel_review_export(comparison_id)
+        raise
 
 
 def _review_package_original_javascript() -> bytes:
@@ -3847,11 +3970,14 @@ def _review_package_diff_block_ids(detail: PageDetail) -> tuple[str, ...]:
     )
 
 
-def _review_package_comments(detail: PageDetail) -> list[dict[str, object]]:
+def _review_package_comments(
+    detail: PageDetail, *, editable: bool = False
+) -> list[dict[str, object]]:
     """ページ内コメントを差分ID付きの保存形式へ変換する。
 
     Args:
         detail: エクスポート対象のページ詳細。
+        editable: 編集可能形式では既存コメントのIDも含める。
 
     Returns:
         作成順を維持したコメントレコード列。
@@ -3861,6 +3987,7 @@ def _review_package_comments(detail: PageDetail) -> list[dict[str, object]]:
         for comment in detail.comments_by_block.get(diff_block_id, ()):
             records.append(
                 {
+                    **({"comment_id": str(comment.id)} if editable else {}),
                     "diff_block_id": diff_block_id,
                     "body": comment.body,
                     "author": comment.author,

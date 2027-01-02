@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 開発専用の自己署名MSIXをインストールし、起動、永続化パス、アンインストールを検証する。
 
@@ -72,6 +72,8 @@ try {
 
     # 実署名を残したままPNGを改ざんし、初回登録前と登録済みの両経路で拒否を確認する。
     Copy-Item -LiteralPath $previousMsixPath -Destination $tamperedMsixPath -Force
+    # Windows PowerShell 5.1ではZipArchiveModeの定義も明示的に読み込む。
+    Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [System.IO.Compression.ZipFile]::Open(
         $tamperedMsixPath, [System.IO.Compression.ZipArchiveMode]::Update)

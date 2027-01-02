@@ -392,6 +392,7 @@ def run_package(
             str(scratch / "empty.sqlite3"),
             "--export-zip",
             str(bundle),
+            "--read-only-zip",
             *(["--lang", language] if language else []),
         ],
         cwd=scratch,

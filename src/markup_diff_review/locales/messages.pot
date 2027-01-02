@@ -497,7 +497,8 @@ msgstr ""
 msgid "キャプション"
 msgstr ""
 
-#: templates/comment_controls.html templates/file_switch.html templates/page.html
+#: static/review-response.js templates/comment_controls.html templates/file_switch.html
+#: templates/page.html
 msgid "キャンセル"
 msgstr ""
 
@@ -510,7 +511,7 @@ msgstr ""
 msgid "コメント ("
 msgstr ""
 
-#: templates/page.html
+#: static/review-response.js templates/page.html
 #, python-format
 msgid "コメント (%(count)s)"
 msgstr ""
@@ -539,6 +540,59 @@ msgstr ""
 msgid "コメントDBを開けないか、保存内容を読み取れなかった。"
 msgstr ""
 
+#: templates/index.html
+msgid "コメントJSON"
+msgstr ""
+
+#: server.py static/review-response.js
+msgid "コメントJSONが大きすぎます。"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントJSONのダウンロードを確認してください。"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントJSONの対象または変更履歴が一致しません。"
+msgstr ""
+
+#: templates/review_response_controls.html
+msgid "コメントJSONを保存"
+msgstr ""
+
+#: static/app.js
+msgid "コメントJSONを取り込み中"
+msgstr ""
+
+#: templates/index.html
+msgid "コメントJSONを取り込む"
+msgstr ""
+
+#: static/app.js
+msgid "コメントJSONを取り込めません。"
+msgstr ""
+
+#: server.py
+msgid "コメントJSONを取り込めません。対象や変更内容を確認してください。"
+msgstr ""
+
+#: static/app.js
+#, python-format
+msgid "コメントJSONを取り込んだ（適用%(applied)s件、再取込%(skipped)s件）。"
+msgstr ""
+
+#: templates/review_response_controls.html
+msgid "コメントJSONを読み込む"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントJSONを読み込めませんでした。"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントJSONを読み込んだ。"
+msgstr ""
+
 #: server.py
 msgid "コメントが見つかりません。"
 msgstr ""
@@ -551,23 +605,51 @@ msgstr ""
 msgid "コメントのページまたは差分ブロックが一致しません。"
 msgstr ""
 
-#: templates/original_compare.html
+#: static/review-response.js
+msgid "コメントの変更が競合した。入力を確認してください。"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントをブラウザに保存した。"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントをブラウザに保存できる。"
+msgstr ""
+
+#: static/review-response.js templates/original_compare.html
 msgid "コメントを保存"
 msgstr ""
 
-#: templates/page.html
+#: static/review-response.js
+msgid "コメントを保存できませんでした。"
+msgstr ""
+
+#: static/review-response.js templates/page.html
 msgid "コメントを書く"
+msgstr ""
+
+#: templates/review_response_controls.html
+msgid "コメントを読み込み中"
+msgstr ""
+
+#: static/review-response.js
+msgid "コメントを読み込めませんでした。"
 msgstr ""
 
 #: templates/original_compare.html
 msgid "コメントを追加"
 msgstr ""
 
-#: templates/comment_controls.html templates/page.html
+#: templates/review_package_index.html
+msgid "コメントを追加・編集し、JSONで保存・返却できる。"
+msgstr ""
+
+#: static/review-response.js templates/comment_controls.html templates/page.html
 msgid "コメント本文"
 msgstr ""
 
-#: server.py
+#: server.py static/review-response.js
 msgid "コメント本文が必要です。"
 msgstr ""
 
@@ -672,12 +754,16 @@ msgstr ""
 msgid "フォルダー選択を開けません。パスを直接入力してください。"
 msgstr ""
 
+#: static/review-response.js
+msgid "ブラウザに保存できない。移動前にコメントJSONを保存してください。"
+msgstr ""
+
 #: templates/settings.html
 msgid "ブラウザの言語に従う"
 msgstr ""
 
 #: cli.py
-msgid "ブラウザを起動せず閲覧専用ZIPを保存して終了"
+msgid "ブラウザを起動せずレビューZIPを保存して終了"
 msgstr ""
 
 #: server.py
@@ -749,6 +835,23 @@ msgstr ""
 msgid "リンク属性の変更"
 msgstr ""
 
+#: cli.py
+#, python-format
+msgid "レビューZIPを作成できない: %(error)s"
+msgstr ""
+
+#: server.py
+msgid "レビューZIPを作成できませんでした。"
+msgstr ""
+
+#: templates/index.html
+msgid "レビューZIPを出力"
+msgstr ""
+
+#: templates/review_response_controls.html
+msgid "レビューコメントの保存と返却"
+msgstr ""
+
 #: templates/index.html
 msgid "レビュー対象"
 msgstr ""
@@ -817,11 +920,12 @@ msgstr ""
 msgid "位置情報なし"
 msgstr ""
 
-#: templates/original_compare.html templates/page.html templates/review_package_index.html
+#: static/review-response.js templates/original_compare.html templates/page.html
+#: templates/review_package_index.html
 msgid "作成日時"
 msgstr ""
 
-#: templates/comment_controls.html templates/page.html
+#: static/review-response.js templates/comment_controls.html templates/page.html
 msgid "保存"
 msgstr ""
 
@@ -928,6 +1032,10 @@ msgstr ""
 msgid "出力できる比較結果がありません。"
 msgstr ""
 
+#: server.py
+msgid "出力元のコメントDBを指定してください。"
+msgstr ""
+
 #: cli.py
 msgid "出力先にはログとDBとは別のパスを指定する。"
 msgstr ""
@@ -1008,6 +1116,10 @@ msgstr ""
 
 #: server.py
 msgid "取り消し線の範囲または位置"
+msgstr ""
+
+#: templates/index.html
+msgid "取り込む"
 msgstr ""
 
 #: cli.py
@@ -1277,6 +1389,14 @@ msgstr ""
 msgid "技術詳細"
 msgstr ""
 
+#: templates/review_response_controls.html
+msgid "投稿者名"
+msgstr ""
+
+#: static/review-response.js
+msgid "投稿者名を入力してください。"
+msgstr ""
+
 #: templates/index.html
 msgid "担当者"
 msgstr ""
@@ -1385,7 +1505,7 @@ msgstr ""
 msgid "更新後（追加）"
 msgstr ""
 
-#: templates/original_compare.html templates/page.html
+#: static/review-response.js templates/original_compare.html templates/page.html
 msgid "更新日時"
 msgstr ""
 
@@ -1401,7 +1521,7 @@ msgstr ""
 msgid "未解決へ戻す"
 msgstr ""
 
-#: templates/comment_controls.html
+#: static/review-response.js templates/comment_controls.html
 msgid "未解決（open）"
 msgstr ""
 
@@ -1743,7 +1863,11 @@ msgid "状態"
 msgstr ""
 
 #: templates/index.html
-msgid "状態フィルター"
+msgid "状態フィルターを適用しています。"
+msgstr ""
+
+#: templates/index.html
+msgid "状態フィルター（全体件数）"
 msgstr ""
 
 #: comparison_job.py
@@ -1864,8 +1988,12 @@ msgstr ""
 msgid "統合表示"
 msgstr ""
 
-#: templates/comment_controls.html
+#: static/review-response.js templates/comment_controls.html
 msgid "編集"
+msgstr ""
+
+#: templates/review_package_index.html
+msgid "編集可能レビュー"
 msgstr ""
 
 #: templates/page.html
@@ -1960,7 +2088,7 @@ msgstr ""
 msgid "解決済みにする"
 msgstr ""
 
-#: templates/comment_controls.html
+#: static/review-response.js templates/comment_controls.html
 msgid "解決済み（resolved）"
 msgstr ""
 
@@ -1996,6 +2124,10 @@ msgstr ""
 msgid "起動時にブラウザを自動で開くかどうか"
 msgstr ""
 
+#: cli.py
+msgid "返却コメントJSONを出力元DBへ取り込む"
+msgstr ""
+
 #: static/app.js static/file-switch.js static/review-package.js templates/original_compare.html
 #: templates/page.html
 msgid "追加"
@@ -2020,6 +2152,10 @@ msgstr ""
 
 #: templates/index.html
 msgid "適用"
+msgstr ""
+
+#: templates/index.html
+msgid "適用中"
 msgstr ""
 
 #: templates/index.html
@@ -2063,21 +2199,12 @@ msgstr ""
 msgid "開始待ち"
 msgstr ""
 
-#: cli.py
-#, python-format
-msgid "閲覧専用ZIPを作成できない: %(error)s"
-msgstr ""
-
-#: server.py
-msgid "閲覧専用ZIPを作成できませんでした。"
-msgstr ""
-
-#: templates/index.html
-msgid "閲覧専用ZIPを出力"
-msgstr ""
-
 #: templates/review_package_index.html
 msgid "閲覧専用レビュー"
+msgstr ""
+
+#: cli.py
+msgid "閲覧専用形式でZIPを出力する（公開プレビューなど）"
 msgstr ""
 
 #: templates/original_compare.html

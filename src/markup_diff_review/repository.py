@@ -5,11 +5,18 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
 from markup_diff_review.models import Comment, CommentStatus, ReviewSettings
+from markup_diff_review.review_response import (
+    ResponseBaseline,
+    ResponseComment,
+    ReviewResponse,
+    ReviewResponseError,
+)
 
 COMMENT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS comments (
@@ -28,6 +35,20 @@ ON comments(page_path);
 
 CREATE INDEX IF NOT EXISTS idx_comments_block
 ON comments(page_path, diff_block_id);
+
+CREATE TABLE IF NOT EXISTS review_response_exports (
+  comparison_id TEXT PRIMARY KEY,
+  baseline_sha256 TEXT NOT NULL,
+  baseline_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS review_response_receipts (
+  comparison_id TEXT NOT NULL,
+  operation_id TEXT NOT NULL,
+  operation_sha256 TEXT NOT NULL,
+  comment_id INTEGER NOT NULL,
+  PRIMARY KEY (comparison_id, operation_id)
+);
 
 CREATE TABLE IF NOT EXISTS review_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -48,15 +69,18 @@ CREATE TABLE IF NOT EXISTS review_settings (
 class CommentRepository:
     """SQLiteコメントDBとレビュー全体設定の永続化を担当する。"""
 
-    def __init__(self, db_path: Path) -> None:
+    def __init__(self, db_path: Path, *, initialize: bool = True) -> None:
         """リポジトリを初期化し、コメントと設定のテーブルを作成する。
 
         Args:
             db_path: コメントDBのSQLiteファイルパス。
+            initialize: Falseの場合は既存DBの照合・取込だけを行う。
         """
         self.db_path = db_path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.initialize()
+        self._create_database = initialize
+        if initialize:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self.initialize()
 
     def initialize(self) -> None:
         """SQLiteスキーマを作成する。
@@ -262,6 +286,128 @@ class CommentRepository:
             raise KeyError(f"comment not found: {comment_id}")
         return self.get_comment(comment_id)
 
+    def register_review_export(self, baseline: ResponseBaseline) -> None:
+        """編集可能ZIPのbaselineを出力元のDBに登録する。"""
+        with self._connect() as connection:
+            connection.execute(
+                "INSERT INTO review_response_exports VALUES (?, ?, ?)",
+                (baseline.comparison_id, baseline.sha256, baseline.serialized()),
+            )
+
+    def cancel_review_export(self, comparison_id: str) -> None:
+        """出力に失敗したcomparison_idの未使用登録を取り消す。"""
+        with self._connect() as connection:
+            connection.execute(
+                """DELETE FROM review_response_exports WHERE comparison_id = ?
+                AND NOT EXISTS (SELECT 1 FROM review_response_receipts WHERE comparison_id = ?)""",
+                (comparison_id, comparison_id),
+            )
+
+    def import_review_response(self, response: ReviewResponse) -> tuple[int, int]:
+        """responseの変更を一括適用し、新規適用数と再取込の省略数を返す。"""
+        applied = skipped = 0
+        with self._connect() as connection:
+            # 通常のコメント操作と競合検証・更新を同じ書込トランザクションに置く。
+            connection.execute("BEGIN IMMEDIATE")
+            if (
+                connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'review_response_exports'"
+                ).fetchone()
+                is None
+            ):
+                raise ReviewResponseError(
+                    "Response does not belong to this comment database."
+                )
+            registered = connection.execute(
+                "SELECT * FROM review_response_exports WHERE comparison_id = ?",
+                (response.comparison_id,),
+            ).fetchone()
+            if (
+                registered is None
+                or registered["baseline_sha256"] != response.baseline_sha256
+            ):
+                raise ReviewResponseError(
+                    "Response does not belong to this comment database."
+                )
+            baseline = ResponseBaseline.from_serialized(registered["baseline_json"])
+            changes = response.changes(baseline)
+            for change in changes:
+                op = change.operation
+                receipt = connection.execute(
+                    "SELECT * FROM review_response_receipts WHERE comparison_id = ? AND operation_id = ?",
+                    (response.comparison_id, op.operation_id),
+                ).fetchone()
+                if receipt is not None:
+                    if receipt["operation_sha256"] != op.sha256:
+                        raise ReviewResponseError(
+                            "An imported operation has different content."
+                        )
+                    skipped += 1
+                    continue
+                after = change.after
+                if change.before is None:
+                    cursor = connection.execute(
+                        """INSERT INTO comments (page_path, diff_block_id, author, body, status, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            after.page_path,
+                            after.diff_block_id,
+                            after.author,
+                            after.body,
+                            after.status,
+                            after.created_at,
+                            after.updated_at,
+                        ),
+                    )
+                    comment_id = cursor.lastrowid
+                else:
+                    comment_id = self._response_comment_id(
+                        connection, response.comparison_id, op.comment_key
+                    )
+                    row = connection.execute(
+                        "SELECT * FROM comments WHERE id = ?", (comment_id,)
+                    ).fetchone()
+                    if (
+                        row is None
+                        or replace(
+                            ResponseComment.from_comment(_row_to_comment(row)),
+                            comment_key=op.comment_key,
+                        )
+                        != change.before
+                    ):
+                        raise ReviewResponseError(
+                            "A target comment has changed or been deleted."
+                        )
+                    connection.execute(
+                        "UPDATE comments SET body = ?, updated_at = ? WHERE id = ?",
+                        (after.body, after.updated_at, comment_id),
+                    )
+                if comment_id is None:
+                    raise ReviewResponseError(
+                        "Failed to identify the imported comment."
+                    )
+                connection.execute(
+                    "INSERT INTO review_response_receipts VALUES (?, ?, ?, ?)",
+                    (response.comparison_id, op.operation_id, op.sha256, comment_id),
+                )
+                applied += 1
+        return applied, skipped
+
+    @staticmethod
+    def _response_comment_id(
+        connection: sqlite3.Connection, comparison_id: str, comment_key: str
+    ) -> int:
+        """connection内のcomparison_idのcomment_keyを実際のDB IDへ解決する。"""
+        if comment_key.startswith("base-"):
+            return int(comment_key.removeprefix("base-"))
+        receipt = connection.execute(
+            "SELECT comment_id FROM review_response_receipts WHERE comparison_id = ? AND operation_id = ?",
+            (comparison_id, comment_key.removeprefix("new-")),
+        ).fetchone()
+        if receipt is None:
+            raise ReviewResponseError("The new comment has not been imported.")
+        return int(receipt["comment_id"])
+
     def get_review_settings(self) -> ReviewSettings:
         """レビュー全体の差分検出設定を取得する。
 
@@ -331,7 +477,13 @@ class CommentRepository:
             sqlite3.Rowを返すよう設定済みのSQLite接続。
         """
         # トランザクション終了時も接続が残るため、外側で明示的に閉じる。
-        with closing(sqlite3.connect(self.db_path)) as connection:
+        # 通常の接続契約を維持し、返却専用の既存DB接続だけ作成を禁止する。
+        opened = (
+            sqlite3.connect(self.db_path)
+            if self._create_database
+            else sqlite3.connect(f"{self.db_path.resolve().as_uri()}?mode=rw", uri=True)
+        )
+        with closing(opened) as connection:
             connection.row_factory = sqlite3.Row
             with connection:
                 yield connection

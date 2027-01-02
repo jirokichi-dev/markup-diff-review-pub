@@ -4,9 +4,9 @@
 
 link:README.adoc[日本語]
 
-Markup Diff Review shows two versions of a document or documentation site side by side in your browser so you can see what changed in the text and tables. It compares generated HTML sites and Git-tracked AsciiDoc and Markdown files, and lets you leave comments on individual changes. Comparison and comment storage happen on your computer. You can share the results as a read-only ZIP.
+Markup Diff Review shows two versions of a document or documentation site side by side in your browser so you can see what changed in the text and tables. It compares generated HTML sites and Git-tracked AsciiDoc and Markdown files, and lets you leave comments on individual changes. Comparison and comment storage happen on your computer. You can share the results as a review ZIP with editable comments.
 
-image::docs/images/markup-diff-review-demo.gif[Demo showing a comparison, a comment on a change, and sharing the review as a read-only ZIP]
+image::docs/images/markup-diff-review-demo.gif[Demo of an earlier version showing a comparison, a comment on a change, and sharing a ZIP]
 
 <<try-sample,Try the sample used in the demo>>
 
@@ -24,18 +24,18 @@ Open ``example/1.0/setup.html`` from the page list and select *Compare original 
 
 == Releases and support
 
-Source distributions are available through GitHub Releases, starting with v1.0.0. Use this repository's GitHub Issues for questions and bug reports. ``jirokichi`` handles updates, support, and release decisions. Published source archives and their release records are generally retained as issued.
+Source distributions started with v1.0.0. On https://github.com/jirokichi-dev/markup-diff-review-pub/releases[GitHub Releases], choose the latest stable release or the earlier version you need, and download *Source code (zip)* or *Source code (tar.gz)*. Use this repository's https://github.com/jirokichi-dev/markup-diff-review-pub/issues[GitHub Issues] for questions and bug reports. ``jirokichi`` handles updates, support, and release decisions. Published source archives and their release records are generally retained as issued.
 
 == Start the app
 
-Download and extract the source ZIP from GitHub Releases. With Python 3.12 or later and uv installed, run this command from the folder containing ``pyproject.toml``.
+Download and extract the *Source code (zip)* archive from https://github.com/jirokichi-dev/markup-diff-review-pub/releases[GitHub Releases]. With Python 3.12 or later and uv installed, run this command from the folder containing ``pyproject.toml``.
 
 [source,bash]
 ----
 uv run --locked --no-dev markup-diff-review
 ----
 
-Open ``http://localhost:8765`` in your browser. Documents, the comment database, and local paths stay on your computer. Run one instance per operating system user on each device. Press Ctrl+C in the terminal that started the app to stop it.
+Open ``http://localhost:8765`` in your browser. Documents, the comment database, and local paths stay on your computer. Run one instance per operating system user on each device. Press Ctrl+C in the terminal that started the app to stop it. On macOS/Linux, the first Ctrl+C during a comparison cancels the comparison and keeps the web service running. To stop the app, wait at least one second and press Ctrl+C again.
 
 == Display language
 
@@ -43,13 +43,15 @@ In *Settings*, choose *Follow browser language*, *日本語*, or *English* under
 
 == Compare and review
 
+The page list shows total counts for each HTML status in the current comparison. Select the statuses to display and choose *Apply* to filter the saved comparison results. In a two-revision Git comparison, the counts cover the changed documents detected by Git.
+
 *Japanese diff highlights (beta)* in the page list uses the installed Node.js runtime to find Japanese word boundaries. The standard highlighting is the default. Selecting word-level highlighting applies it to both *Diff details* and *Compare original views* for the current comparison. You can also change it from *Diff details*.
 
-When opening the original views without a selected diff, use *Next* in standard or focus mode to start at the first diff. The same navigation is available in read-only ZIPs.
+When opening the original views without a selected diff, use *Next* in standard or focus mode to start at the first diff. The same navigation is available in review ZIPs.
 
-In *Diff details*, open the information icon for the file, heading location, and technical details, or the comment icon to view and add comments. The icons appear at the right of the after heading when the comparison is side by side, and at the right of the before heading when it is stacked. The same controls work in read-only ZIPs for viewing comments.
+In *Diff details*, open the information icon for the file, heading location, and technical details, or the comment icon to view and add comments. The icons appear at the right of the after heading when the comparison is side by side, and at the right of the before heading when it is stacked. The same controls work in review ZIPs for viewing, adding and editing comments.
 
-Use *Switch file* in *Diff details* or *Compare original views* to find another file in the same comparison. In *Focus mode* and on narrow screens in the original views, open it from *More*. You can also switch between included files in a read-only ZIP.
+Use *Switch file* in *Diff details* or *Compare original views* to find another file in the same comparison. In *Focus mode* and on narrow screens in the original views, open it from *More*. You can also switch between included files in a review ZIP.
 
 * *Generated sites.* Select the HTML output folders for the before and after versions.
 * *Git-tracked documents.* Compare uncommitted changes in ``.adoc``, ``.md``, or ``.markdown`` files against ``HEAD``.
@@ -65,9 +67,9 @@ Git comparisons require Git 2.30.0 or later and locally available commits. You c
 .\bin\prepare-asciidoctor-runtime.ps1
 ----
 
-Select what to compare and which comment database to use. Start the comparison, then open a diff from the results list to leave comments. Use *Global settings* to choose document formats and diff detection settings. To share a result, select *Export read-only ZIP*. Recipients can extract the ZIP and open ``index.html`` without installing the app. The package is self-contained and read-only.
+Select what to compare and which comment database to use. Start the comparison, then open a diff from the results list to leave comments. Use *Global settings* to choose document formats and diff detection settings. To share a result, select *Export review ZIP*. Recipients can extract the ZIP and open ``index.html`` without installing the app. The package is self-contained and supports offline viewing, adding comments and editing comment text. Changes can be saved in browser storage and exported or loaded as comment JSON. Use *Import comment JSON* in the app with the comment database that produced the package to import returned changes.
 
-=== Export a read-only ZIP from the command line
+=== Export a review ZIP from the command line
 
 [source,bash]
 ----
@@ -76,7 +78,7 @@ uv run markup-diff-review --document-file docs/guide.adoc --export-zip document.
 uv run markup-diff-review --git-repository . --before-ref before-review --after-ref HEAD --export-zip revisions.zip
 ----
 
-These commands compare and save the results without starting the web server or browser. To include saved comments, pass the same database to ``--db`` that you used in the web UI. If the output file already exists, the command returns an error.
+These commands compare and save the results without starting the web server or browser. To include saved comments, pass the same database to ``--db`` that you used in the web UI. If the output file already exists, the command returns an error. The default format supports comment editing. Add ``--read-only-zip`` for internal uses such as public PR previews. Import returned comments into the source database with ``markup-diff-review --db review.sqlite3 --import-review-response review-comments.json``.
 
 Standalone conversion of AsciiDoc files does not reproduce the Antora UI or resolve Antora resource IDs. A two-revision comparison detects direct changes to documents. Changes limited to included files or images do not automatically flag the documents that reference them. Conversion errors are reported separately from unchanged documents. See the link:docs/specs.adoc[supported inputs and limitations (Japanese)].
 
@@ -104,6 +106,8 @@ See the link:docs/distribution/recipient-guide.md[distribution guide (Japanese)]
 == Development checks and optional builds
 
 Install the development dependencies before running these tests or builds, even if you already run the app from source. To stop the Windows EXE, choose *Exit* from its system tray menu.
+
+On macOS and Linux, ``lint.sh`` runs Pyright for both the host platform and Windows. Lint fails if either check fails. On Windows, ``lint.ps1`` runs Pyright for the host platform.
 
 [source,bash]
 ----

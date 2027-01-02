@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v={{ static_asset_versions['app.css'] }}">
   {% endif %}
 </head>
-<body class="{% if export_mode %}review-package-page {% endif %}{% block body_class %}{% endblock %}">
+<body class="{% if export_mode %}review-package-page {% endif %}{% block body_class %}{% endblock %}"{% if editable_review %} data-review-editable data-review-page-path="{{ review_page_path or '' }}"{% endif %}>
   {% block app_header %}
   <header class="app-header">
     <div>
@@ -46,6 +46,7 @@
   </header>
   {% endblock %}
   <main class="app-main">
+    {% block review_response_toolbar %}{% if editable_review %}{% include "review_response_controls.html" %}{% endif %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
   {% if export_mode %}
@@ -56,5 +57,9 @@
   <script src="{{ url_for('static', path='/app.js') }}?v={{ static_asset_versions['app.js'] }}"></script>
   {% endif %}
   {% block extra_scripts %}{% endblock %}
+  {% if editable_review %}
+  <script src="{{ asset_prefix }}/review-response-data.js"></script>
+  <script src="{{ asset_prefix }}/review-response.js"></script>
+  {% endif %}
 </body>
 </html>

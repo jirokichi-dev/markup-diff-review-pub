@@ -541,3 +541,71 @@ def _wait_for_status(
             return last_snapshot
         time.sleep(0.005)
     raise AssertionError(f"job did not reach {statuses}: {last_snapshot}")
+
+
+@pytest.mark.scenario("ADR-SC-026")
+def test_adr_sc_026_cancels_jobs_active_at_interrupt() -> None:
+    """ADR-SC-026: 割り込み時点のジョブだけを中止し、後続ジョブを維持する。"""
+    clock = _FakeClock()
+    manager = ComparisonJobManager(clock=clock)
+    release = threading.Event()
+
+    def runner(context: ComparisonJobContext) -> ComparisonJobResult:
+        """中止判断と終了処理の順序を制御する。"""
+        context.begin_step(1)
+        assert release.wait(timeout=3)
+        return ComparisonJobResult(result_url="/result")
+
+    try:
+        first, _ = manager.start(
+            "interrupt-test-first-0001", "git_revisions", ("確認",), runner
+        )
+        clock.advance(1)
+        signal_time = clock()
+        clock.advance(1)
+        second, _ = manager.start(
+            "interrupt-test-second-0002", "git_revisions", ("確認",), runner
+        )
+        assert manager.cancel_for_interrupt(signal_time) == (first.job_id,)
+        assert manager.cancel_for_interrupt(signal_time) == ()
+        release.set()
+        assert _wait_for_status(manager, first.job_id, {"cancelled"}).cancel_requested
+        assert (
+            _wait_for_status(manager, second.job_id, {"completed"}).cancel_requested
+            is False
+        )
+    finally:
+        release.set()
+        manager.close()
+
+
+@pytest.mark.scenario("ADR-SC-038")
+def test_adr_sc_038_logs_child_process_exit_without_command(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """ADR-SC-038: 子プロセスの終了状態を生の引数・出力なしで記録する。"""
+    manager = ComparisonJobManager()
+    secret = "synthetic-private-command-and-output"
+
+    def runner(context: ComparisonJobContext) -> ComparisonJobResult:
+        """診断対象の異常終了を発生させる。"""
+        context.begin_step(1)
+        result = context.run_subprocess(
+            (sys.executable, "-c", f"import sys; print({secret!r}); sys.exit(128)"),
+            capture_output=True,
+            diagnostic_operation="git",
+        )
+        assert result.returncode == 128
+        return ComparisonJobResult(result_url="/result")
+
+    try:
+        with caplog.at_level(logging.INFO):
+            job, _ = manager.start(
+                "process-exit-test-0001", "git_revisions", ("確認",), runner
+            )
+            _wait_for_status(manager, job.job_id, {"completed"})
+        assert f"job={job.job_id} operation=git" in caplog.text
+        assert "outcome=exited returncode=128 signal=-" in caplog.text
+        assert secret not in caplog.text
+    finally:
+        manager.close()

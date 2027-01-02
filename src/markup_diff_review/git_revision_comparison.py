@@ -26,7 +26,11 @@ from markup_diff_review.comparison_session import (
     create_conversion_report,
     create_failed_conversion_report,
 )
-from markup_diff_review.comparison_job import current_job_context
+from markup_diff_review.comparison_job import (
+    ComparisonSide,
+    current_job_context,
+    process_exit_signal,
+)
 from markup_diff_review.git_asciidoc import (
     GitAsciidocError,
     _extract_head_archive,
@@ -100,8 +104,10 @@ def create_git_revision_snapshot(
     repository_root = _repository_root(repository_path)
     before_value = _required_revision(before_ref, "比較元")
     after_value = _required_revision(after_ref, "比較先")
-    before_commit = resolve_revision(repository_root, before_value)
-    after_commit = resolve_revision(repository_root, after_value)
+    before_commit = resolve_revision(
+        repository_root, before_value, comparison_side="old"
+    )
+    after_commit = resolve_revision(repository_root, after_value, comparison_side="new")
     if job_context is not None:
         job_context.begin_step(2)
     changes = changed_asciidoc_files(
@@ -156,12 +162,18 @@ def create_git_revision_snapshot(
     return snapshot
 
 
-def resolve_revision(repository_root: Path, revision: str) -> str:
+def resolve_revision(
+    repository_root: Path,
+    revision: str,
+    *,
+    comparison_side: ComparisonSide | None = None,
+) -> str:
     """HEAD、branch、tag、またはcommit IDを曖昧でないcommit IDへ解決する。
 
     Args:
         repository_root: 検証済みGitリポジトリルート。
         revision: 利用者が入力したリビジョン。
+        comparison_side: 比較元・比較先の区別。
 
     Raises:
         GitRevisionComparisonError: 解決不能またはbranch/tagが曖昧な場合。
@@ -172,7 +184,9 @@ def resolve_revision(repository_root: Path, revision: str) -> str:
     value = revision.strip()
     if value == "HEAD":
         # revision式へ対象を広げず、正確なHEADだけを直接解決する。
-        resolved = _try_resolve_commit(repository_root, value)
+        resolved = _try_resolve_commit(
+            repository_root, value, comparison_side=comparison_side
+        )
         if resolved is None:
             raise GitRevisionComparisonError(
                 "HEADをcommitへ解決できない。"
@@ -184,15 +198,21 @@ def resolve_revision(repository_root: Path, revision: str) -> str:
             raise GitRevisionComparisonError(
                 "完全修飾refはrefs/heads/またはrefs/tags/を指定する。"
             )
-        resolved = _try_resolve_commit(repository_root, value)
+        resolved = _try_resolve_commit(
+            repository_root, value, comparison_side=comparison_side
+        )
         if resolved is None:
             raise GitRevisionComparisonError(
                 f"リビジョンをcommitへ解決できない: {value}"
             )
         return resolved
 
-    branch = _try_resolve_commit(repository_root, f"refs/heads/{value}")
-    tag = _try_resolve_commit(repository_root, f"refs/tags/{value}")
+    branch = _try_resolve_commit(
+        repository_root, f"refs/heads/{value}", comparison_side=comparison_side
+    )
+    tag = _try_resolve_commit(
+        repository_root, f"refs/tags/{value}", comparison_side=comparison_side
+    )
     if branch is not None and tag is not None:
         raise GitRevisionComparisonError(
             f"branchとtagに同名のリビジョンがあるため完全修飾名を指定する: {value}"
@@ -202,7 +222,9 @@ def resolve_revision(repository_root: Path, revision: str) -> str:
     if tag is not None:
         return tag
     if COMMIT_ID_PATTERN.fullmatch(value):
-        commit = _try_resolve_commit(repository_root, value)
+        commit = _try_resolve_commit(
+            repository_root, value, comparison_side=comparison_side
+        )
         if commit is not None:
             return commit
     raise GitRevisionComparisonError(f"リビジョンをcommitへ解決できない: {value}")
@@ -442,12 +464,18 @@ def _required_revision(value: str, label: str) -> str:
     return normalized
 
 
-def _try_resolve_commit(repository_root: Path, revision: str) -> str | None:
+def _try_resolve_commit(
+    repository_root: Path,
+    revision: str,
+    *,
+    comparison_side: ComparisonSide | None = None,
+) -> str | None:
     """指定refがcommitへ解決できる場合だけobject IDを返す。
 
     Args:
         repository_root: Gitリポジトリルート。
         revision: 検証対象refまたはcommit ID。
+        comparison_side: 比較元・比較先の区別。
 
     Returns:
         完全なobject ID。解決できない場合はNone。
@@ -458,15 +486,23 @@ def _try_resolve_commit(repository_root: Path, revision: str) -> str | None:
     # ref不在とGit障害を分け、障害時に同名tag等を採用しない。
     is_ref = revision.startswith("refs/")
     if is_ref:
+        _log_revision_resolution(revision, comparison_side, "show-ref")
         existence = _run_git(
             repository_root, "show-ref", "--verify", "--quiet", "--", revision
         )
         if existence.returncode == 1:
             return None
         if existence.returncode != 0:
+            _log_revision_resolution(
+                revision,
+                comparison_side,
+                "show-ref",
+                existence.returncode,
+            )
             raise GitRevisionComparisonError(
                 f"リビジョンの存在を確認できない: {revision}"
             )
+    _log_revision_resolution(revision, comparison_side, "rev-parse")
     result = _run_git(
         repository_root,
         "rev-parse",
@@ -477,7 +513,20 @@ def _try_resolve_commit(repository_root: Path, revision: str) -> str | None:
     )
     if result.returncode != 0:
         if not is_ref and result.returncode == 1:
+            if revision == "HEAD":
+                _log_revision_resolution(
+                    revision,
+                    comparison_side,
+                    "rev-parse",
+                    result.returncode,
+                )
             return None
+        _log_revision_resolution(
+            revision,
+            comparison_side,
+            "rev-parse",
+            result.returncode,
+        )
         raise GitRevisionComparisonError(
             f"リビジョンをcommitへ解決できない: {revision}"
         )
@@ -485,6 +534,51 @@ def _try_resolve_commit(repository_root: Path, revision: str) -> str | None:
     if not value:
         raise GitRevisionComparisonError(f"Gitのcommit IDを読み取れない: {revision}")
     return value
+
+
+def _log_revision_resolution(
+    revision: str,
+    comparison_side: ComparisonSide | None,
+    operation: str,
+    returncode: int | None = None,
+) -> None:
+    """Gitの入力値を公開せず、リビジョンの解決状況を分類して記録する。
+
+    Args:
+        revision: 検証対象refまたはcommit ID。ログには種別だけを出す。
+        comparison_side: 比較元・比較先の区別。
+        operation: 固定したGit処理名。
+        returncode: 失敗時の子プロセス終了コード。開始時はNone。
+    """
+    if revision == "HEAD":
+        ref_kind = "head"
+    elif revision.startswith("refs/heads/"):
+        ref_kind = "branch"
+    elif revision.startswith("refs/tags/"):
+        ref_kind = "tag"
+    else:
+        ref_kind = "commit"
+    context = current_job_context()
+    job_id = context.job_id if context is not None else "-"
+    if returncode is None:
+        LOGGER.info(
+            "Git revision resolution started job=%s side=%s ref_kind=%s operation=%s",
+            job_id,
+            comparison_side or "-",
+            ref_kind,
+            operation,
+        )
+    else:
+        LOGGER.warning(
+            "Git revision resolution failed job=%s side=%s ref_kind=%s "
+            "operation=%s returncode=%d signal=%s",
+            job_id,
+            comparison_side or "-",
+            ref_kind,
+            operation,
+            returncode,
+            process_exit_signal(returncode),
+        )
 
 
 def _validated_source_path(value: str) -> Path:

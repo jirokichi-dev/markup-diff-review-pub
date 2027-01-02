@@ -4,9 +4,9 @@
 
 link:README.en.adoc[English]
 
-手順書やドキュメントサイトの変更前後をブラウザで並べ、本文や表のどこが変わったかを確認できるツールである。生成済みHTMLとGit管理のAsciiDoc・Markdownを対象に、差分ごとにコメントを残せる。文書の比較とコメントの保存はローカルPCで行い、レビュー結果は閲覧専用ZIPで共有できる。
+手順書やドキュメントサイトの変更前後をブラウザで並べ、本文や表のどこが変わったかを確認できるツールである。生成済みHTMLとGit管理のAsciiDoc・Markdownを対象に、差分ごとにコメントを残せる。文書の比較とコメントの保存はローカルPCで行い、レビュー結果はコメントを追加・編集できるレビューZIPで共有できる。
 
-image::docs/images/markup-diff-review-demo.gif[変更前後の比較・差分へのコメント・閲覧専用ZIPの共有を示す操作デモ]
+image::docs/images/markup-diff-review-demo.gif[変更前後の比較・差分へのコメント・ZIPの共有を示す旧版の操作デモ]
 
 <<try-sample,デモと同じサンプルで試す>>
 
@@ -22,36 +22,38 @@ uv run --locked --no-dev markup-diff-review sample/example01/old-site sample/exa
 
 ブラウザでページ一覧の``example/1.0/setup.html``を開き、「元画面比較」で手順2の変更を確認する。ブラウザが自動で開かない場合は``http://localhost:8765``へアクセスする。差分詳細に戻ると変更箇所にコメントを残せる。
 
-== 状態と問い合わせ
+== 配布と問い合わせ
 
-v1.0.0はGitHub Releaseでソースを配布する。公開時の問い合わせ窓口はこのリポジトリのGitHub Issuesとする。ローカル準備中は公開窓口未設置である。更新・問い合わせ・配布判断は``jirokichi``が担当し、配布済み各版のソースと対応記録は原則削除・上書きせず保持する。
+ソースの公開はv1.0.0から開始した。 https://github.com/jirokichi-dev/markup-diff-review-pub/releases[GitHub Releases] で最新の正式版または必要な過去の版を選び、Source code (zip)またはSource code (tar.gz)を取得できる。質問や不具合報告は、このリポジトリの https://github.com/jirokichi-dev/markup-diff-review-pub/issues[GitHub Issues] へ登録する。更新・問い合わせ・配布判断は``jirokichi``が担当し、配布済み各版のソースと対応記録は原則削除・上書きせず保持する。
 
 == 起動
 
-GitHub ReleaseからSource code (zip)を取得し、展開する。Python 3.12以上とuvを用意し、``pyproject.toml``のあるフォルダーで実行する。
+https://github.com/jirokichi-dev/markup-diff-review-pub/releases[GitHub Releases]からSource code (zip)を取得し、展開する。Python 3.12以上とuvを用意し、``pyproject.toml``のあるフォルダーで実行する。
 
 [source,bash]
 ----
 uv run --locked --no-dev markup-diff-review
 ----
 
-ブラウザで``http://localhost:8765``を開く。文書・コメントDB・利用者のローカルパスを外部サービスへ送信せず、同一端末・同一OSユーザーにつき1つだけ起動する。起動した端末でCtrl+Cを押すと停止する。
+ブラウザで``http://localhost:8765``を開く。文書・コメントDB・利用者のローカルパスを外部サービスへ送信せず、同一端末・同一OSユーザーにつき1つだけ起動する。起動した端末でCtrl+Cを押すと停止する。macOS/Linuxで比較中の場合は最初のCtrl+Cで比較を中止し、Webサービスを維持する。アプリを終了する場合は1秒以上待って再度Ctrl+Cを押す。
 
 == 表示言語 / Display language
 
-「設定」で「ブラウザの言語に従う」「日本語」「English」を選べる。設定を保存すると次の画面から反映される。閲覧専用ZIPは出力時の表示言語を保持する。
+「設定」で「ブラウザの言語に従う」「日本語」「English」を選べる。設定を保存すると次の画面から反映される。レビューZIPは出力時の表示言語を保持する。
 
-Start Markup Diff Review, open *Settings*, select *English* under *Display language*, and select *Save settings*. Use *Compare* to start a comparison, or *Export read-only ZIP* to share a result.
+Start Markup Diff Review, open *Settings*, select *English* under *Display language*, and select *Save settings*. Use *Compare* to start a comparison, or *Export review ZIP* to share a result.
 
 == 比較とレビュー
 
+ページ一覧の状態フィルターでは比較対象全体の状態別件数を確認できる。表示する状態を選択して「適用」を押すと、保存済み比較結果から絞り込む。Gitの2リビジョン比較ではGit上で変更された対象文書のHTML状態を集計する。
+
 ページ一覧の「日本語の差分強調（β）」は、既存のNode.jsで日本語の語境界を求める。標準が初期表示で、語句単位を選ぶとその比較の差分詳細と元画面比較に適用する。差分詳細でも切り替えられる。語分割の上限に達した長文では、一致する先頭と末尾を除いて変更範囲を強調する。
 
-元画面比較を差分指定なしで開くと未選択となり、標準・集中モードの「次へ」で1件目から確認できる。閲覧専用ZIPでも同じ操作を利用できる。
+元画面比較を差分指定なしで開くと未選択となり、標準・集中モードの「次へ」で1件目から確認できる。レビューZIPでも同じ操作を利用できる。
 
-差分詳細の比較欄の情報アイコンでファイル・見出し位置や技術詳細を確認し、コメントアイコンでコメントを確認・記録する。左右に並ぶ場合は更新後、上下に並ぶ場合は更新前の見出し右端にアイコンを配置する。閲覧専用ZIPでも同様に開閉できる。
+差分詳細の比較欄の情報アイコンでファイル・見出し位置や技術詳細を確認し、コメントアイコンでコメントを確認・記録する。左右に並ぶ場合は更新後、上下に並ぶ場合は更新前の見出し右端にアイコンを配置する。レビューZIPでも同様に開閉できる。
 
-差分詳細と元画面比較の「ファイルを切り替え」で、同じ比較結果の別ファイルを検索して開く。元画面比較の集中モードや狭い画面では「その他」から開く。閲覧専用ZIPでも同梱ファイルを切り替えられる。
+差分詳細と元画面比較の「ファイルを切り替え」で、同じ比較結果の別ファイルを検索して開く。元画面比較の集中モードや狭い画面では「その他」から開く。レビューZIPでも同梱ファイルを切り替えられる。
 
 * 生成済みサイト: 変更前・変更後のHTML出力フォルダーを指定する。
 * Git管理の文書: ``.adoc``、``.md``、``.markdown``の未コミット変更をHEADと比較する。
@@ -67,9 +69,9 @@ Gitを使う方式はGit 2.30.0以上とローカルに存在する対象commit�
 .\bin\prepare-asciidoctor-runtime.ps1
 ----
 
-画面で比較対象とコメントDBを指定して比較し、一覧から差分を開いてコメントする。全体設定で対象形式と差分検出設定を選択できる。「閲覧専用ZIPを出力」で出力したZIPは、展開して``index.html``を開くとアプリなしで閲覧できる。閲覧専用ZIPはコメントの編集と外部通信を提供しない。
+画面で比較対象とコメントDBを指定して比較し、一覧から差分を開いてコメントする。全体設定で対象形式と差分検出設定を選択できる。「レビューZIPを出力」で出力したZIPは、展開して``index.html``を開くとアプリなしで閲覧・コメント追加・本文編集ができる。ブラウザ内に保存し、コメントJSONを保存・読込できる。返却されたJSONは出力元のDBを指定してページ一覧の「コメントJSONを取り込む」から取り込む。レビュー中に外部通信は行わない。
 
-=== CLIから閲覧専用ZIPを保存する
+=== CLIからレビューZIPを保存する
 
 [source,bash]
 ----
@@ -78,7 +80,7 @@ uv run markup-diff-review --document-file docs/guide.adoc --export-zip document.
 uv run markup-diff-review --git-repository . --before-ref before-review --after-ref HEAD --export-zip revisions.zip
 ----
 
-Webサーバーやブラウザを起動せず、比較から保存まで実行する。保存済みコメントを含めるには画面と同じ``--db``を指定する。出力先が既に存在する場合はエラーとなる。
+Webサーバーやブラウザを起動せず、比較から保存まで実行する。保存済みコメントを含めるには画面と同じ``--db``を指定する。出力先が既に存在する場合はエラーとなる。既定は編集可能形式であり、公開PRプレビューなどで閲覧専用形式が必要な場合は``--read-only-zip``を追加する。返却されたコメントJSONは``markup-diff-review --db review.sqlite3 --import-review-response review-comments.json``で出力元DBに取り込める。
 
 AsciiDoc単体変換はAntoraのUI・resource ID参照を再現しない。2リビジョン比較ではinclude先や画像だけの変更による参照元文書の自動検出を行わない。変換エラーを変更なしと扱わない。仕様の概要は link:docs/specs.adoc[比較対象と制約] を参照する。
 
@@ -106,6 +108,8 @@ Pythonと依存パッケージは利用者の端末で各配布元から取得�
 == 開発用の検証と任意のビルド
 
 ソースの実行環境を設定済みの場合も、この節のテストやビルドには開発用の依存を用意する。Windowsで作成したEXEはタスクトレイの「終了」で停止する。
+
+macOS/Linuxの``lint.sh``は実行環境向けとWindows向けのPyright型検査を行い、いずれかが失敗するとlintも失敗する。Windowsの``lint.ps1``は実行環境向けの型検査を行う。
 
 [source,bash]
 ----

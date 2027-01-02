@@ -1,25 +1,31 @@
 """Markup Diff ReviewのCLI起動を検証するテストである。"""
 
+from contextlib import contextmanager
 import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Iterator
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 import zipfile
 
 import pytest
 import typer
-import uvicorn
 from click import unstyle
 from typer.testing import CliRunner
 
 from markup_diff_review import __version__
 from markup_diff_review import cli as cli_module
-from markup_diff_review import asciidoctor_runtime, server, windows_tray
+from markup_diff_review import asciidoctor_runtime, server, web_service, windows_tray
 from markup_diff_review.asciidoctor_runtime import (
     EXPECTED_ASCIIDOCTOR_VERSION,
     EXPECTED_NODE_VERSION,
@@ -375,13 +381,13 @@ def test_adr_sc_006_run_server_binds_configured_host_and_logs_version(
         """テスト用にuvicorn起動引数を記録する。
 
         Args:
-            args: uvicorn.runへ渡された位置引数。
-            kwargs: uvicorn.runへ渡されたキーワード引数。
+            args: コンソールサーバーへ渡された位置引数。
+            kwargs: コンソールサーバーへ渡されたキーワード引数。
         """
         uvicorn_calls.append({"args": args, "kwargs": kwargs})
 
     monkeypatch.setattr(cli_module.webbrowser, "open", fake_open)
-    monkeypatch.setattr(uvicorn, "run", fake_uvicorn_run)
+    monkeypatch.setattr(web_service, "run_console_server", fake_uvicorn_run)
     monkeypatch.setattr(
         cli_module,
         "WebServiceInstanceLock",
@@ -407,7 +413,6 @@ def test_adr_sc_006_run_server_binds_configured_host_and_logs_version(
     assert opened_urls == ["http://127.0.0.1:8765"]
     assert uvicorn_calls[0]["kwargs"]["host"] == "0.0.0.0"
     assert uvicorn_calls[0]["kwargs"]["port"] == 8765
-    assert uvicorn_calls[0]["kwargs"]["log_config"] is None
 
 
 @pytest.mark.scenario("ADR-SC-023")
@@ -459,15 +464,15 @@ def test_adr_sc_023_run_server_holds_lock_before_browser_and_uvicorn(
         """Uvicorn実行を記録する。
 
         Args:
-            args: uvicorn.runへ渡された位置引数。
-            kwargs: uvicorn.runへ渡されたキーワード引数。
+            args: コンソールサーバーへ渡された位置引数。
+            kwargs: コンソールサーバーへ渡されたキーワード引数。
         """
         events.append("uvicorn-running")
 
     monkeypatch.setattr(cli_module, "WebServiceInstanceLock", FakeInstanceLock)
     monkeypatch.setattr(cli_module.webbrowser, "open", fake_open)
     monkeypatch.setattr(server, "create_app", fake_create_app)
-    monkeypatch.setattr(uvicorn, "run", fake_uvicorn_run)
+    monkeypatch.setattr(web_service, "run_console_server", fake_uvicorn_run)
 
     cli_module.run_server(
         old_site=None,
@@ -536,7 +541,7 @@ def test_adr_sc_024_windows_gui_routes_server_through_tray(
     monkeypatch.setattr(windows_tray, "should_use_windows_tray", lambda: True)
     monkeypatch.setattr(windows_tray, "run_windows_tray_server", fake_tray)
     monkeypatch.setattr(cli_module.webbrowser, "open", fail_if_called)
-    monkeypatch.setattr(uvicorn, "run", fail_if_called)
+    monkeypatch.setattr(web_service, "run_console_server", fail_if_called)
     log_file = tmp_path / "markup-diff-review.log"
 
     cli_module.run_server(
@@ -625,7 +630,7 @@ def test_adr_sc_023_cli_reports_existing_web_service_and_exits(
 
     monkeypatch.setattr(cli_module, "WebServiceInstanceLock", RunningInstanceLock)
     monkeypatch.setattr(cli_module.webbrowser, "open", fail_if_started)
-    monkeypatch.setattr(uvicorn, "run", fail_if_started)
+    monkeypatch.setattr(web_service, "run_console_server", fail_if_started)
     log_file = tmp_path / "second-start.log"
 
     result = CliRunner().invoke(
@@ -809,8 +814,15 @@ def test_adr_sc_008_logs_unhandled_startup_error(
         ("git_revisions", True),
     ],
 )
+@pytest.mark.parametrize(
+    "read_only", [False, True], ids=["editable-default", "read-only"]
+)
 def test_adr_sc_052_cli_exports_all_comparison_modes(
-    mode: str, empty: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    mode: str,
+    empty: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    read_only: bool,
 ) -> None:
     """ADR-SC-052: 3比較方式と正常な空結果をサーバーなしでZIPへ保存する。"""
 
@@ -883,6 +895,7 @@ def test_adr_sc_052_cli_exports_all_comparison_modes(
             str(tmp_path / "review.log"),
             "--export-zip",
             str(destination),
+            *(["--read-only-zip"] if read_only else []),
         ],
     )
     assert result.exit_code == 0, result.output
@@ -892,6 +905,9 @@ def test_adr_sc_052_cli_exports_all_comparison_modes(
         assert archive.testzip() is None
         assert "index.html" in archive.namelist()
         manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["format_version"] == ("1.0" if read_only else "2.0")
+        assert ("baseline_sha256" in manifest) is not read_only
+        assert ("assets/review-response.js" in archive.namelist()) is not read_only
         assert manifest["comparison"]["mode"] == mode
         assert [row["page_path"] for row in manifest["pages"]] == (
             [] if empty else [expected_page]
@@ -918,6 +934,7 @@ def test_adr_sc_052_cli_exports_all_comparison_modes(
         (["old", "new", "--port", "8765"], "cannot be combined"),
         (["old", "new", "--no-open-browser"], "cannot be combined"),
         (["old", "new", "--check-runtime"], "cannot be combined with diagnostics"),
+        (["old", "new", "--editable-zip", "--read-only-zip"], "cannot be combined"),
     ],
 )
 def test_adr_sc_052_cli_rejects_invalid_export_arguments(
@@ -1020,3 +1037,215 @@ def _non_utf8_console_script_env() -> dict[str, str]:
     env["PYTHONUTF8"] = "0"
     env["PYTHONIOENCODING"] = "ascii"
     return env
+
+
+_CONSOLE_PROBE = """
+from functools import partial
+from pathlib import Path
+import sys
+from markup_diff_review import cli, server, git_revision_comparison as revisions
+from markup_diff_review.comparison_job import current_job_context
+from markup_diff_review.single_instance import WebServiceInstanceLock
+
+root = Path(sys.argv[1])
+marker = root / "git-child.pid"
+original_run = revisions._run_git
+
+def wait_on_first_head(repository, *arguments):
+    if arguments[-1] == "HEAD^{commit}" and not marker.exists():
+        context = current_job_context()
+        assert context is not None
+        return context.run_subprocess(
+            (sys.executable, "-c", "import os, pathlib, sys, time; pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(15)", str(marker)),
+            capture_output=True,
+            diagnostic_operation="git",
+        )
+    return original_run(repository, *arguments)
+
+revisions._run_git = wait_on_first_head
+cli.WebServiceInstanceLock = partial(WebServiceInstanceLock, root / "instance.lock")
+server.create_app = partial(server.create_app, initial_settings_path=root / "settings.sqlite3")
+cli.run_server(old_site=None, new_site=None, host="127.0.0.1", port=0,
+    db_path=root / "review.sqlite3", user="Synthetic Reviewer", log_file=root / "server.log", open_browser=False)
+"""
+
+
+def _wait_for_console(condition: Any, *, timeout_seconds: float = 10) -> Any:
+    """隔離サーバーの準備・終了状態を期限まで待つ。"""
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        result = condition()
+        if result:
+            return result
+        time.sleep(0.02)
+    raise AssertionError("隔離サーバーの待機時間を超過した。")
+
+
+def _console_request(url: str, form: dict[str, str] | None = None) -> tuple[int, bytes]:
+    """隔離WebサービスへフォームまたはGET要求を送る。"""
+    data = urlencode(form).encode() if form is not None else None
+    request = Request(url, data=data, headers={"Accept": "application/json"})
+    with urlopen(request, timeout=2) as response:
+        return response.status, response.read()
+
+
+@contextmanager
+def _isolated_console(
+    tmp_path: Path, *, via_uv: bool = False
+) -> Iterator[tuple[subprocess.Popen[Any], str]]:
+    """専用DB・ロック・新規プロセスグループで実際のCLIを起動する。"""
+    if os.name != "posix":
+        pytest.skip("POSIX端末のプロセスグループを検証する。")
+    log_file = tmp_path / "server.log"
+    source_root = Path(__file__).resolve().parents[2] / "src"
+    env = dict(os.environ, PYTHONPATH=str(source_root))
+    launcher = (sys.executable,)
+    if via_uv:
+        uv = shutil.which("uv")
+        if uv is None:
+            pytest.skip("uv起動経路の検証にuvが必要である。")
+        launcher = (uv, "run", "--offline", "--no-sync", "python")
+    with (tmp_path / "process-output.txt").open("w") as output:
+        process = subprocess.Popen(
+            (*launcher, "-c", _CONSOLE_PROBE, str(tmp_path)),
+            env=env,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            assert os.getpgid(process.pid) == process.pid
+
+            def listen_url() -> str | None:
+                """サーバーの実際のポートとHTTP起動を確認する。"""
+                if process.poll() is not None:
+                    raise AssertionError((tmp_path / "process-output.txt").read_text())
+                if not log_file.exists():
+                    return None
+                found = re.search(
+                    r"Uvicorn running on (http://127\.0\.0\.1:\d+)",
+                    log_file.read_text(),
+                )
+                if found is None:
+                    return None
+                url = found.group(1)
+                try:
+                    return url if _console_request(url + "/")[0] == 200 else None
+                except (OSError, URLError):
+                    return None
+
+            yield process, _wait_for_console(listen_url)
+        finally:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait(timeout=5)
+
+
+@pytest.mark.scenario("ADR-SC-026")
+@pytest.mark.parametrize("via_uv", [False, True])
+def test_adr_sc_026_console_interrupt_keeps_service_available(
+    tmp_path: Path, via_uv: bool
+) -> None:
+    """ADR-SC-026: 比較中のSIGINTと重複転送でHTTPを維持し、再比較・明示終了できる。"""
+    # OSの分岐を明示し、Windowsで存在しないプロセスグループAPIを型検査から除く。
+    if os.name != "posix":
+        pytest.skip("POSIX端末のプロセスグループを検証する。")
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    (repository / "demo.adoc").write_text("= Synthetic document\n")
+    for args in (
+        ("init", "-b", "main"),
+        ("add", "demo.adoc"),
+        (
+            "-c",
+            "user.name=Probe",
+            "-c",
+            "user.email=probe@example.invalid",
+            "commit",
+            "-m",
+            "synthetic",
+        ),
+    ):
+        subprocess.run(
+            ("git", "-C", str(repository), *args), check=True, capture_output=True
+        )
+    form = {
+        "comparison_mode": "git_revisions",
+        "git_repository": str(repository),
+        "before_ref": "main",
+        "after_ref": "HEAD",
+        "db_path": str(tmp_path / "review.sqlite3"),
+        "user": "Synthetic Reviewer",
+        "request_id": "console-interrupt-test-0001",
+    }
+    with _isolated_console(tmp_path, via_uv=via_uv) as (process, url):
+        status, data = _console_request(url + "/comparison-jobs", form)
+        assert status == 202
+        job = json.loads(data)["job_id"]
+        marker = tmp_path / "git-child.pid"
+        child_pid = int(
+            _wait_for_console(lambda: marker.read_text() if marker.exists() else None)
+        )
+        assert os.getpgid(child_pid) != process.pid
+        os.killpg(process.pid, signal.SIGINT)
+        if not via_uv:
+            # uv経由では実際の転送を、直接起動では転送と同じ間隔を検証する。
+            time.sleep(0.2)
+            os.killpg(process.pid, signal.SIGINT)
+
+        def cancelled() -> dict[str, Any] | None:
+            """比較の終了状態を取得する。"""
+            state = json.loads(_console_request(url + "/api/comparison-jobs/" + job)[1])
+            return state if state["status"] == "cancelled" else None
+
+        result = _wait_for_console(cancelled)
+        assert process.poll() is None
+        assert _console_request(url + result["retry_url"])[0] == 200
+        form["request_id"] = "console-interrupt-test-0002"
+        status, data = _console_request(url + "/comparison-jobs", form)
+        assert status == 202
+        retry = json.loads(data)["job_id"]
+
+        def completed() -> bool:
+            """再実行が正常終了するまで状態を確認する。"""
+            state = json.loads(
+                _console_request(url + "/api/comparison-jobs/" + retry)[1]
+            )
+            return state["status"] == "completed"
+
+        _wait_for_console(completed)
+        time.sleep(web_service.INTERRUPT_REPEAT_SECONDS)
+        os.killpg(process.pid, signal.SIGINT)
+        expected_codes = (0, 130) if via_uv else (0,)
+        assert process.wait(timeout=10) in expected_codes
+        log_text = (tmp_path / "server.log").read_text()
+        assert "action=cancel_comparison" in log_text
+        if not via_uv:
+            # 実uvの版により転送有無は異なり得る。直接起動で必ず重複を注入する。
+            assert "action=duplicate_interrupt" in log_text
+        assert "side=new ref_kind=head operation=rev-parse" in log_text
+        assert "outcome=cancelled" in log_text
+        assert "action=shutdown" in log_text
+        assert "Web service instance lock released" in log_text
+
+
+@pytest.mark.scenario("ADR-SC-026")
+@pytest.mark.parametrize("shutdown_signal", [signal.SIGINT, signal.SIGTERM])
+def test_adr_sc_026_console_shutdown_signal(
+    tmp_path: Path, shutdown_signal: signal.Signals
+) -> None:
+    """ADR-SC-026: 比較していない場合の明示的な終了シグナルを維持する。"""
+    if os.name != "posix":
+        pytest.skip("POSIX端末のプロセスグループを検証する。")
+    with _isolated_console(tmp_path) as (process, _):
+        os.killpg(process.pid, shutdown_signal)
+        expected = 0 if shutdown_signal == signal.SIGINT else -signal.SIGTERM
+        assert process.wait(timeout=10) == expected
+    log_text = (tmp_path / "server.log").read_text()
+    assert f"signal={shutdown_signal.name}" in log_text
+    assert "action=shutdown" in log_text
+    assert "Application shutdown complete" in log_text

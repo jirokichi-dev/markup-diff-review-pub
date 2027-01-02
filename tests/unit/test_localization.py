@@ -92,7 +92,8 @@ def test_adr_sc_057_cli_language_override(tmp_path: Path) -> None:
     with zipfile.ZipFile(archive_path) as archive:
         index = archive.read("index.html")
         assert b'<html lang="en">' in index
-        assert b"Read-only review" in index
+        assert b"Editable review" in index
+        assert "assets/review-response.js" in archive.namelist()
         javascript = archive.read("assets/review-package.js")
         assert b"globalThis.markupDiffMessages = " in javascript
         assert b"Count: %(count)s" in javascript

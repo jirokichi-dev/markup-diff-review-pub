@@ -1,5 +1,6 @@
 """章・節番号の検出設定をWeb UIと展開済み閲覧専用ZIPで検証する。"""
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 from typing import Protocol
@@ -62,6 +63,7 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     tmp_path: Path,
     e2e_artifact_dir: Path,
     browser_name: str,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-050: 全階層の番号無視、設定の配置・維持とZIPの操作を確認する。
 
@@ -94,6 +96,7 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     page.get_by_label("変更後サイト").fill(str(new_site))
     page.get_by_label("コメントDB").fill(str(tmp_path / "review.sqlite3"))
     page.get_by_role("button", name="比較", exact=True).click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(timeout=90_000)
     panel = page.locator(".detection-settings-panel")
     summary = page.locator(".detection-settings-summary")
     global_summary = page.locator(".global-settings-summary")
@@ -156,6 +159,9 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
         / f"adr-sc-050-adr-ui-003-number-override-{browser_name}-390x844.png",
     )
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     for side in ["old", "new"]:
         expect(
             page.frame_locator(f'iframe[data-original-diff-frame="{side}"]').locator(
@@ -165,6 +171,7 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     assert "heading_number_detection=off" in page.url
     page.get_by_role("link", name="差分詳細", exact=True).click()
     page.get_by_role("link", name="統合表示", exact=True).click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     summary.click()
     expect(page.get_by_role("combobox", name="章・節番号", exact=True)).to_have_value(
         "off"
@@ -202,10 +209,8 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     page.goto(numbers_url)
     expect(page.locator(".detail-meta")).to_contain_text("0 diffs")
     page.goto(listing_url)
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "review.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     package_dir = tmp_path / "package"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(package_dir)
@@ -219,6 +224,9 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     expect(page.locator(".detail-meta")).to_contain_text("0 diffs")
     expect(page.get_by_role("button", name="先頭の差分", exact=True)).to_be_disabled()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(page.get_by_role("button", name="先頭", exact=True)).to_be_disabled()
     for side, number in [("old", "1.1"), ("new", "2.1")]:
         frame = page.frame_locator(f'iframe[data-original-diff-frame="{side}"]')
@@ -239,6 +247,9 @@ def test_adr_sc_050_e2e_number_settings_and_review_zip(
     page.get_by_role("button", name="先頭の差分", exact=True).click()
     expect(page.locator("[data-diff-navigation-position]")).to_have_text("1 / 1")
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     assert page.url.startswith("file:")
     page.get_by_role("button", name="先頭", exact=True).click()
     for side, number in [("old", "3.2"), ("new", "4.2")]:

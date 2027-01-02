@@ -8,6 +8,37 @@ const compareButton = document.querySelector("[data-compare-button]");
 const compareMessage = document.querySelector("[data-compare-message]");
 const comparisonRequestIdPattern = /^[A-Za-z0-9_-]{16,128}$/;
 
+// フィルターの通常GET送信中は比較結果が返るまで状態を通知する。
+const statusFilterForm = document.querySelector("[data-status-filter-form]");
+const statusFilterButton = document.querySelector("[data-status-filter-button]");
+const statusFilterMessage = document.querySelector("[data-status-filter-message]");
+
+if (statusFilterForm instanceof HTMLFormElement &&
+    statusFilterButton instanceof HTMLButtonElement &&
+    statusFilterMessage instanceof HTMLElement) {
+  const setStatusFilterProcessing = (processing) => {
+    statusFilterForm.setAttribute("aria-busy", String(processing));
+    statusFilterButton.disabled = processing;
+    statusFilterButton.textContent = processing
+      ? statusFilterButton.dataset.processingLabel
+      : statusFilterButton.dataset.defaultLabel;
+    statusFilterMessage.textContent = processing
+      ? statusFilterMessage.dataset.processingMessage
+      : "";
+  };
+
+  statusFilterForm.addEventListener("submit", (event) => {
+    if (statusFilterForm.getAttribute("aria-busy") === "true") {
+      event.preventDefault();
+      return;
+    }
+    setStatusFilterProcessing(true);
+  });
+
+  // 戻る・進む操作で保存されたDOMを復元した場合も再適用できるようにする。
+  window.addEventListener("pageshow", () => setStatusFilterProcessing(false));
+}
+
 function updateComparisonMode() {
   const selected = document.querySelector('input[name="comparison_mode"]:checked');
   const mode = selected instanceof HTMLInputElement ? selected.value : "generated_sites";
@@ -926,6 +957,45 @@ document.addEventListener("original-compare-mode-change", (event) => {
   });
 });
 
+// 返却JSONは選択中のコメントDBに対してだけローカルAPIへ送る。
+const reviewResponseImport = document.querySelector("[data-review-response-import]");
+if (reviewResponseImport instanceof HTMLFormElement) {
+  const status = reviewResponseImport.querySelector("[data-review-import-status]");
+  const fileInput = reviewResponseImport.querySelector('input[type="file"]');
+  const submit = reviewResponseImport.querySelector('button[type="submit"]');
+  const params = new URLSearchParams(location.search);
+  if (params.has("review_response_applied")) {
+    const applied = params.get("review_response_applied");
+    const skipped = params.get("review_response_skipped");
+    if (status && /^\d+$/.test(applied || "") && /^\d+$/.test(skipped || "")) {
+      status.textContent = _("コメントJSONを取り込んだ（適用%(applied)s件、再取込%(skipped)s件）。", {applied, skipped});
+      reviewResponseImport.closest("details").open = true;
+    }
+    params.delete("review_response_applied");
+    params.delete("review_response_skipped");
+    history.replaceState(null, "", `${location.pathname}?${params}${location.hash}`);
+  }
+  reviewResponseImport.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!(fileInput instanceof HTMLInputElement) || !fileInput.files?.length || !(submit instanceof HTMLButtonElement)) return;
+    submit.disabled = true;
+    if (status) status.textContent = _("コメントJSONを取り込み中");
+    try {
+      const query = new URLSearchParams({db_path: reviewResponseImport.dataset.dbPath || "", comparison_job: reviewResponseImport.dataset.comparisonJob || ""});
+      const response = await fetch(`/review-response?${query}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: fileInput.files[0]});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || _("コメントJSONを取り込めません。"));
+      const url = new URL(location.href);
+      url.searchParams.set("review_response_applied", String(result.applied));
+      url.searchParams.set("review_response_skipped", String(result.skipped));
+      location.replace(url.href);
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      submit.disabled = false;
+    }
+  });
+}
+
 const originalCompare = document.querySelector("[data-original-compare]");
 
 // sandbox内の元HTMLへ親画面から安全な表示状態、差分選択、コメントを接続する。
@@ -1721,6 +1791,10 @@ if (originalCompare instanceof HTMLElement) {
       if (submit instanceof HTMLButtonElement) {
         submit.disabled = disabled;
       }
+    }
+    if (document.body.hasAttribute("data-review-editable")) {
+      originalCompare.dataset.reviewResponseDiff = target?.blockId || "";
+      originalCompare.dispatchEvent(new Event("review-response-selection"));
     }
   }
 

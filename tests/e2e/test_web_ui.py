@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 import json
 import logging
@@ -18,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 import zipfile
 
 import pytest
-from playwright.sync_api import Browser, Locator, Page, expect
+from playwright.sync_api import Browser, Error as PlaywrightError, Locator, Page, expect
 
 from markup_diff_review import __version__
 from markup_diff_review import server as server_module
@@ -39,8 +40,8 @@ SAMPLE_DIR = Path("sample") / "many-diffs"
 EDGE_CASE_FIXTURE_DIR = Path("tests") / "fixtures" / "asciidoc-edge-cases"
 VIEWPORT_NAME = "1366x900"
 # Windows CIのAsciidoctor起動遅延を許容しつつ、完了状態を条件として待機する。
-COMPARISON_JOB_START_TIMEOUT_SECONDS = 10
-COMPARISON_JOB_COMPLETION_TIMEOUT_MS = 30_000
+COMPARISON_JOB_START_TIMEOUT_SECONDS = 60
+COMPARISON_JOB_COMPLETION_TIMEOUT_MS = 90_000
 SCREEN_ID_REVIEW_TARGET_INPUT = "ADR-UI-001"
 SCREEN_ID_PAGE_LIST = "ADR-UI-002"
 SCREEN_ID_DIFF_DETAIL = "ADR-UI-003"
@@ -173,6 +174,10 @@ def _show_original_review_info(page: Page) -> None:
     Args:
         page: 元画面比較を開いたブラウザーのページ。
     """
+    # ZIPと通常UIのどちらでも操作ハンドラが登録されてからクリックする。
+    expect(page.locator("[data-original-compare]")).to_have_attribute(
+        "data-original-enhanced", ""
+    )
     toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
     toggle.click()
     expect(toggle).to_have_attribute("aria-pressed", "true")
@@ -184,13 +189,30 @@ def _assert_original_target_starts_at_scroll_margin(target: Locator) -> None:
     Args:
         target: iframe内の差分対象locator。
     """
-    metrics = target.evaluate("""element => ({
-          top: element.getBoundingClientRect().top,
-          marginTop: Number.parseFloat(
-            element.ownerDocument.defaultView.getComputedStyle(element).scrollMarginTop
-          ) || 0
-        })""")
-    assert abs(metrics["top"] - metrics["marginTop"]) < 1
+    # Chromium may update iframe coordinates after selection and navigation.
+    # Re-resolve the locator during a transient document replacement; the exact
+    # scroll-margin contract remains mandatory.
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            metrics = target.evaluate("""element => ({
+                  top: element.getBoundingClientRect().top,
+                  marginTop: Number.parseFloat(
+                    element.ownerDocument.defaultView.getComputedStyle(element).scrollMarginTop
+                  ) || 0
+                })""")
+        except PlaywrightError as error:
+            if (
+                "Execution context was destroyed" not in str(error)
+                or time.monotonic() >= deadline
+            ):
+                raise
+        else:
+            if abs(metrics["top"] - metrics["marginTop"]) < 1:
+                return
+            if time.monotonic() >= deadline:
+                assert abs(metrics["top"] - metrics["marginTop"]) < 1
+        time.sleep(0.05)
 
 
 def _assert_long_original_target_starts_in_view(target: Locator) -> None:
@@ -523,6 +545,9 @@ def test_adr_sc_015_e2e_renders_heading_anchor_id_change(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     page_path = "diff-limitations/1.0/heading-anchor-id.html"
     page.get_by_role("link", name="設定を開く", exact=True).click()
@@ -598,6 +623,9 @@ def test_adr_sc_025_e2e_overrides_diff_detection_settings_for_one_page(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     # 全体の要約と専用画面を分け、保存せず戻った値は適用しない。
     panel = page.locator(".detection-settings-panel")
@@ -636,6 +664,9 @@ def test_adr_sc_025_e2e_overrides_diff_detection_settings_for_one_page(
     expect(page.locator(".heading-anchor-changes")).to_have_count(1)
     expect(page.locator(".reference-changes")).to_have_count(0)
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(
         page.get_by_role("heading", name="元画面比較: settings.html")
     ).to_be_visible()
@@ -644,6 +675,7 @@ def test_adr_sc_025_e2e_overrides_diff_detection_settings_for_one_page(
     page.get_by_role("link", name="差分詳細").click()
     expect(page.get_by_text("このページのみ検出設定を変更中")).to_be_visible()
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     expect(page.get_by_text("このページのみ検出設定を変更中")).to_be_visible()
     assert "heading_anchor_detection=on" in page.url
     assert "link_attribute_detection=off" in page.url
@@ -708,6 +740,9 @@ def test_adr_sc_016_e2e_renders_auxiliary_and_custom_visible_text_changes(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     custom_path = "diff-limitations/1.0/custom-html.html"
     silent_path = "diff-limitations/1.0/silent-diffs.html"
@@ -772,6 +807,9 @@ def test_adr_sc_017_e2e_detects_inline_semantics_and_image_position(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     silent_path = "diff-limitations/1.0/silent-diffs.html"
     inline_image_path = "diff-limitations/1.0/inline-image-position.html"
@@ -845,6 +883,9 @@ def test_adr_sc_018_e2e_renders_block_structure_changes(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     silent_path = "diff-limitations/1.0/silent-diffs.html"
     expect(_page_row(page, silent_path).get_by_text("modified")).to_be_visible()
@@ -906,6 +947,9 @@ def test_adr_sc_019_e2e_renders_nested_list_and_adjacent_tables(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     nested_path = "diff-limitations/1.0/nested-list.html"
     expect(_page_row(page, nested_path).get_by_text("modified")).to_be_visible()
@@ -971,6 +1015,9 @@ def test_adr_sc_020_e2e_highlights_japanese_inline_diff_in_both_modes(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     page_path = "diff-limitations/1.0/japanese-inline-diff.html"
     expect(_page_row(page, page_path).get_by_text("modified")).to_be_visible()
@@ -1018,6 +1065,7 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
     tmp_path: Path,
     e2e_artifact_dir: Path,
     browser_name: str,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-055: 選択位置・コメントを保持して語句強調を切り替える。"""
     for side, body in (("old", "利用者"), ("new", "使用者")):
@@ -1034,6 +1082,9 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
     page.get_by_label("コメントDB").fill(str(tmp_path / "review.sqlite3"))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
     addition = page.locator(".inline-diff-added")
     off_switch = page.get_by_role("link", name="日本語の差分強調（β） OFF")
     on_switch = page.get_by_role("link", name="日本語の差分強調（β） ON")
@@ -1087,8 +1138,12 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
         scenario_id="ADR-SC-055",
     )
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     expect(addition).to_have_text("使用者")
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
     expect(new_frame.locator('[data-adr-inline-diff-status="added"]')).to_have_text(
         "使用者"
@@ -1102,10 +1157,8 @@ def test_adr_sc_055_switches_japanese_inline_highlighting(
     expect(addition).to_have_text("使用者")
     page.get_by_role("link", name="ページ一覧").click()
     expect(on_switch).to_be_visible()
-    with page.expect_download() as download:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "japanese-review.zip"
-    download.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     offline = tmp_path / "offline"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(offline)
@@ -1146,6 +1199,9 @@ def test_adr_sc_055_highlights_long_japanese_paragraph_in_both_views(
     page.get_by_label("コメントDB").fill(str(tmp_path / "review.sqlite3"))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
     page.get_by_role("link", name="日本語の差分強調（β） OFF").click()
     _page_link(page, "index.html").click()
     expect(page.get_by_role("link", name="日本語の差分強調（β） ON")).to_be_visible()
@@ -1165,10 +1221,14 @@ def test_adr_sc_055_highlights_long_japanese_paragraph_in_both_views(
     )
 
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     expect(deletion).to_have_text(["利"])
     expect(addition).to_have_text(["使"])
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
     expect(old_frame.locator('[data-adr-inline-diff-status="deleted"]')).to_have_text(
@@ -1207,6 +1267,9 @@ def test_adr_sc_021_e2e_renders_code_line_diff_in_both_modes(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
 
     page_path = "diff-limitations/1.0/code-block.html"
     expect(_page_row(page, page_path).get_by_text("modified")).to_be_visible()
@@ -1416,6 +1479,7 @@ def test_adr_sc_007_e2e_filters_page_statuses_and_captures_page_list(
     live_server: _LiveServer,
     e2e_artifact_dir: Path,
     browser_name: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ADR-SC-007: Playwrightでページ状態フィルターと一覧スクリーンショットを検証する。"""
     _open_page_list(
@@ -1433,6 +1497,19 @@ def test_adr_sc_007_e2e_filters_page_statuses_and_captures_page_list(
     expect(page.get_by_role("checkbox", name="deleted")).to_be_checked()
     expect(page.get_by_role("checkbox", name="modified")).to_be_checked()
     expect(page.get_by_role("checkbox", name="unchanged")).not_to_be_checked()
+    counts = {"added": 2, "deleted": 2, "modified": 9, "unchanged": 1}
+    for status, count in counts.items():
+        expect(page.locator(f"#status-count-{status}")).to_have_text(f"({count})")
+        # 状態色と文字サイズをバッジ内の状態名・件数で共通にする。
+        assert page.locator(f".status-option .status-{status}").evaluate(
+            """(badge) => Array.from(badge.children).every((child) => {
+                const parentStyle = getComputedStyle(badge);
+                const childStyle = getComputedStyle(child);
+                return childStyle.color === parentStyle.color &&
+                    childStyle.fontSize === parentStyle.fontSize;
+            })"""
+        )
+    job_id = parse_qs(urlparse(page.url).query)["comparison_job"]
     expect(_page_link(page, "example/2.0/glossary.html")).to_have_count(0)
     expect(
         _page_row(page, "example/2.0/dashboard.html").get_by_text("added")
@@ -1451,10 +1528,59 @@ def test_adr_sc_007_e2e_filters_page_statuses_and_captures_page_list(
         "page-list-default",
     )
 
-    page.get_by_role("checkbox", name="unchanged").check()
-    page.get_by_role("button", name="適用").click()
+    def disallow_rebuild(*args: Any, **kwargs: Any) -> None:
+        """保存済み比較結果で一覧を再計算した場合に失敗させる。"""
+        pytest.fail("Status filtering must not rebuild page summaries")
 
+    monkeypatch.setattr(server_module, "build_page_summaries", disallow_rebuild)
+    filter_started = threading.Event()
+    release_filter = threading.Event()
+    original_pages_for = server_module._ComparisonJobPayload.pages_for
+
+    def delay_filter(
+        payload: Any, settings: ReviewSettings, *, refresh_list: bool = False
+    ) -> Any:
+        """適用結果の応答を保留し、処理中表示の確認後に一覧要約を返す。"""
+        filter_started.set()
+        if not release_filter.wait(timeout=COMPARISON_JOB_START_TIMEOUT_SECONDS):
+            pytest.fail("Status filter response was not released")
+        return original_pages_for(payload, settings, refresh_list=refresh_list)
+
+    monkeypatch.setattr(server_module._ComparisonJobPayload, "pages_for", delay_filter)
+    page.get_by_role("checkbox", name="unchanged").check()
+    try:
+        # GET遷移開始と同一のJavaScript実行内で、実際のbutton.click後の旧DOMを観測する。
+        # 低速な環境でも別evaluateがページ遷移によって破棄される競合を避ける。
+        processing = page.evaluate("""() => {
+                const form = document.querySelector('[data-status-filter-form]');
+                const button = form.querySelector('button');
+                const message = document.querySelector('[data-status-filter-message]');
+                button.click();
+                return {
+                    busy: form.getAttribute('aria-busy'),
+                    label: button.textContent,
+                    disabled: button.disabled,
+                    message: message.textContent,
+                    role: message.getAttribute('role'),
+                    duplicateAllowed: form.dispatchEvent(new SubmitEvent('submit', {cancelable: true})),
+                };
+            }""")
+        assert filter_started.wait(timeout=COMPARISON_JOB_START_TIMEOUT_SECONDS)
+        assert processing == {
+            "busy": "true",
+            "label": "適用中",
+            "disabled": True,
+            "message": "状態フィルターを適用しています。",
+            "role": "status",
+            "duplicateAllowed": False,
+        }
+    finally:
+        release_filter.set()
     expect(page.get_by_text("14 pages")).to_be_visible()
+    expect(page.get_by_role("button", name="適用", exact=True)).to_be_enabled()
+    assert parse_qs(urlparse(page.url).query)["comparison_job"] == job_id
+    for status, count in counts.items():
+        expect(page.locator(f"#status-count-{status}")).to_have_text(f"({count})")
     expect(_page_link(page, "example/2.0/glossary.html")).to_be_visible()
     _capture_screenshot(
         page,
@@ -1462,6 +1588,27 @@ def test_adr_sc_007_e2e_filters_page_statuses_and_captures_page_list(
         browser_name,
         SCREEN_ID_PAGE_LIST,
         "page-list-with-unchanged",
+    )
+
+    # 単独選択・全解除でも比較対象全体の状態別件数と結果IDを保持する。
+    for status in ("added", "deleted", "modified"):
+        page.get_by_role("checkbox", name=status, exact=True).uncheck()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(page.get_by_text("1 pages", exact=True)).to_be_visible()
+    expect(page.locator(".page-table tbody tr")).to_have_count(1)
+    expect(_page_link(page, "example/2.0/glossary.html")).to_be_visible()
+    page.get_by_role("checkbox", name="unchanged", exact=True).uncheck()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(page.get_by_text("0 pages", exact=True)).to_be_visible()
+    expect(page.locator(".page-table tbody tr")).to_have_count(0)
+    assert parse_qs(urlparse(page.url).query)["comparison_job"] == job_id
+    for status, count in counts.items():
+        expect(page.locator(f"#status-count-{status}")).to_have_text(f"({count})")
+    page.go_back()
+    expect(page.get_by_role("button", name="適用", exact=True)).to_be_enabled()
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator("[data-status-filter-form]").evaluate(
+        "(form) => form.scrollWidth <= form.clientWidth"
     )
 
 
@@ -1619,6 +1766,7 @@ def test_adr_sc_007_e2e_scrolls_many_diff_navigation_to_last_marker(
     browser_name: str,
     export_mode: bool,
     motion_preference: Literal["no-preference", "reduce"],
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-007: 通常UIとZIPで移動完了後と文書末尾のレールを検証する。"""
     page.set_viewport_size({"width": 1366, "height": 900})
@@ -1636,10 +1784,8 @@ def test_adr_sc_007_e2e_scrolls_many_diff_navigation_to_last_marker(
 
     if export_mode:
         page.get_by_role("link", name="ページ一覧").click()
-        with page.expect_download() as download_info:
-            page.get_by_role("button", name="閲覧専用ZIPを出力").click()
         archive_path = tmp_path / "many-diffs-review-package.zip"
-        download_info.value.save_as(archive_path)
+        export_readonly_review_package(page, archive_path)
         extracted_directory = tmp_path / "many-diffs-review-package"
         with zipfile.ZipFile(archive_path) as archive:
             archive.extractall(extracted_directory)
@@ -1823,6 +1969,7 @@ def test_adr_sc_007_e2e_navigates_diff_targets_on_narrow_viewport(
     assert selected_target.evaluate("element => document.activeElement === element")
 
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
 
     assert urlparse(page.url).fragment == selected_fragment
     expect(page.locator(f"#{selected_fragment}")).to_have_attribute(
@@ -1860,6 +2007,7 @@ def test_adr_sc_044_e2e_updates_diff_navigation_comment_counts(
     e2e_artifact_dir: Path,
     browser_name: str,
     tmp_path: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-044: 通常UIと展開済みZIPのブロック別件数を検証する。"""
     _open_overview_detail(
@@ -1942,6 +2090,9 @@ def test_adr_sc_044_e2e_updates_diff_navigation_comment_counts(
     )
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(
         page.get_by_role("heading", name="元画面比較: example/2.0/overview.html")
     ).to_be_visible()
@@ -1951,10 +2102,8 @@ def test_adr_sc_044_e2e_updates_diff_navigation_comment_counts(
     expect(page.locator(".diff-navigation-rail")).to_have_count(0)
 
     page.get_by_role("link", name="ページ一覧").click()
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "adr-sc-044-review-package.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     extracted_directory = tmp_path / "adr-sc-044-review-package"
     extracted_directory.mkdir()
     with zipfile.ZipFile(archive_path) as archive:
@@ -2318,6 +2467,9 @@ def test_adr_sc_007_e2e_renders_inline_link_attribute_diffs(
     page.get_by_label("コメントDB").fill(str(db_path))
     page.get_by_label("担当者").fill("E2E Reviewer")
     page.get_by_role("button", name="比較").click()
+    expect(page.get_by_role("heading", name="ページ一覧")).to_be_visible(
+        timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
+    )
     _page_link(page, "example/link-diffs.html").click()
 
     expect(page.get_by_role("heading", name="example/link-diffs.html")).to_be_visible()
@@ -2557,6 +2709,9 @@ def test_adr_sc_007_e2e_shows_original_compare_iframes(
     )
 
     page.get_by_role("link", name="元画面比較").click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     expect(
         page.get_by_role("heading", name="元画面比較: example/2.0/overview.html")
@@ -2602,6 +2757,9 @@ def test_adr_sc_027_e2e_toggles_original_block_highlights_and_opens_detail(
         runtime_name="adr-sc-027-original-highlights",
     )
     page.get_by_role("link", name="元画面比較").click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     toggle = page.locator("[data-original-highlight-toggle]")
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
@@ -2734,6 +2892,9 @@ def test_adr_sc_028_e2e_shows_japanese_and_inline_markup_diffs(
     )
     _page_link(page, "inline.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
@@ -2759,19 +2920,16 @@ def test_adr_sc_028_e2e_shows_japanese_and_inline_markup_diffs(
     expect(new_frame.locator("p > br")).to_have_count(1)
 
     added_character = new_added.nth(1)
-    assert (
-        added_character.evaluate("element => getComputedStyle(element).backgroundColor")
-        != "rgba(0, 0, 0, 0)"
+    expect(added_character).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    expect(page.locator("[data-original-compare]")).to_have_attribute(
+        "data-original-enhanced", ""
     )
     page.locator("[data-original-highlight-toggle]").click()
     expect(new_frame.locator("html")).to_have_attribute(
         "data-adr-diff-highlights",
         "off",
     )
-    assert (
-        added_character.evaluate("element => getComputedStyle(element).backgroundColor")
-        == "rgba(0, 0, 0, 0)"
-    )
+    expect(added_character).to_have_css("background-color", "rgba(0, 0, 0, 0)")
 
 
 @pytest.mark.e2e
@@ -2818,6 +2976,9 @@ def test_adr_sc_029_e2e_shows_original_code_line_states_and_numbers(
     )
     _page_link(page, "code.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
@@ -2860,19 +3021,16 @@ def test_adr_sc_029_e2e_shows_original_code_line_states_and_numbers(
     )
 
     changed_line = new_frame.locator('[data-adr-code-line-status="changed"]')
-    assert (
-        changed_line.evaluate("element => getComputedStyle(element).backgroundColor")
-        != "rgba(0, 0, 0, 0)"
+    expect(changed_line).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    expect(page.locator("[data-original-compare]")).to_have_attribute(
+        "data-original-enhanced", ""
     )
     page.locator("[data-original-highlight-toggle]").click()
     expect(new_frame.locator("html")).to_have_attribute(
         "data-adr-diff-highlights",
         "off",
     )
-    assert (
-        changed_line.evaluate("element => getComputedStyle(element).backgroundColor")
-        == "rgba(0, 0, 0, 0)"
-    )
+    expect(changed_line).to_have_css("background-color", "rgba(0, 0, 0, 0)")
     assert (
         changed_line.evaluate(
             "element => getComputedStyle(element, '::before').display"
@@ -2907,6 +3065,9 @@ def test_adr_sc_030_e2e_maps_existing_table_row_cases_to_original_dom(
         runtime_name=f"adr-sc-030-{case.screen_name}",
     )
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
@@ -2987,6 +3148,9 @@ def test_adr_sc_030_e2e_maps_existing_table_column_cases_to_original_dom(
         runtime_name=f"adr-sc-030-{case.screen_name}",
     )
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
@@ -3069,6 +3233,9 @@ def test_adr_sc_030_e2e_preserves_adjacent_rich_tables_and_toggle(
     )
     _page_link(page, "example/rich-tables.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
     new_frame = page.frame_locator('iframe[title="変更後の元画面"]')
@@ -3179,6 +3346,9 @@ def test_adr_sc_031_e2e_shows_safe_original_change_reason_panel(
     )
     _page_link(page, "reasons.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     _show_original_review_info(page)
     expect(page.get_by_role("heading", name="変更理由")).to_be_visible()
@@ -3253,6 +3423,9 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
     )
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     position = page.locator("[data-original-navigation-position]")
     selected_id = page.locator("[data-original-navigation-id]")
@@ -3331,7 +3504,8 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
 
     _show_original_review_info(page)
     page.get_by_label("コメントを追加").fill("元画面で確認したコメント")
-    page.get_by_role("button", name="コメントを保存").click()
+    with page.expect_navigation(wait_until="load"):
+        page.get_by_role("button", name="コメントを保存").click()
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(position).to_have_text("2 / 2")
     expect(page.locator("span[data-original-comment-count]")).to_have_text("1")
@@ -3342,6 +3516,9 @@ def test_adr_sc_032_e2e_navigates_and_comments_in_original_view(
     assert page.url.endswith("#diff-target-2")
 
     page.get_by_role("button", name="前へ").click()
+    expect(position).to_have_text("1 / 2")
+    expect(old_first).to_have_attribute("data-adr-diff-selected", "true")
+    expect(new_first).to_have_attribute("data-adr-diff-selected", "true")
     expect(old_first).to_be_in_viewport()
     expect(new_first).to_be_in_viewport()
     _assert_original_target_starts_at_scroll_margin(old_first)
@@ -3413,6 +3590,9 @@ def test_adr_sc_032_e2e_scrolls_both_sides_to_added_and_deleted_gap_markers(
     )
     _page_link(page, "gaps.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     position = page.locator("[data-original-navigation-position]")
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
@@ -3491,6 +3671,7 @@ def test_adr_sc_039_e2e_edits_and_deletes_comments_in_both_views(
     )
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     _open_comment_form(page)
     page.get_by_placeholder("コメント").first.fill("Original E2E comment")
     page.get_by_role("button", name="保存").first.click()
@@ -3544,6 +3725,9 @@ def test_adr_sc_039_e2e_edits_and_deletes_comments_in_both_views(
     assert page.url.endswith("#diff-target-1")
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("1 / 2")
     _show_original_review_info(page)
@@ -3610,6 +3794,7 @@ def test_adr_sc_042_e2e_resolves_and_reopens_comments_in_both_views(
     )
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
 
     first_panel = page.locator(".comment-form").first
     _open_comment_form(page, first_panel)
@@ -3681,6 +3866,9 @@ def test_adr_sc_042_e2e_resolves_and_reopens_comments_in_both_views(
     )
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("1 / 2")
@@ -3784,6 +3972,9 @@ def test_adr_sc_043_e2e_shows_comment_datetimes_in_jst(
         )
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     expect(
         page.get_by_role("heading", name="元画面比較: example/2.0/overview.html")
@@ -3826,6 +4017,9 @@ def test_adr_sc_032_e2e_scrolls_to_start_of_long_block_mid_document(
     )
     _page_link(page, "long-review.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     position = page.locator("[data-original-navigation-position]")
     old_frame = page.frame_locator('iframe[title="変更前の元画面"]')
@@ -3884,6 +4078,9 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     )
     _page_link(page, "review.html").click()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     review_toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
     review_panel = page.locator("[data-original-review-info]")
@@ -3944,6 +4141,9 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     expect(page.get_by_role("heading", name="review.html")).to_be_visible()
     assert "review_info=visible" in page.url
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(review_toggle).to_have_attribute("aria-pressed", "true")
     expect(position).to_have_text("2 / 2")
     review_toggle.click()
@@ -3965,6 +4165,9 @@ def test_adr_sc_033_e2e_toggles_original_review_info_and_preserves_state(
     expect(page.get_by_role("heading", name="review.html")).to_be_visible()
     assert "review_info=" not in page.url
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(review_toggle).to_have_attribute("aria-pressed", "false")
     expect(review_panel).to_be_hidden()
 
@@ -4161,7 +4364,7 @@ def test_adr_sc_026_e2e_shows_git_asciidoc_conversion_total(
                 "synthetic conversion diagnostic"
             )
             conversion_started.set()
-            release_conversion.wait(timeout=10)
+            release_conversion.wait(timeout=COMPARISON_JOB_START_TIMEOUT_SECONDS)
             context = server_module.current_job_context()
             if context is not None:
                 context.raise_if_cancelled()
@@ -4265,7 +4468,7 @@ def test_adr_sc_026_e2e_shows_git_revision_conversion_and_page_totals(
         """
         if not conversion_started.is_set():
             conversion_started.set()
-            release_conversion.wait(timeout=10)
+            release_conversion.wait(timeout=COMPARISON_JOB_START_TIMEOUT_SECONDS)
             context = server_module.current_job_context()
             if context is not None:
                 context.raise_if_cancelled()
@@ -4552,6 +4755,17 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
     _expect_git_comparison_completed(page, caplog)
     expect(_page_link(page, "guide.html")).to_be_visible()
     assert "markup-diff-review-git-" not in page.url
+    job_id = parse_qs(urlparse(page.url).query)["comparison_job"]
+    expect(page.locator("#status-count-modified")).to_have_text("(1)")
+    expect(page.locator("#status-count-unchanged")).to_have_text("(0)")
+    page.get_by_role("checkbox", name="modified", exact=True).uncheck()
+    page.get_by_role("checkbox", name="unchanged", exact=True).check()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(page.get_by_text("0 pages", exact=True)).to_be_visible()
+    page.get_by_role("checkbox", name="modified", exact=True).check()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(_page_link(page, "guide.html")).to_be_visible()
+    assert parse_qs(urlparse(page.url).query)["comparison_job"] == job_id
     _page_link(page, "guide.html").click()
     expect(page.get_by_role("heading", name="guide.html")).to_be_visible()
     expect(page.get_by_text("Old", exact=True)).to_be_visible()
@@ -4559,6 +4773,9 @@ def test_adr_sc_010_e2e_compares_git_asciidoc_through_existing_review(
     expect(page.get_by_text("画像ファイルの内容が変更された")).to_be_visible()
 
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(page.get_by_role("heading", name="元画面比較: guide.html")).to_be_visible()
     expect(
         page.frame_locator('iframe[title="変更前の元画面"]').get_by_text(
@@ -4756,6 +4973,18 @@ def test_adr_sc_035_e2e_shows_partial_conversion_failures_and_reviewable_pages(
         "partial-conversion-failure",
         scenario_id="ADR-SC-035",
     )
+    expect(page.locator("#status-count-conversion_failed")).to_have_text("(1)")
+    expect(page.locator("#status-count-modified")).to_have_text("(1)")
+    job_id = parse_qs(urlparse(page.url).query)["comparison_job"]
+    for status in ("added", "deleted", "modified", "unchanged"):
+        page.get_by_role("checkbox", name=status, exact=True).uncheck()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(page.get_by_text("1 pages", exact=True)).to_be_visible()
+    expect(failed_row).to_be_visible()
+    expect(normal_link).to_have_count(0)
+    assert parse_qs(urlparse(page.url).query)["comparison_job"] == job_id
+    page.get_by_role("checkbox", name="modified", exact=True).check()
+    page.get_by_role("button", name="適用", exact=True).click()
     normal_link.click()
     expect(page.get_by_role("heading", name="docs/normal.html")).to_be_visible()
     expect(page.get_by_text("Before", exact=True)).to_be_visible()
@@ -4911,6 +5140,9 @@ def test_adr_sc_012_e2e_compares_git_revisions_through_existing_review(
         "= Rendered same\n\nVisible paragraph.\n// before comment\n",
         encoding="utf-8",
     )
+    (docs / "unchanged-in-git.adoc").write_text(
+        "= Unchanged in Git\n\nUnedited paragraph.\n", encoding="utf-8"
+    )
     _run_git(repository, "add", ".")
     _run_git(repository, "commit", "-m", "release")
     before_commit = _git_output(repository, "rev-parse", "HEAD")
@@ -4958,6 +5190,13 @@ def test_adr_sc_012_e2e_compares_git_revisions_through_existing_review(
         timeout=COMPARISON_JOB_COMPLETION_TIMEOUT_MS
     )
     expect(page.get_by_text("4 pages")).to_be_visible()
+    job_id = parse_qs(urlparse(page.url).query)["comparison_job"]
+    for status in ("added", "deleted", "modified", "unchanged"):
+        expect(page.locator(f"#status-count-{status}")).to_have_text("(1)")
+        expect(page.get_by_role("checkbox", name=status, exact=True)).to_be_checked()
+    expect(page.locator("#status-count-conversion_failed")).to_have_text("(0)")
+    expect(page.get_by_role("checkbox", name="判定不能", exact=True)).to_be_checked()
+    expect(_page_link(page, "docs/unchanged-in-git.html")).to_have_count(0)
     modified_row = _page_row(page, "docs/modified.html")
     expect(modified_row.get_by_text("modified", exact=True)).to_have_count(2)
     rendered_same_row = _page_row(page, "docs/rendered-same.html")
@@ -4986,12 +5225,26 @@ def test_adr_sc_012_e2e_compares_git_revisions_through_existing_review(
         "git-revisions-page-list",
         scenario_id="ADR-SC-012",
     )
+    for status in ("added", "deleted", "modified", "判定不能"):
+        page.get_by_role("checkbox", name=status, exact=True).uncheck()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(page.get_by_text("1 pages", exact=True)).to_be_visible()
+    expect(page.locator(".page-table tbody tr")).to_have_count(1)
+    expect(rendered_same_row).to_be_visible()
+    assert parse_qs(urlparse(page.url).query)["comparison_job"] == job_id
+    for status in ("added", "deleted", "modified", "判定不能"):
+        page.get_by_role("checkbox", name=status, exact=True).check()
+    page.get_by_role("button", name="適用", exact=True).click()
+    expect(page.get_by_text("4 pages", exact=True)).to_be_visible()
 
     _page_link(page, "docs/modified.html").click()
     expect(page.get_by_role("heading", name="docs/modified.html")).to_be_visible()
     expect(page.get_by_text("Before", exact=True)).to_be_visible()
     expect(page.get_by_text("After", exact=True)).to_be_visible()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(
         page.get_by_role("heading", name="元画面比較: docs/modified.html")
     ).to_be_visible()
@@ -5068,6 +5321,7 @@ def test_adr_sc_058_e2e_compact_diff_controls_online_and_zip(
     e2e_artifact_dir: Path,
     browser_name: str,
     tmp_path: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-058: 両表示モードと展開済みZIPで省スペース操作を検証する。"""
     old_site = tmp_path / "old-site"
@@ -5227,13 +5481,12 @@ def test_adr_sc_058_e2e_compact_diff_controls_online_and_zip(
     page.set_viewport_size({"width": 1366, "height": 900})
     assert_action_placement(changed, "new")
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     assert_compact(False, "unified")
 
     page.get_by_role("link", name="ページ一覧").click()
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "compact.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     extracted = tmp_path / "compact-zip"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(extracted)
@@ -5252,6 +5505,7 @@ def test_adr_sc_058_e2e_compact_diff_controls_online_and_zip(
     page.set_viewport_size({"width": 1366, "height": 900})
     assert_action_placement(changed, "new")
     page.get_by_role("link", name="統合表示").click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     assert_compact(True, "unified")
     page.set_viewport_size({"width": 390, "height": 844})
     assert_compact(True, "unified-mobile")
@@ -5267,6 +5521,7 @@ def test_adr_sc_058_e2e_long_info_popup_is_scrollable_online_and_zip(
     e2e_artifact_dir: Path,
     browser_name: str,
     tmp_path: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-058: 長い差分情報の折返し・内部スクロールを両形式で検証する。"""
     page.set_viewport_size({"width": 1366, "height": 900})
@@ -5420,9 +5675,11 @@ def test_adr_sc_058_e2e_long_info_popup_is_scrollable_online_and_zip(
     def assert_modes(output: str) -> None:
         """左右比較と統合表示を広幅・狭幅で実行する。"""
         page.get_by_role("link", name="左右比較").click()
+        expect(page.locator(".diff-view-side-by-side")).to_be_visible()
         for mode in ("side-by-side", "unified"):
             if mode == "unified":
                 page.get_by_role("link", name="統合表示").click()
+                expect(page.locator(".diff-view-unified")).to_be_visible()
             for width, height in ((1366, 900), (390, 844), (390, 640)):
                 page.set_viewport_size({"width": width, "height": height})
                 assert_scrollable_info(mode, output)
@@ -5430,10 +5687,8 @@ def test_adr_sc_058_e2e_long_info_popup_is_scrollable_online_and_zip(
 
     assert_modes("web")
     page.get_by_role("link", name="ページ一覧").click()
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "long-info.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     extracted = tmp_path / "long-info-zip"
     with zipfile.ZipFile(archive_path) as archive:
         archive.extractall(extracted)
@@ -5450,6 +5705,7 @@ def test_adr_sc_036_e2e_opens_exported_package_offline(
     live_server: _LiveServer,
     e2e_artifact_dir: Path,
     tmp_path: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-036: ダウンロードしたZIPをfile URLで閲覧できる。"""
 
@@ -5505,10 +5761,8 @@ def test_adr_sc_036_e2e_opens_exported_package_offline(
     expect(page.get_by_text("Package Reviewer: Offline review comment")).to_be_visible()
     page.get_by_role("link", name="ページ一覧").click()
 
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "review-package.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     extracted_directory = tmp_path / "review-package"
     extracted_directory.mkdir()
     with zipfile.ZipFile(archive_path) as archive:
@@ -5575,6 +5829,7 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
     live_server: _LiveServer,
     e2e_artifact_dir: Path,
     tmp_path: Path,
+    export_readonly_review_package: Callable[[Page, Path], None],
 ) -> None:
     """ADR-SC-037: 展開したZIPで元画面3種と差分詳細を往復できる。"""
     old_site = tmp_path / "old-original-site"
@@ -5630,10 +5885,8 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
     page.get_by_role("button", name="保存").first.click()
     page.get_by_role("link", name="ページ一覧").click()
 
-    with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
     archive_path = tmp_path / "original-review-package.zip"
-    download_info.value.save_as(archive_path)
+    export_readonly_review_package(page, archive_path)
     extracted_directory = tmp_path / "original-review-package"
     extracted_directory.mkdir()
     with zipfile.ZipFile(archive_path) as archive:
@@ -5655,6 +5908,9 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
     expect(page.get_by_role("link", name="変更前の元画面")).to_be_visible()
     expect(page.get_by_role("link", name="変更後の元画面")).to_be_visible()
     page.get_by_role("link", name="元画面比較").click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
 
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("iframe[data-original-diff-frame]")).to_have_count(2)
@@ -5695,7 +5951,11 @@ def test_adr_sc_037_e2e_navigates_exported_original_views_offline(
     expect(page.get_by_role("heading", name="review.html")).to_be_visible()
     assert page.url.endswith("#diff-target-2")
     page.get_by_role("link", name="統合表示", exact=True).click()
+    expect(page.locator(".diff-view-unified")).to_be_visible()
     page.get_by_role("link", name="元画面比較").click()
+    page.locator("[data-original-compare][data-original-enhanced]").wait_for(
+        state="attached"
+    )
     expect(page.get_by_role("heading", name="元画面比較: review.html")).to_be_visible()
     expect(page.locator("[data-original-navigation-position]")).to_have_text("2 / 2")
     expect(page.locator("[data-original-review-info]")).to_be_visible()
@@ -5739,7 +5999,7 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
     expect(page.locator(".comment-body", has_text=comment)).to_be_visible()
     page.get_by_role("link", name="ページ一覧").click()
     with page.expect_download() as download_info:
-        page.get_by_role("button", name="閲覧専用ZIPを出力").click()
+        page.get_by_role("button", name="レビューZIPを出力").click()
     web_archive = tmp_path / "web.zip"
     download_info.value.save_as(web_archive)
 
@@ -5791,6 +6051,7 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
     ):
         web_manifest = json.loads(web_zip.read("manifest.json"))
         cli_manifest = json.loads(cli_zip.read("manifest.json"))
+        assert cli_manifest["format_version"] == "2.0"
         for key in ("format_version", "comparison", "pages"):
             assert cli_manifest[key] == web_manifest[key]
         assert cli_manifest["comparison"]["review_settings"][
@@ -5807,18 +6068,22 @@ def test_adr_sc_052_e2e_opens_cli_export_offline(
 
     page.on("request", lambda request: record_remote_request(request.url))
     page.goto((extracted / "index.html").resolve().as_uri())
-    expect(page.get_by_role("heading", name="閲覧専用レビュー")).to_be_visible()
+    expect(page.get_by_role("heading", name="編集可能レビュー")).to_be_visible()
     _page_link(page, "guide.html").click()
     _show_detail_comment_region(page, page.locator(".comment-item", has_text=comment))
-    expect(page.get_by_text(comment, exact=False)).to_be_visible()
+    expect(page.locator(".comment-body", has_text=comment)).to_be_visible()
     page.get_by_role("link", name="統合表示", exact=True).click()
     expect(page.locator(".diff-view-unified")).to_be_visible()
     page.get_by_role("link", name="元画面比較", exact=True).click()
+    expect(page.locator("[data-original-compare]")).to_have_attribute(
+        "data-original-enhanced", ""
+    )
     review_toggle = page.get_by_role("button", name="変更理由・コメントを表示する")
     expect(review_toggle).to_have_attribute("aria-pressed", "false")
-    original_comment = page.get_by_text(comment, exact=False)
+    original_comment = page.locator(".comment-body", has_text=comment)
     expect(original_comment).to_be_hidden()
     review_toggle.click()
+    expect(review_toggle).to_have_attribute("aria-pressed", "true")
     page.get_by_role("button", name="次へ", exact=True).click()
     expect(original_comment).to_be_visible()
     page.get_by_role("button", name="次へ", exact=True).click()

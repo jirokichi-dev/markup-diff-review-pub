@@ -552,7 +552,7 @@
   <div class="detail-meta">
     <span class="status status-{{ detail.summary.status }}">{{ detail.summary.status }}</span>
     <span>{{ detail.summary.diff_count }} diffs</span>
-    <span>{{ detail.summary.comment_count }} comments</span>
+    <span>{% if editable_review %}<span data-review-current-count>{{ detail.summary.comment_count }}</span>{% else %}{{ detail.summary.comment_count }}{% endif %} comments</span>
     {% if detail.settings_overridden %}<span>{{ _("全体設定: %(global_diff_count)s diffs")|format(global_diff_count=(detail.global_diff_count)) }}</span>{% endif %}
   </div>
   {% if not export_mode %}

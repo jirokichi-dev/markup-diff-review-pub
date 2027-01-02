@@ -77,11 +77,11 @@
     "files": {
       ".github/workflows/windows-tests.yml": "02d265e1c74426400d1b509a20369d84fe7e7ab66a584bc4acd868b6af0b3a1a",
       "bin/build-exe.ps1": "b4448cc69e331308d791b012398eba327c3b291abff254e521bb5ed8fe048b24",
-      "bin/build-msix.ps1": "013c5c2c15ae89a86a61041585f2a7ab4f6574852b8e8dfee005b1a078dade7a",
+      "bin/build-msix.ps1": "9f806fec27246354708fd99026c398cda440c1326a278c4d99033d1341da837d",
       "bin/prepare-asciidoctor-runtime.ps1": "6f14b5cd4d1ffb2eb8714f048c4618290dc4f3af8db12265063811ec5b9319b4",
       "bin/relink_windows.py": "e2d7cee5c6993ab934e708c83b051c1f477147a672cf76a5af19792bc6c25eef",
       "docs/distribution/rebuild-windows.md": "5676bda9242b16865cc3f514be14635c876343b239829eba3eef9303e849dbac",
-      "src/markup_diff_review/asciidoctor_runtime.py": "e174f67370d83d5213a84abf0d69ce266b79099f9386a19b404210659497b3d3",
+      "src/markup_diff_review/asciidoctor_runtime.py": "393b79d6b50918038ca46472a0ff49ad205c70c4877f9ff7769c9b046e3aba8a",
       "src/markup_diff_review/build_exe.py": "9d320505e738fd197e45cf97f0603af45a3ab90bf3749e9fa5e952522d79c515",
       "src/markup_diff_review/runtime/asciidoctor/package-lock.json": "62b9658f0e1bec8628fb5d3a847219b98230ac873dff79d1bb427520d421b03e",
       "src/markup_diff_review/runtime/asciidoctor/package.json": "e087045154f73f94b5313c6539fa03a339e31a3ac5b6fdf61eab27fd5d32c609"
@@ -89,7 +89,7 @@
     "materials": {
       "LICENSE": "9f9d6e15aa180738c00618ce56bfcfb3c83f2d912540be5f3a0edd6efe517ad9",
       "bin/audit_windows_bundle.py": "551d7d631aee5304ab4e9f583ab247aa278eae6a6c9280f8d2b69a73d5fe0e86",
-      "bin/distribution_materials.py": "4e822a7d69761b70214f90378f8931443c0a54ef52496deb3813f13f13bcbe33",
+      "bin/distribution_materials.py": "3b61caf5ec9d5d8376ae918fc727132fe746cdd8c7c4ef7a92883825c21c4d58",
       "bin/relink_windows.py": "e2d7cee5c6993ab934e708c83b051c1f477147a672cf76a5af19792bc6c25eef",
       "bin/update_oss_inventory.py": "8d4932d6b775212c5a806c119553f12c176ca6a503c8d1cabbcfce00501056bc",
       "bin/update_rust_notices.py": "01fcc176d2b2ac976005b5b8bea5744f05cbcb7546dbe6a1973e9ed3a21cc8ed",

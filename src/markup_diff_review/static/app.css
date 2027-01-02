@@ -608,8 +608,72 @@ button:disabled {
 
 .review-package-export {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
+  margin: 0;
+}
+
+.review-package-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 16px;
   margin: 0 0 16px;
+}
+
+.review-package-export button,
+.review-response-controls button,
+.review-response-import button {
+  width: auto;
+}
+
+.review-response-controls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.review-response-controls label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.review-response-controls input {
+  width: auto;
+  max-width: 100%;
+}
+
+.review-response-controls input[type="text"] {
+  width: 12em;
+}
+
+.review-response-controls p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: .85rem;
+}
+
+.original-compare .review-response-controls {
+  margin: 0;
+  border-radius: 0;
+}
+
+.review-package-page[data-review-editable] [data-comment-item] > button {
+  width: auto;
+  min-height: 32px;
+  padding: 5px 10px;
 }
 
 .review-package-summary code {
@@ -712,9 +776,29 @@ button:disabled {
   margin: 0;
 }
 
+/* 状態ラベルと比較対象全体の件数を同じバッジ内で表示する。 */
+.status-option .status {
+  gap: 4px;
+}
+
+.status-option .status > span {
+  color: inherit;
+  font-size: inherit;
+}
+
 .status-filter button {
   width: auto;
   min-width: 88px;
+}
+
+.status-filter-message {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.status-filter-message:empty {
+  margin: 0;
 }
 
 /* 設定は適用済みの要約を持つ折りたたみ領域へまとめる。 */
